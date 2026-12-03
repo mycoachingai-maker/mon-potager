@@ -599,6 +599,10 @@
 
     <!-- DASHBOARD -->
     <div id="page-dashboard" class="page active">
+      <div id="dash-config" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px">
+        <p class="page-subtitle" id="dash-config-texte" style="margin:0"></p>
+        <button class="btn btn-ghost" onclick="ouvrirSetupPotager()">⚙️ Configurer mon potager</button>
+      </div>
       <div class="dash-grid">
         <div class="card weather-card" id="weather-card">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
@@ -691,9 +695,9 @@
       <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px">
         <div>
           <h1 class="page-title">Calendrier de semis, plantation et récoltes</h1>
-          <p class="page-subtitle">Basé sur vos plantations ⭐ favorites — marquez une étoile dans "Mes plantations" pour l'ajouter ici</p>
+          <p class="page-subtitle">Basé sur la configuration de votre potager (modifiable depuis le tableau de bord) et vos plantations ⭐ favorites</p>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-ghost" onclick="ouvrirSetupPotager()">⚙️ Configurer mon potager</button><button class="btn btn-primary" onclick="printCalendar()">🖨 Imprimer le calendrier</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-primary" onclick="printCalendar()">🖨 Imprimer le calendrier</button></div>
       </div>
       <div id="semis-list"></div>
     </div>
@@ -4886,7 +4890,7 @@ function appliquerConfigPotager() {
 function renderCalendar() {
   const list = document.getElementById('semis-list');
   if (!list) return;
-  const sub = document.querySelector('#page-calendar .page-subtitle');
+  const sub = document.getElementById('dash-config-texte');
   const c = climatActuel();
   if (sub) sub.innerHTML = c
     ? `Adapté à votre climat <strong style="color:${CLIMATS[c].couleur}">${CLIMATS[c].nom}</strong>${potagerConfig.serre ? ' · avec serre' : ''}${potagerConfig.ville ? ' · ' + escSetup(potagerConfig.ville) : ''} — <a href="#" onclick="ouvrirSetupPotager();return false" style="color:var(--accent)">modifier</a>`
@@ -4923,7 +4927,7 @@ function renderCalendar() {
   items.sort((a, b) => ordre[a.note] - ordre[b.note] || a.name.localeCompare(b.name, 'fr'));
   list.innerHTML = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px">
     <div style="font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)">🗓️ Mon calendrier — ${items.length} plante${items.length > 1 ? 's' : ''}</div>
-    <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px" onclick="ouvrirSetupPotager()">⚙️ Modifier ma configuration</button></div>
+    </div>
     ${items.map(s => buildSemisItem(s, false)).join('')}</div>`;
 }
 
