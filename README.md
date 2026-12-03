@@ -67,12 +67,14 @@ Menu **👤 Mon profil** (remplace « Plans & tarifs ») avec deux onglets :
 
 ## Paiement Stripe : souscription, changement de plan, résiliation
 
-Le paiement passe par deux fonctions Supabase (la clé secrète Stripe ne va jamais dans le site) :
+Le paiement passe par **deux workflows n8n** (la clé secrète Stripe ne va jamais dans le site) :
 
-| Fonction | Rôle |
-|---|---|
-| `supabase/functions/stripe-abonnement` | Crée la page de paiement Stripe (nouvel abonnement) ou ouvre le **portail client** Stripe (changer de plan, résilier, réactiver, factures, carte bancaire). |
-| `supabase/functions/stripe-webhook` | Reçoit les événements Stripe et met à jour `profiles.plan` / `plan_expires_at`. |
+| Workflow n8n | Adresse | Rôle |
+|---|---|---|
+| Mon Potager — Abonnement Stripe (paiement et portail) | `…/webhook/mon-potager-abonnement` | Appelé par le site : vérifie l'utilisateur connecté, puis crée la page de paiement Stripe ou ouvre le **portail client** (changer de plan, résilier, réactiver, factures, carte). |
+| Mon Potager — Webhook Stripe (mise à jour du plan) | `…/webhook/mon-potager-stripe` | Appelé par Stripe : relit l'abonnement chez Stripe puis met à jour `profiles.plan` / `plan_expires_at`. Un faux appel ne peut rien attribuer, puisque les données viennent de Stripe. |
+
+Les deux sont déjà créés et actifs sur n8n ; leurs exports sont dans `n8n/`. L'adresse utilisée par le site est la constante `PAIEMENT_URL` dans `index.html`.
 
 Dans l'onglet **Gérer mon abonnement** :
 - plan gratuit → « Passer Premium » / « Choisir Famille » ouvrent le paiement Stripe ;
@@ -83,15 +85,14 @@ Dans l'onglet **Gérer mon abonnement** :
 
 1. **Supabase → SQL Editor** : exécuter `supabase/05-stripe.sql` (après 02).
 2. **Stripe → Catalogue de produits** : créer « Passionné » (4,99 €/mois et 39 €/an) et « Famille » (9,99 €/mois et 79 €/an). Noter les 4 identifiants `price_…`.
-3. **Stripe → Paramètres → Billing → Portail client** : activer « Annuler l'abonnement » (à la fin de la période), « Changer d'abonnement » en y ajoutant les 2 produits et leurs 4 prix, l'historique des factures et la mise à jour du moyen de paiement. Enregistrer.
-4. **Supabase → Edge Functions → Deploy a new function → Via Editor** :
-   - nom `stripe-abonnement`, coller le contenu de `supabase/functions/stripe-abonnement/index.ts`, déployer (laisser « Verify JWT » activé) ;
-   - nom `stripe-webhook`, coller `supabase/functions/stripe-webhook/index.ts`, déployer, puis dans ses réglages **désactiver « Verify JWT »** (c'est Stripe qui l'appelle).
-   (Avec la CLI : `supabase functions deploy stripe-abonnement` et `supabase functions deploy stripe-webhook --no-verify-jwt`.)
-5. **Stripe → Développeurs → Webhooks → Ajouter une destination** : URL `https://<projet>.supabase.co/functions/v1/stripe-webhook`, événements `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`. Copier le secret de signature `whsec_…`.
-6. **Supabase → Edge Functions → Secrets** : ajouter
-   - `STRIPE_SECRET_KEY` = `sk_test_…` (puis `sk_live_…` en production)
-   - `STRIPE_WEBHOOK_SECRET` = `whsec_…`
-   - `PRICE_PREMIUM_MONTHLY`, `PRICE_PREMIUM_YEARLY`, `PRICE_FAMILY_MONTHLY`, `PRICE_FAMILY_YEARLY` = les 4 `price_…`
-   - `SITE_URL` = l'adresse du site, ex. `https://mycoachingai-maker.github.io/mon-potager/`
+3. **Stripe → Paramètres → Billing → Portail client** : activer l'annulation (à la fin de la période), le changement d'abonnement avec les 2 produits et leurs 4 prix, les factures et le moyen de paiement. Enregistrer.
+4. **Stripe → Développeurs → Webhooks → Ajouter une destination** : URL `https://n8n.srv1268389.hstgr.cloud/webhook/mon-potager-stripe`, événements `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`.
+5. **n8n → Credentials** :
+   - « Mon Potager — Stripe » : coller la clé secrète `sk_test_…` (puis `sk_live_…` en production) ;
+   - « Mon Potager — Supabase » : coller la clé **service_role** (Supabase → Project Settings → API Keys).
+6. **n8n → les 2 workflows** : dans le nœud de code « Vérifier la demande » (workflow Abonnement) et « Calculer le plan » (workflow Webhook), remplacer les 4 `price_A_REMPLACER` par vos identifiants de prix. Enregistrer.
 7. Tester en mode test Stripe avec la carte `4242 4242 4242 4242`.
+
+### Variante sans n8n
+
+`supabase/functions/` contient les mêmes traitements en fonctions Supabase (`stripe-abonnement`, `stripe-webhook`). Pour les utiliser : vider `PAIEMENT_URL` dans `index.html`, déployer les deux fonctions (`supabase functions deploy stripe-abonnement` et `supabase functions deploy stripe-webhook --no-verify-jwt`) et renseigner leurs secrets `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PRICE_PREMIUM_MONTHLY`, `PRICE_PREMIUM_YEARLY`, `PRICE_FAMILY_MONTHLY`, `PRICE_FAMILY_YEARLY`, `SITE_URL`.

@@ -1,0 +1,257 @@
+{
+  "name": "Mon Potager — Webhook Stripe (mise à jour du plan)",
+  "nodes": [
+    {
+      "id": "c821202b-6bc1-4e4a-a4b8-333848b5290a",
+      "name": "Événement Stripe",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mon-potager-stripe",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "5f463d6c-cfd9-4d62-a372-be159cb67393"
+    },
+    {
+      "id": "3de394fd-75f9-45ca-947b-d4b0cc28ba7d",
+      "name": "Lire l’événement",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// On ne fait pas confiance au contenu de l'événement : on relit l'abonnement chez Stripe\n// (avec la clé secrète), donc un faux appel ne peut rien attribuer.\nconst evt = $input.first().json.body || {};\nconst o = (evt.data && evt.data.object) || {};\nconst id = typeof o.id === 'string' && /^(cs|sub)_[A-Za-z0-9_]+$/.test(o.id) ? o.id : null;\nlet chemin = null;\nif (evt.type === 'checkout.session.completed' && o.mode === 'subscription' && id && id.startsWith('cs_')) chemin = 'checkout/sessions/' + id + '?expand%5B%5D=subscription';\nelse if (/^customer\\.subscription\\./.test(evt.type || '') && id && id.startsWith('sub_')) chemin = 'subscriptions/' + id;\nreturn [{ json: { type: evt.type || null, chemin, aTraiter: !!chemin } }];\n"
+      }
+    },
+    {
+      "id": "a93fdcfc-b619-43b3-b25c-d0002b9b5ec2",
+      "name": "Événement utile ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "5051ffa1-9ad8-48d5-8d27-134a60cd26ac",
+              "leftValue": "={{ $json.aTraiter }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "e4a08642-ca99-424b-b84b-23dea19abe9b",
+      "name": "Relire chez Stripe",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        200
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.stripe.com/v1/{{ $json.chemin }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": false,
+              "neverError": false
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "stripeApi"
+      },
+      "credentials": {
+        "stripeApi": {
+          "id": "if8vCHd8qeRsU7jX",
+          "name": "Mon Potager — Stripe"
+        }
+      }
+    },
+    {
+      "id": "34fc971f-b053-4217-95df-c4ff56b34ecd",
+      "name": "Calculer le plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// ═══════════ CONFIGURATION — À REMPLIR ═══════════\n// Identifiants des prix Stripe (Catalogue de produits → prix → « price_… »)\nconst PRIX = {\n  premium_monthly: 'price_A_REMPLACER',\n  premium_yearly:  'price_A_REMPLACER',\n  family_monthly:  'price_A_REMPLACER',\n  family_yearly:   'price_A_REMPLACER',\n};\n// ══════════════════════════════════════════════════\nconst r = $input.first().json;\nlet sub = r, uid = null;\nif (r.object === 'checkout.session') { sub = r.subscription; uid = r.client_reference_id || null; }\nif (!sub || typeof sub !== 'object') return [{ json: { aTraiter: false, raison: 'pas d\\u2019abonnement' } }];\nuid = (sub.metadata && sub.metadata.supabase_id) || uid;\nconst customer = typeof sub.customer === 'string' ? sub.customer : (sub.customer && sub.customer.id);\nif (!uid && !customer) return [{ json: { aTraiter: false, raison: 'utilisateur introuvable' } }];\nconst ok = v => /^[A-Za-z0-9_-]+$/.test(v || '');\nif ((uid && !ok(uid)) || (customer && !ok(customer)) || !ok(sub.id)) return [{ json: { aTraiter: false, raison: 'identifiant invalide' } }];\nlet filtre = uid ? 'id=eq.' + uid : 'stripe_customer_id=eq.' + customer;\n\nconst item = sub.items && sub.items.data && sub.items.data[0];\nconst actif = ['active', 'trialing', 'past_due'].includes(sub.status);\nconst iso = s => (s ? new Date(s * 1000).toISOString() : null);\nlet champs;\nif (!actif) {\n  // Abonnement terminé : retour au gratuit, seulement si c'est l'abonnement enregistré (ou aucun).\n  filtre += '&or=(stripe_subscription_id.eq.' + sub.id + ',stripe_subscription_id.is.null)';\n  champs = { plan: 'free', plan_expires_at: null, stripe_subscription_id: null, stripe_customer_id: customer || null };\n} else {\n  const priceId = item && item.price && item.price.id;\n  const cle = Object.keys(PRIX).find(k => PRIX[k] === priceId);\n  if (!cle) return [{ json: { aTraiter: false, raison: 'prix inconnu : ' + priceId } }];\n  const plan = cle.startsWith('family') ? 'family' : 'premium';\n  const finPeriode = sub.current_period_end || (item && item.current_period_end);\n  const fin = sub.cancel_at ? iso(sub.cancel_at) : sub.cancel_at_period_end ? iso(finPeriode) : null;\n  champs = { plan, plan_expires_at: fin, stripe_customer_id: customer || null, stripe_subscription_id: sub.id };\n}\nreturn [{ json: { aTraiter: true, filtre, champs, statut: sub.status } }];\n"
+      }
+    },
+    {
+      "id": "b54ee3a1-3a19-4c5f-bcbc-9ba55d713414",
+      "name": "Mise à jour ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "2b314b0d-19d2-42ec-8acd-a3557388cd4b",
+              "leftValue": "={{ $json.aTraiter }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2588fcfc-aa3b-41fb-b5e4-4352a10212ec",
+      "name": "Mettre à jour le profil",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        100
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://ybazurayofqxhiddkcyw.supabase.co/rest/v1/profiles?{{ $json.filtre }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": false,
+              "neverError": false
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=minimal"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.champs) }}"
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "Afqv4WtrGep6ejM3",
+          "name": "Mon Potager — Supabase"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Événement Stripe": {
+      "main": [
+        [
+          {
+            "node": "Lire l’événement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire l’événement": {
+      "main": [
+        [
+          {
+            "node": "Événement utile ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Événement utile ?": {
+      "main": [
+        [
+          {
+            "node": "Relire chez Stripe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Relire chez Stripe": {
+      "main": [
+        [
+          {
+            "node": "Calculer le plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculer le plan": {
+      "main": [
+        [
+          {
+            "node": "Mise à jour ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mise à jour ?": {
+      "main": [
+        [
+          {
+            "node": "Mettre à jour le profil",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

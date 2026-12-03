@@ -1,0 +1,450 @@
+{
+  "name": "Mon Potager — Abonnement Stripe (paiement et portail)",
+  "nodes": [
+    {
+      "id": "9b29e12d-dd8a-41da-add0-3a6bee482a34",
+      "name": "Demande du site",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mon-potager-abonnement",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "webhookId": "6e069feb-f521-4247-97f6-ad1830a7d38f"
+    },
+    {
+      "id": "009060a7-d2e4-4241-b975-6a892e84e65a",
+      "name": "Vérifier l’utilisateur",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://ybazurayofqxhiddkcyw.supabase.co/auth/v1/user",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $json.headers.authorization || '' }}"
+            },
+            {
+              "name": "apikey",
+              "value": "sb_publishable_JS4U756h4i29rMZLMYfMxQ_LqLTinob"
+            }
+          ]
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "c560ef51-3041-4e2d-8a32-0c80d61bd5f7",
+      "name": "Vérifier la demande",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// ═══════════ CONFIGURATION — À REMPLIR ═══════════\n// Identifiants des prix Stripe (Catalogue de produits → prix → « price_… »)\nconst PRIX = {\n  premium_monthly: 'price_A_REMPLACER',\n  premium_yearly:  'price_A_REMPLACER',\n  family_monthly:  'price_A_REMPLACER',\n  family_yearly:   'price_A_REMPLACER',\n};\n// ══════════════════════════════════════════════════\n// Adresse du site : la page Stripe ne renvoie que vers cette adresse.\nconst SITE_URL = 'https://mycoachingai-maker.github.io/mon-potager/';\n\nconst req = $('Demande du site').first().json;\nconst u = $('Vérifier l\\u2019utilisateur').first().json;\nconst corps = req.body || {};\nconst err = (statut, error, code) => [{ json: { erreur: true, statut, reponse: { error, code } } }];\n\nif (!u.statusCode) return err(503, 'Le service des comptes (Supabase) est injoignable pour le moment. Réessayez plus tard.', 'supabase');\nif (u.statusCode !== 200 || !u.body || !u.body.id) return err(401, 'Connectez-vous pour gérer votre abonnement.', 'auth');\nconst action = corps.action;\nif (action !== 'checkout' && action !== 'portal') return err(400, 'Action inconnue.');\nconst demande = typeof corps.return_url === 'string' ? corps.return_url : '';\nconst retour = demande.startsWith(SITE_URL) ? demande : SITE_URL;\n\nlet price = null, plan = null;\nif (action === 'checkout') {\n  plan = corps.plan === 'family' ? 'family' : corps.plan === 'premium' ? 'premium' : null;\n  const periode = corps.period === 'yearly' ? 'yearly' : 'monthly';\n  if (!plan) return err(400, 'Plan inconnu.');\n  price = PRIX[plan + '_' + periode];\n  if (!price || price.includes('A_REMPLACER')) return err(500, 'Prix Stripe non configuré dans n8n pour ' + plan + ' (' + periode + ').', 'config');\n}\nreturn [{ json: { erreur: false, uid: u.body.id, email: u.body.email, action, plan, price, retour, flow: corps.flow || null } }];\n"
+      }
+    },
+    {
+      "id": "44de48fd-3f29-40c7-b99c-f4e8da12711d",
+      "name": "Demande valide ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "3c7d115a-787c-4294-938f-1ba191390461",
+              "leftValue": "={{ !$json.erreur }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "44e5a19c-a8f4-40ce-a91a-688e7f1dfe18",
+      "name": "Lire le profil",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        200
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://ybazurayofqxhiddkcyw.supabase.co/rest/v1/profiles?select=stripe_customer_id,stripe_subscription_id&id=eq.{{ $json.uid }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi"
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "Afqv4WtrGep6ejM3",
+          "name": "Mon Potager — Supabase"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "2288b2be-ce09-42c0-b9de-577b896ecef9",
+      "name": "Chercher le client Stripe",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        200
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.stripe.com/v1/customers?limit=1&email={{ encodeURIComponent($('Vérifier la demande').first().json.email) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "stripeApi"
+      },
+      "credentials": {
+        "stripeApi": {
+          "id": "if8vCHd8qeRsU7jX",
+          "name": "Mon Potager — Stripe"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "7456da36-3569-497a-9311-69e72d31abfb",
+      "name": "Lister les abonnements",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        200
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.stripe.com/v1/subscriptions?status=all&limit=10&customer={{ $('Lire le profil').first().json.body?.[0]?.stripe_customer_id || $('Chercher le client Stripe').first().json.body?.data?.[0]?.id || 'aucun' }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "stripeApi"
+      },
+      "credentials": {
+        "stripeApi": {
+          "id": "if8vCHd8qeRsU7jX",
+          "name": "Mon Potager — Stripe"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "40400f9a-fd4e-4dd9-afdf-51d87a8b5f8b",
+      "name": "Préparer l’appel Stripe",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        200
+      ],
+      "parameters": {
+        "jsCode": "const d = $('Vérifier la demande').first().json;\nconst profil = ($('Lire le profil').first().json.body || [])[0] || {};\nconst trouves = ($('Chercher le client Stripe').first().json.body || {}).data || [];\nconst customer = profil.stripe_customer_id || (trouves[0] && trouves[0].id) || null;\nconst r = $('Lister les abonnements').first().json;\nconst subs = r.statusCode === 200 && r.body && r.body.data ? r.body.data : [];\nconst actifs = subs.filter(s => ['active', 'trialing', 'past_due'].includes(s.status));\nconst sub = (actifs.find(s => s.id === profil.stripe_subscription_id) || actifs[0] || {}).id || null;\nconst err = (statut, error, code) => [{ json: { erreur: true, statut, reponse: { error, code } } }];\nconst encoder = p => Object.entries(p).filter(([, v]) => v !== null && v !== undefined)\n  .map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');\nconst sep = d.retour.includes('?') ? '&' : '?';\n\nif (d.action === 'checkout') {\n  if (sub) return err(409, 'Vous avez déjà un abonnement : changez de plan depuis « Gérer mon abonnement ».', 'deja_abonne');\n  const p = {\n    mode: 'subscription',\n    client_reference_id: d.uid,\n    'line_items[0][price]': d.price,\n    'line_items[0][quantity]': '1',\n    'subscription_data[metadata][supabase_id]': d.uid,\n    allow_promotion_codes: 'true',\n    locale: 'fr',\n    success_url: d.retour + sep + 'plan_success=' + d.plan,\n    cancel_url: d.retour + sep + 'plan_cancel=1',\n  };\n  if (customer) p.customer = customer; else p.customer_email = d.email;\n  return [{ json: { erreur: false, chemin: 'checkout/sessions', corps: encoder(p) } }];\n}\n\nif (!customer) return err(404, 'Aucun abonnement Stripe n\\u2019est associé à ce compte.', 'aucun_client');\nconst p = { customer, return_url: d.retour, locale: 'fr' };\nif (sub && (d.flow === 'update' || d.flow === 'cancel')) {\n  const type = d.flow === 'cancel' ? 'subscription_cancel' : 'subscription_update';\n  p['flow_data[type]'] = type;\n  p['flow_data[' + type + '][subscription]'] = sub;\n  p['flow_data[after_completion][type]'] = 'redirect';\n  p['flow_data[after_completion][redirect][return_url]'] = d.retour;\n}\nreturn [{ json: { erreur: false, chemin: 'billing_portal/sessions', corps: encoder(p) } }];\n"
+      }
+    },
+    {
+      "id": "f5c50aa4-2f53-4660-b805-0e2153b79dd2",
+      "name": "Appel possible ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "23c326b4-162d-4901-8c9c-b07cdede7ee7",
+              "leftValue": "={{ !$json.erreur }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8db7ace0-ff5f-402d-9e3c-5c290891181a",
+      "name": "Créer la session Stripe",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.stripe.com/v1/{{ $json.chemin }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "stripeApi",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/x-www-form-urlencoded",
+        "body": "={{ $json.corps }}"
+      },
+      "credentials": {
+        "stripeApi": {
+          "id": "if8vCHd8qeRsU7jX",
+          "name": "Mon Potager — Stripe"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "f9ac6230-fcc6-40e8-89b4-b16756ee8549",
+      "name": "Mettre en forme",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        100
+      ],
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\nif (!r.statusCode) return [{ json: { statut: 502, reponse: { error: 'Stripe est injoignable pour le moment. Réessayez plus tard.' } } }];\nif (r.statusCode === 200 && r.body && r.body.url) return [{ json: { statut: 200, reponse: { url: r.body.url } } }];\nconst message = (r.body && r.body.error && r.body.error.message) || ('Erreur Stripe ' + r.statusCode);\nreturn [{ json: { statut: 502, reponse: { error: message } } }];\n"
+      }
+    },
+    {
+      "id": "dbd1ab50-d39a-48a8-be48-8a838f28ebef",
+      "name": "Répondre au site",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2420,
+        300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.reponse) }}",
+        "options": {
+          "responseCode": "={{ $json.statut }}"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Demande du site": {
+      "main": [
+        [
+          {
+            "node": "Vérifier l’utilisateur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vérifier l’utilisateur": {
+      "main": [
+        [
+          {
+            "node": "Vérifier la demande",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vérifier la demande": {
+      "main": [
+        [
+          {
+            "node": "Demande valide ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demande valide ?": {
+      "main": [
+        [
+          {
+            "node": "Lire le profil",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Répondre au site",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire le profil": {
+      "main": [
+        [
+          {
+            "node": "Chercher le client Stripe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chercher le client Stripe": {
+      "main": [
+        [
+          {
+            "node": "Lister les abonnements",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lister les abonnements": {
+      "main": [
+        [
+          {
+            "node": "Préparer l’appel Stripe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer l’appel Stripe": {
+      "main": [
+        [
+          {
+            "node": "Appel possible ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appel possible ?": {
+      "main": [
+        [
+          {
+            "node": "Créer la session Stripe",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Répondre au site",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer la session Stripe": {
+      "main": [
+        [
+          {
+            "node": "Mettre en forme",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mettre en forme": {
+      "main": [
+        [
+          {
+            "node": "Répondre au site",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
