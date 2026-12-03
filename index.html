@@ -4521,9 +4521,10 @@ async function doLogin() {
   const btn   = document.getElementById('auth-login-btn');
   if (!email || !pass) { showAuthMsg('auth-login-msg','Remplissez tous les champs','error'); return; }
   btn.disabled = true; btn.textContent = 'Connexion…';
-  const { data, error } = await _sb.auth.signInWithPassword({ email, password: pass });
+  let data, error;
+  try { ({ data, error } = await _sb.auth.signInWithPassword({ email, password: pass })); } catch (e) { error = e; }
   btn.disabled = false; btn.textContent = 'Se connecter';
-  if (error) { showAuthMsg('auth-login-msg', error.message === 'Invalid login credentials' ? 'Email ou mot de passe incorrect' : error.message, 'error'); return; }
+  if (error) { showAuthMsg('auth-login-msg', messageAuth(error), 'error'); return; }
   await onLogin(data.user);
 }
 
@@ -4535,9 +4536,10 @@ async function doRegister() {
   if (!nom || !email || !pass) { showAuthMsg('auth-register-msg','Remplissez tous les champs','error'); return; }
   if (pass.length < 6) { showAuthMsg('auth-register-msg','Mot de passe trop court (min. 6 caractères)','error'); return; }
   btn.disabled = true; btn.textContent = 'Création…';
-  const { data, error } = await _sb.auth.signUp({ email, password: pass, options:{ data:{ nom } } });
+  let data, error;
+  try { ({ data, error } = await _sb.auth.signUp({ email, password: pass, options:{ data:{ nom } } })); } catch (e) { error = e; }
   btn.disabled = false; btn.textContent = 'Créer mon compte';
-  if (error) { showAuthMsg('auth-register-msg', error.message, 'error'); return; }
+  if (error) { showAuthMsg('auth-register-msg', messageAuth(error), 'error'); return; }
   // Update profile name
   if (data.user) {
     await _sb.from('profiles').upsert({ id: data.user.id, email, nom });
@@ -4552,6 +4554,18 @@ function continueAsGuest() {
   document.getElementById('auth-screen').classList.remove('visible');
   renderNavUser();
   renderBiblio(); // apply lock overlay on cards > 10
+}
+
+function messageAuth(err) {
+  const m = (err && err.message) || String(err || '');
+  if (/failed to fetch|networkerror|load failed|fetch/i.test(m))
+    return 'Le serveur des comptes est injoignable. Vérifiez votre connexion internet ; si elle fonctionne, le service est momentanément indisponible : réessayez plus tard ou continuez sans compte.';
+  if (m === 'Invalid login credentials') return 'Email ou mot de passe incorrect';
+  if (/email not confirmed/i.test(m)) return 'Confirmez d\u2019abord votre adresse e-mail grâce au lien reçu.';
+  if (/already registered|already exists/i.test(m)) return 'Un compte existe déjà avec cette adresse e-mail.';
+  if (/password should be at least/i.test(m)) return 'Mot de passe trop court.';
+  if (/rate limit|too many/i.test(m)) return 'Trop de tentatives, réessayez dans quelques minutes.';
+  return m;
 }
 
 function showAuthMsg(id, msg, type) {
