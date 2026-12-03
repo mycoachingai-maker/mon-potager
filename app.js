@@ -21,7 +21,15 @@ function charger() {
   } catch (e) { console.warn(e); }
   return etatInitial();
 }
-function sauver() { localStorage.setItem(CLE, JSON.stringify(etat)); }
+function sauver() { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch (e) { console.warn(e); } }
+// Confirmation en deux clics (confirm() est bloqué dans certains cadres)
+let aConfirmer = null;
+function confirmerDeuxClics(bouton, cle) {
+  if (aConfirmer === cle) { aConfirmer = null; return true; }
+  aConfirmer = cle; bouton.textContent = "Cliquer encore pour confirmer";
+  setTimeout(() => { if (aConfirmer === cle) { aConfirmer = null; rendre(); } }, 4000);
+  return false;
+}
 function uid() { return Math.random().toString(36).slice(2, 10); }
 
 // ---------- Utilitaires ----------
@@ -336,7 +344,7 @@ document.addEventListener("click", e => {
   }
   if (t.id === "p-suppr") {
     const p = etat.parcelles.find(x => x.id === parcelleActive);
-    if (confirm(`Supprimer la parcelle « ${p.nom} » ?`)) { etat.parcelles = etat.parcelles.filter(x => x !== p); sauver(); rendre(); }
+    if (confirmerDeuxClics(t, "parcelle-" + p.id)) { etat.parcelles = etat.parcelles.filter(x => x !== p); sauver(); rendre(); }
     return;
   }
   if (t.id === "n-ajout") {
@@ -362,7 +370,7 @@ document.addEventListener("click", e => {
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `potager-${aujourdhui()}.json`; a.click();
     return;
   }
-  if (t.id === "r-reset") { if (confirm("Effacer toutes les données du potager ?")) { etat = etatInitial(); sauver(); rendre(); } }
+  if (t.id === "r-reset") { if (confirmerDeuxClics(t, "reset")) { etat = etatInitial(); sauver(); rendre(); } }
 });
 
 document.addEventListener("change", e => {
@@ -372,8 +380,8 @@ document.addEventListener("change", e => {
     f.text().then(txt => {
       const d = JSON.parse(txt);
       if (!Array.isArray(d.parcelles)) throw new Error("format");
-      etat = Object.assign(etatInitial(), d); sauver(); alert("Import réussi ✅"); location.hash = "#accueil"; rendre();
-    }).catch(() => alert("Fichier invalide."));
+      etat = Object.assign(etatInitial(), d); sauver(); location.hash = "#accueil"; rendre();
+    }).catch(() => { e.target.insertAdjacentHTML("afterend", `<p class="alerte">Fichier invalide.</p>`); });
   }
 });
 document.addEventListener("input", e => {
