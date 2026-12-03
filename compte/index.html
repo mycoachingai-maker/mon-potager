@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mon compte — Mon Potager</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#f7f5f0; --surface:#fff; --surface2:#f0ede6; --border:#e2ddd5;
+    --text:#1a1a18; --muted:#6b6860; --accent:#3d6b3a; --accent-light:#5a9456;
+    --accent-pale:#e8f2e7; --warn:#c47a2b; --warn-pale:#fdf3e3; --red:#c0392b; --red-pale:#fff0f0;
+    --blue:#3b5bdb; --blue-pale:#e8f0fe; --radius:12px; --shadow:0 2px 12px rgba(0,0,0,.06);
+  }
+  * { box-sizing:border-box; margin:0; padding:0; min-width:0; }
+  html { scroll-padding-top:24px; scroll-behavior:smooth; }
+  @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+  body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); font-size:15px; line-height:1.5; min-height:100vh; }
+  button, input, select { font:inherit; color:inherit; }
+  .hidden { display:none !important; }
+  a { color:var(--accent); }
+
+  .top { background:var(--surface); border-bottom:1px solid var(--border); }
+  .top-in { max-width:1040px; margin:0 auto; padding:14px 20px; display:flex; align-items:center; gap:16px; }
+  .logo { font-family:'DM Serif Display',serif; font-size:21px; color:var(--accent); text-decoration:none; }
+  .top-in .sp { flex:1; }
+  .back { font-size:14px; text-decoration:none; padding:8px 12px; border-radius:8px; border:1px solid var(--border); color:var(--text); background:var(--surface); }
+  .back:hover { background:var(--surface2); }
+
+  /* Connexion */
+  .center { min-height:calc(100vh - 66px); display:flex; align-items:center; justify-content:center; padding:24px 16px; }
+  .auth-card { background:var(--surface); border-radius:20px; padding:36px; width:420px; max-width:100%; box-shadow:0 20px 60px rgba(0,0,0,.1); }
+  .auth-card h1 { font-family:'DM Serif Display',serif; font-weight:400; font-size:28px; line-height:1.1; text-align:center; }
+  .auth-card p.sub { color:var(--muted); text-align:center; margin:6px 0 24px; }
+  .link-btn { background:none; border:none; color:var(--muted); text-decoration:underline; cursor:pointer; font-size:14px; padding:6px; }
+  .link-btn:hover { color:var(--text); }
+  .links { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-top:14px; }
+
+  .field { margin-bottom:14px; }
+  .field label { display:block; font-size:13px; font-weight:500; color:var(--muted); margin-bottom:5px; }
+  .field input { width:100%; padding:11px 13px; border:1px solid var(--border); border-radius:8px; background:var(--bg); outline:none; font-size:16px; min-height:44px; }
+  .field input:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-pale); }
+  .field .hint { font-size:12px; color:var(--muted); margin-top:4px; }
+  .msg { font-size:14px; padding:10px 13px; border-radius:8px; margin-top:12px; }
+  .msg.err { background:var(--red-pale); color:var(--red); }
+  .msg.ok { background:var(--accent-pale); color:var(--accent); }
+  .msg.info { background:var(--blue-pale); color:var(--blue); }
+
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; padding:10px 18px; border-radius:8px; border:1px solid transparent; cursor:pointer; font-weight:500; text-decoration:none; transition:.15s; }
+  .btn:focus-visible, .link-btn:focus-visible, .back:focus-visible, .side a:focus-visible { outline:3px solid var(--accent-light); outline-offset:2px; }
+  .btn:disabled { opacity:.55; cursor:not-allowed; }
+  .btn-primary { background:var(--accent); color:#fff; }
+  .btn-primary:hover:not(:disabled) { background:var(--accent-light); }
+  .btn-ghost { background:var(--surface); border-color:var(--border); color:var(--text); }
+  .btn-ghost:hover { background:var(--surface2); }
+  .btn-danger { background:var(--red); color:#fff; }
+  .btn-danger:hover:not(:disabled) { background:#a93226; }
+  .btn-block { width:100%; }
+
+  /* Espace compte */
+  .wrap { max-width:1040px; margin:0 auto; padding:32px 20px 70px; display:grid; grid-template-columns:200px minmax(0,1fr); gap:32px; align-items:start; }
+  .side { position:sticky; top:24px; display:flex; flex-direction:column; gap:2px; }
+  .side a { padding:10px 12px; border-radius:8px; text-decoration:none; color:var(--muted); }
+  .side a:hover { background:var(--surface2); color:var(--text); }
+  .side a.active { background:var(--accent-pale); color:var(--accent); font-weight:500; }
+  .side a.danger { color:var(--red); }
+  .hello { display:flex; align-items:center; gap:16px; margin-bottom:26px; }
+  .avatar { width:58px; height:58px; border-radius:50%; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:600; flex:none; }
+  .hello h1 { font-family:'DM Serif Display',serif; font-weight:400; font-size:34px; line-height:1.05; }
+  .hello p { color:var(--muted); }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:26px; box-shadow:var(--shadow); margin-bottom:20px; }
+  .card h2 { font-family:'DM Serif Display',serif; font-weight:400; font-size:23px; margin-bottom:4px; }
+  .card > p.sub { color:var(--muted); margin-bottom:18px; font-size:14px; }
+  .grid2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 16px; }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:4px; }
+
+  .plan-box { display:flex; gap:20px; align-items:center; flex-wrap:wrap; padding:18px 20px; border-radius:10px; background:var(--accent-pale); margin-bottom:20px; }
+  .plan-box.free { background:var(--surface2); }
+  .plan-box.family { background:var(--blue-pale); }
+  .plan-name { font-family:'DM Serif Display',serif; font-size:30px; line-height:1; }
+  .plan-box .meta { color:var(--muted); font-size:14px; margin-top:4px; }
+  .plan-box .sp { flex:1; }
+  .meter { margin-bottom:14px; }
+  .meter-top { display:flex; justify-content:space-between; font-size:14px; margin-bottom:6px; }
+  .meter-top b { font-weight:500; }
+  .track { height:10px; background:var(--surface2); border-radius:99px; overflow:hidden; }
+  .fill { height:100%; background:var(--accent-light); border-radius:99px; }
+  .fill.full { background:var(--warn); }
+  .perks { list-style:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 16px; margin-top:16px; font-size:14px; }
+  .perks li.no { color:var(--muted); }
+  .perks li::before { content:'✓  '; color:var(--accent); font-weight:600; }
+  .perks li.no::before { content:'✕  '; color:#bbb; }
+
+  .stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:18px; }
+  .stat { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:12px 14px; }
+  .stat .k { font-size:12px; color:var(--muted); }
+  .stat .v { font-family:'DM Serif Display',serif; font-size:28px; line-height:1.1; }
+
+  .danger-card { border-color:#f1c2bc; }
+  .danger-card h2 { color:var(--red); }
+  .confirm-box { background:var(--red-pale); border-radius:10px; padding:16px; margin-top:14px; }
+  .demo-flag { background:var(--warn-pale); color:var(--warn); border-radius:8px; padding:8px 12px; font-size:13px; margin-bottom:18px; }
+  .toast { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:var(--text); color:#fff; padding:11px 18px; border-radius:8px; font-size:14px; z-index:100; max-width:90vw; }
+
+  @media (max-width:760px) {
+    .wrap { grid-template-columns:1fr; gap:16px; padding-top:20px; }
+    .side { position:static; flex-direction:row; overflow-x:auto; gap:4px; padding-bottom:4px; }
+    .side a { white-space:nowrap; flex:none; }
+    .grid2, .perks { grid-template-columns:1fr; }
+    .stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .card { padding:20px; }
+    .hello h1 { font-size:28px; }
+  }
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <a class="logo" href="../">🌱 Mon Potager</a><span class="sp"></span>
+  <a class="back" href="../">← Retour au potager</a>
+</div></header>
+
+<!-- Connexion / mot de passe oublié -->
+<section id="auth" class="center">
+  <div class="auth-card">
+    <h1 id="auth-title">Mon compte</h1>
+    <p class="sub" id="auth-sub">Connectez-vous pour gérer votre compte.</p>
+    <form id="f-login">
+      <div class="field"><label for="l-email">Email</label><input id="l-email" type="email" autocomplete="username" required></div>
+      <div class="field" id="l-pass-field"><label for="l-pass">Mot de passe</label><input id="l-pass" type="password" autocomplete="current-password" required></div>
+      <button class="btn btn-primary btn-block" id="l-btn" type="submit">Se connecter</button>
+    </form>
+    <div id="l-msg"></div>
+    <div class="links">
+      <button class="link-btn" id="l-toggle" type="button">Mot de passe oublié ?</button>
+      <button class="link-btn" id="demo-btn" type="button">Voir une démonstration</button>
+    </div>
+  </div>
+</section>
+
+<!-- Espace compte -->
+<div id="account" class="wrap hidden">
+  <nav class="side" aria-label="Sections">
+    <a href="#profil" class="active">👤 Profil</a>
+    <a href="#securite">🔒 Sécurité</a>
+    <a href="#abonnement">⭐ Abonnement</a>
+    <a href="#donnees">📦 Mes données</a>
+    <a href="#supprimer" class="danger">🗑 Supprimer</a>
+  </nav>
+  <div>
+    <div id="demo-flag" class="demo-flag hidden">Mode démonstration : rien n'est enregistré.</div>
+    <div class="hello">
+      <div class="avatar" id="h-avatar">?</div>
+      <div><h1 id="h-name">Bonjour</h1><p id="h-since"></p></div>
+    </div>
+
+    <section class="card" id="profil">
+      <h2>Profil</h2>
+      <p class="sub">Votre nom apparaît dans le menu du potager.</p>
+      <form id="f-profil">
+        <div class="grid2">
+          <div class="field"><label for="p-nom">Nom</label><input id="p-nom" autocomplete="name" maxlength="60" required></div>
+          <div class="field"><label for="p-email">Email</label><input id="p-email" type="email" autocomplete="email" required>
+            <div class="hint">Un lien de confirmation sera envoyé à la nouvelle adresse.</div></div>
+        </div>
+        <div class="actions"><button class="btn btn-primary" type="submit">Enregistrer</button></div>
+      </form>
+      <div id="p-msg"></div>
+    </section>
+
+    <section class="card" id="securite">
+      <h2>Sécurité</h2>
+      <p class="sub">Choisissez un mot de passe d'au moins 8 caractères.</p>
+      <form id="f-pass">
+        <div class="grid2">
+          <div class="field"><label for="s-pass">Nouveau mot de passe</label><input id="s-pass" type="password" autocomplete="new-password" minlength="8" required></div>
+          <div class="field"><label for="s-pass2">Confirmer le mot de passe</label><input id="s-pass2" type="password" autocomplete="new-password" minlength="8" required></div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit">Changer le mot de passe</button>
+          <button class="btn btn-ghost" type="button" id="logout">Se déconnecter</button>
+        </div>
+      </form>
+      <div id="s-msg"></div>
+    </section>
+
+    <section class="card" id="abonnement">
+      <h2>Abonnement</h2>
+      <p class="sub">Votre formule et ce qu'elle comprend.</p>
+      <div id="sub-body"></div>
+    </section>
+
+    <section class="card" id="donnees">
+      <h2>Mes données</h2>
+      <p class="sub">Ce que vous avez enregistré dans votre potager. Vous pouvez en télécharger une copie à tout moment.</p>
+      <div class="stats" id="d-stats"></div>
+      <div class="actions">
+        <button class="btn btn-ghost" id="exp-json" type="button">⬇ Tout télécharger (JSON)</button>
+        <button class="btn btn-ghost" id="exp-csv-p" type="button">⬇ Plantations (CSV)</button>
+        <button class="btn btn-ghost" id="exp-csv-s" type="button">⬇ Graines (CSV)</button>
+      </div>
+    </section>
+
+    <section class="card danger-card" id="supprimer">
+      <h2>Supprimer mon compte</h2>
+      <p class="sub">Votre compte, vos plantations, votre stock de graines et votre plan de potager seront effacés définitivement. Pensez à télécharger vos données avant.</p>
+      <button class="btn btn-ghost" id="del-open" type="button" style="color:var(--red);border-color:#f1c2bc">Supprimer mon compte…</button>
+      <div class="confirm-box hidden" id="del-box">
+        <div class="field"><label for="del-txt">Pour confirmer, tapez SUPPRIMER</label><input id="del-txt" autocomplete="off"></div>
+        <div class="actions">
+          <button class="btn btn-danger" id="del-go" type="button" disabled>Supprimer définitivement</button>
+          <button class="btn btn-ghost" id="del-cancel" type="button">Annuler</button>
+        </div>
+        <div id="del-msg"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Compte supprimé -->
+<section id="bye" class="center hidden">
+  <div class="auth-card"><h1>Compte supprimé</h1><p class="sub" style="margin-bottom:18px">Toutes vos données ont été effacées. Merci d'avoir jardiné avec nous 🌱</p>
+    <a class="btn btn-primary btn-block" href="../">Retour à l'accueil</a></div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+// ── Configuration (mêmes valeurs publiques que le site) ─────────
+const SUPABASE_URL = 'https://ybazurayofqxhiddkcyw.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_JS4U756h4i29rMZLMYfMxQ_LqLTinob';
+const PLANS = { free: 'Gratuit', premium: 'Passionné', family: 'Famille' };
+const PRIX = { free: '0 €', premium: '4,99 € / mois ou 39 € / an', family: '9,99 € / mois ou 79 € / an' };
+const LIMITES = { free: { plants: 5, seeds: 10 }, premium: { plants: Infinity, seeds: Infinity }, family: { plants: Infinity, seeds: Infinity } };
+const AVANTAGES = [
+  ['Mes plantations', 'Jusqu\'à 5 plantes', 'Plantations illimitées'],
+  ['Stock de graines', 'Jusqu\'à 10 sachets', 'Stock illimité'],
+  ['Bibliothèque de plantes', '10 fiches de la bibliothèque', 'Bibliothèque complète'],
+  ['Plan de potager', null, 'Plan de potager interactif'],
+  ['Impression du calendrier', null, 'Impression du calendrier'],
+  ['Météo locale', 'Météo locale', 'Météo locale'],
+];
+
+const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+let demo = false, user = null, profil = {}, mesPlantes = [], mesGraines = [], monPlan = null;
+let modeOubli = false;
+
+// ── Utilitaires ────────────────────────────────────────────────
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtD = d => { if (!d) return ''; const x = new Date(String(d).length === 10 ? d + 'T12:00:00' : d); return isNaN(x) ? '' : x.toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' }); };
+const aujourdhui = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+function msg(id, texte, type = 'err') { $(id).innerHTML = texte ? `<div class="msg ${type}" role="status">${esc(texte)}</div>` : ''; }
+function toast(t) { document.querySelectorAll('.toast').forEach(x => x.remove()); const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2800); }
+function planActuel() {
+  const p = PLANS[profil.plan] ? profil.plan : 'free';
+  if (p !== 'free' && profil.plan_expires_at && new Date(profil.plan_expires_at) < new Date()) return 'free';
+  return p;
+}
+function telecharger(nom, contenu, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([contenu], { type }));
+  a.download = nom; document.body.appendChild(a); a.click(); a.remove();
+}
+const traduireErreur = e => {
+  const m = (e && e.message) || String(e);
+  if (/Invalid login/i.test(m)) return 'Email ou mot de passe incorrect.';
+  if (/should be different/i.test(m)) return 'Le nouveau mot de passe doit être différent de l\'ancien.';
+  if (/at least/i.test(m) && /password/i.test(m)) return 'Mot de passe trop court.';
+  if (/reauthentication|recent/i.test(m)) return 'Par sécurité, déconnectez-vous puis reconnectez-vous avant de changer votre mot de passe.';
+  if (/rate limit|too many/i.test(m)) return 'Trop de tentatives. Réessayez dans quelques minutes.';
+  if (/already registered|already been registered/i.test(m)) return 'Cette adresse email est déjà utilisée.';
+  if (/supprimer_mon_compte/i.test(m)) return 'La suppression n\'est pas encore activée sur le serveur (script supabase/03-compte-utilisateur.sql).';
+  return m;
+};
+
+// ── Connexion ──────────────────────────────────────────────────
+$('#l-toggle').addEventListener('click', () => {
+  modeOubli = !modeOubli;
+  $('#l-pass-field').classList.toggle('hidden', modeOubli);
+  $('#l-pass').required = !modeOubli;
+  $('#auth-title').textContent = modeOubli ? 'Mot de passe oublié' : 'Mon compte';
+  $('#auth-sub').textContent = modeOubli ? 'Recevez un lien pour choisir un nouveau mot de passe.' : 'Connectez-vous pour gérer votre compte.';
+  $('#l-btn').textContent = modeOubli ? 'Envoyer le lien' : 'Se connecter';
+  $('#l-toggle').textContent = modeOubli ? '← Retour à la connexion' : 'Mot de passe oublié ?';
+  msg('#l-msg', '');
+});
+$('#f-login').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!sb) return msg('#l-msg', 'Le service de connexion est indisponible. Vérifiez votre connexion internet.');
+  const email = $('#l-email').value.trim();
+  $('#l-btn').disabled = true; msg('#l-msg', '');
+  try {
+    if (modeOubli) {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      if (error) throw error;
+      msg('#l-msg', 'Si un compte existe pour cette adresse, un email vient de vous être envoyé.', 'ok');
+    } else {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password: $('#l-pass').value });
+      if (error) throw error;
+      await ouvrir(data.user);
+    }
+  } catch (err) { msg('#l-msg', traduireErreur(err)); }
+  $('#l-btn').disabled = false;
+});
+$('#demo-btn').addEventListener('click', () => { demo = true; ouvrir(null); });
+$('#logout').addEventListener('click', async () => { if (!demo && sb) await sb.auth.signOut(); location.href = '../'; });
+
+// ── Chargement du compte ───────────────────────────────────────
+async function ouvrir(u) {
+  if (demo) {
+    user = { id: 'demo', email: 'camille.martin@exemple.fr', created_at: '2026-03-14T10:00:00Z', user_metadata: { nom: 'Camille Martin' } };
+    profil = { nom: 'Camille Martin', email: user.email, plan: 'free', plan_expires_at: null, created_at: user.created_at };
+    mesPlantes = [['Tomate','🍅','Cœur de bœuf','growing'],['Courgette','🥒','Verte de Milan','harvest'],['Laitue','🥬','Batavia','harvest'],['Fraisier','🍓','Gariguette','growing']]
+      .map(([name, emoji, variety, status], i) => ({ id: 'p' + i, name, emoji, variety, status, date: '2026-0' + (4 + i) + '-12', fav: i === 0 }));
+    mesGraines = [['Carotte','🥕','Nantaise',2,'g','2027-12-31'],['Radis','🌱','18 jours',1,'sachets','2026-10-01'],['Haricot','🫛','Coco',40,'graines','2028-03-01'],['Basilic','🌿','Grand vert',1,'sachets',null],['Potiron','🎃','Rouge vif',12,'graines','2027-05-01'],['Poireau','🥬','Bleu de Solaise',1,'g','2027-01-15'],['Pois','🫛','Petit provençal',60,'g','2026-06-30']]
+      .map(([name, emoji, variety, qty, unit, expires], i) => ({ id: 's' + i, name, emoji, variety, qty, unit, expires }));
+    monPlan = { objects: Array.from({ length: 9 }), updated_at: '2026-11-20T09:00:00Z' };
+    $('#demo-flag').classList.remove('hidden');
+  } else {
+    user = u;
+    const uid = u.id;
+    const [pr, pl, se, ga] = await Promise.all([
+      sb.from('profiles').select('*').eq('id', uid).maybeSingle(),
+      sb.from('plants').select('*').eq('user_id', uid),
+      sb.from('seeds').select('*').eq('user_id', uid),
+      sb.from('garden_plans').select('objects, updated_at').eq('user_id', uid).maybeSingle(),
+    ]);
+    profil = pr.data || {};
+    mesPlantes = pl.data || []; mesGraines = se.data || []; monPlan = ga.data || null;
+    // L'email a pu être changé et confirmé depuis : on garde le profil à jour.
+    if (profil.id && profil.email !== u.email) { await sb.from('profiles').update({ email: u.email }).eq('id', uid); profil.email = u.email; }
+  }
+  $('#auth').classList.add('hidden');
+  $('#account').classList.remove('hidden');
+  rendre();
+}
+
+function nomAffiche() { return profil.nom || user.user_metadata?.nom || user.email.split('@')[0]; }
+
+function rendre() {
+  const nom = nomAffiche();
+  $('#h-avatar').textContent = nom.charAt(0).toUpperCase();
+  $('#h-name').textContent = `Bonjour ${nom.split(' ')[0]}`;
+  $('#h-since').textContent = `Jardinier depuis le ${fmtD(profil.created_at || user.created_at)}`;
+  $('#p-nom').value = nom;
+  $('#p-email').value = user.email;
+  rendreAbonnement();
+  rendreDonnees();
+}
+
+function rendreAbonnement() {
+  const plan = planActuel();
+  const lim = LIMITES[plan];
+  const payant = plan !== 'free';
+  const jauge = (titre, n, max) => {
+    const inf = max === Infinity;
+    const pc = inf ? 100 : Math.min(100, n / max * 100);
+    return `<div class="meter"><div class="meter-top"><span>${titre}</span><b>${n}${inf ? ' · illimité' : ` / ${max}`}</b></div>
+      <div class="track"><div class="fill ${!inf && n >= max ? 'full' : ''}" style="width:${inf ? 100 : pc}%"></div></div></div>`;
+  };
+  let echeance = '';
+  if (payant) echeance = profil.plan_expires_at ? `Valable jusqu'au ${fmtD(profil.plan_expires_at)}` : 'Renouvellement automatique';
+  else if (profil.plan && profil.plan !== 'free') echeance = `Votre formule ${PLANS[profil.plan]} a expiré le ${fmtD(profil.plan_expires_at)}`;
+  else echeance = 'Formule gratuite, sans engagement';
+  $('#sub-body').innerHTML = `
+    <div class="plan-box ${plan}">
+      <div><div class="plan-name">${PLANS[plan]}</div><div class="meta">${esc(PRIX[plan])} · ${esc(echeance)}</div></div>
+      <span class="sp"></span>
+      <a class="btn ${payant ? 'btn-ghost' : 'btn-primary'}" href="../#tarifs">${payant ? 'Changer de formule' : 'Passer à Passionné →'}</a>
+    </div>
+    ${jauge('Plantations', mesPlantes.length, lim.plants)}
+    ${jauge('Sachets de graines', mesGraines.length, lim.seeds)}
+    ${!payant && (mesPlantes.length >= lim.plants || mesGraines.length >= lim.seeds) ? `<div class="msg info">Vous avez atteint une limite de la formule gratuite. Passez à Passionné pour continuer à ajouter des plantes et des graines.</div>` : ''}
+    <ul class="perks">${AVANTAGES.map(([nom, gratuit, pay]) => { const t = payant ? pay : gratuit; return `<li class="${t ? '' : 'no'}">${esc(t || nom)}</li>`; }).join('')}</ul>
+    `;
+}
+
+function rendreDonnees() {
+  const recolte = mesPlantes.filter(p => p.status === 'harvest').length;
+  const objets = (monPlan?.objects || []).length;
+  $('#d-stats').innerHTML = [
+    ['Plantations', mesPlantes.length], ['À récolter', recolte], ['Sachets de graines', mesGraines.length], ['Objets du plan', objets],
+  ].map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')
+    + (monPlan?.updated_at ? `<p style="grid-column:1/-1;font-size:13px;color:var(--muted)">Plan du potager modifié le ${fmtD(monPlan.updated_at)}</p>` : '');
+}
+
+// ── Profil ─────────────────────────────────────────────────────
+$('#f-profil').addEventListener('submit', async e => {
+  e.preventDefault();
+  const nom = $('#p-nom').value.trim();
+  const email = $('#p-email').value.trim();
+  if (!nom) return msg('#p-msg', 'Le nom ne peut pas être vide.');
+  msg('#p-msg', '');
+  try {
+    const emailChange = email.toLowerCase() !== user.email.toLowerCase();
+    if (!demo) {
+      const { error: e1 } = await sb.auth.updateUser(emailChange ? { email, data: { nom } } : { data: { nom } });
+      if (e1) throw e1;
+      const { error: e2 } = await sb.from('profiles').update({ nom }).eq('id', user.id);
+      if (e2) throw e2;
+    }
+    profil.nom = nom; user.user_metadata = { ...user.user_metadata, nom };
+    rendre();
+    if (emailChange) { $('#p-email').value = email; msg('#p-msg', `Nom enregistré. Un lien de confirmation a été envoyé à ${email} : l'adresse changera quand vous l'aurez ouvert.`, 'ok'); }
+    else msg('#p-msg', 'Profil enregistré.', 'ok');
+  } catch (err) { msg('#p-msg', traduireErreur(err)); }
+});
+
+// ── Mot de passe ───────────────────────────────────────────────
+$('#f-pass').addEventListener('submit', async e => {
+  e.preventDefault();
+  const a = $('#s-pass').value, b = $('#s-pass2').value;
+  if (a.length < 8) return msg('#s-msg', 'Le mot de passe doit faire au moins 8 caractères.');
+  if (a !== b) return msg('#s-msg', 'Les deux mots de passe ne sont pas identiques.');
+  msg('#s-msg', '');
+  try {
+    if (!demo) { const { error } = await sb.auth.updateUser({ password: a }); if (error) throw error; }
+    $('#f-pass').reset();
+    msg('#s-msg', 'Mot de passe modifié.', 'ok');
+  } catch (err) { msg('#s-msg', traduireErreur(err)); }
+});
+
+// ── Export ─────────────────────────────────────────────────────
+function csv(lignes, cols) {
+  const c = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  return '﻿' + [cols.map(x => c(x[0])).join(';'), ...lignes.map(r => cols.map(x => c(x[1](r))).join(';'))].join('\n');
+}
+$('#exp-json').addEventListener('click', () => {
+  const data = {
+    exporte_le: new Date().toISOString(),
+    compte: { nom: nomAffiche(), email: user.email, formule: PLANS[planActuel()], inscrit_le: profil.created_at || user.created_at },
+    plantations: mesPlantes, graines: mesGraines, plan_du_potager: monPlan,
+  };
+  telecharger(`mon-potager-${aujourdhui()}.json`, JSON.stringify(data, null, 2), 'application/json');
+  toast('Téléchargement lancé');
+});
+$('#exp-csv-p').addEventListener('click', () => {
+  telecharger(`mes-plantations-${aujourdhui()}.csv`, csv(mesPlantes, [['Plante', r => r.name], ['Variété', r => r.variety], ['Statut', r => ({ growing: 'En croissance', planted: 'Planté', harvest: 'À récolter' })[r.status] || r.status], ['Date', r => r.date], ['Favori', r => r.fav ? 'oui' : '']]), 'text/csv;charset=utf-8');
+  toast('Téléchargement lancé');
+});
+$('#exp-csv-s').addEventListener('click', () => {
+  telecharger(`mes-graines-${aujourdhui()}.csv`, csv(mesGraines, [['Graine', r => r.name], ['Variété', r => r.variety], ['Quantité', r => r.qty], ['Unité', r => r.unit], ['Ajoutée le', r => r.added], ['Péremption', r => r.expires]]), 'text/csv;charset=utf-8');
+  toast('Téléchargement lancé');
+});
+
+// ── Suppression du compte ──────────────────────────────────────
+$('#del-open').addEventListener('click', () => { $('#del-box').classList.remove('hidden'); $('#del-open').classList.add('hidden'); $('#del-txt').focus(); });
+$('#del-cancel').addEventListener('click', () => { $('#del-box').classList.add('hidden'); $('#del-open').classList.remove('hidden'); $('#del-txt').value = ''; $('#del-go').disabled = true; msg('#del-msg', ''); });
+$('#del-txt').addEventListener('input', e => { $('#del-go').disabled = e.target.value.trim().toUpperCase() !== 'SUPPRIMER'; });
+$('#del-go').addEventListener('click', async () => {
+  $('#del-go').disabled = true; msg('#del-msg', '');
+  try {
+    if (!demo) {
+      const { error } = await sb.rpc('supprimer_mon_compte');
+      if (error) throw error;
+      await sb.auth.signOut().catch(() => {});
+      try { localStorage.clear(); } catch (_) {}
+    }
+    $('#account').classList.add('hidden'); $('#bye').classList.remove('hidden'); window.scrollTo(0, 0);
+  } catch (err) { msg('#del-msg', traduireErreur(err)); $('#del-go').disabled = false; }
+});
+
+// ── Menu : section visible ─────────────────────────────────────
+const liens = [...document.querySelectorAll('.side a')];
+const obs = new IntersectionObserver(entrees => {
+  entrees.forEach(en => { if (en.isIntersecting) liens.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + en.target.id)); });
+}, { rootMargin: '-30% 0px -60% 0px' });
+document.querySelectorAll('#account section.card').forEach(s => obs.observe(s));
+
+// ── Démarrage ──────────────────────────────────────────────────
+if (sb) {
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY' && session) {
+      ouvrir(session.user).then(() => {
+        location.hash = 'securite';
+        msg('#s-msg', 'Choisissez votre nouveau mot de passe ci-dessous.', 'info');
+        $('#s-pass').focus();
+      });
+    }
+  });
+  sb.auth.getSession().then(({ data }) => { if (data.session && $('#account').classList.contains('hidden')) ouvrir(data.session.user); });
+}
+if (new URLSearchParams(location.search).has('demo')) { demo = true; ouvrir(null); }
+}
+</script>
+</body>
+</html>

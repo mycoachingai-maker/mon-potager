@@ -494,6 +494,7 @@
   .nav-user-avatar { width:32px; height:32px; border-radius:50%; background:var(--accent); color:white; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:600; flex-shrink:0; }
   .nav-user-name { font-size:12px; font-weight:500; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .nav-user-email { font-size:10px; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .nav-account-link { display:block; text-align:center; text-decoration:none; margin-bottom:6px; }
   .nav-logout-btn { width:100%; padding:6px; background:none; border:1px solid var(--border); border-radius:6px; font-size:11px; color:var(--text-muted); cursor:pointer; font-family:'DM Sans',sans-serif; transition:all .12s; }
   .nav-logout-btn:hover { border-color:#e74c3c; color:#e74c3c; background:#fff5f5; }
   .nav-guest-badge { font-size:11px; color:var(--text-muted); padding:8px 14px; text-align:center; }
@@ -4433,6 +4434,7 @@ function renderNavUser() {
         <div class="nav-user-avatar">${initiale}</div>
         <div><div class="nav-user-name">${nom}</div><div class="nav-user-email">${email}</div></div>
       </div>
+      <a class="nav-logout-btn nav-account-link" href="compte/">⚙️ Mon compte</a>
       <button class="nav-logout-btn" onclick="doLogout()">⎋ Déconnexion</button>`;
   } else if (isGuest) {
     el.innerHTML = `
@@ -4450,6 +4452,10 @@ async function onLogin(user) {
   await loadUserData();
   renderAll();
   renderBiblio();
+  if (location.hash === '#tarifs') {
+    showPage('pricing', document.getElementById('nav-pricing-btn'));
+    history.replaceState(null, '', location.pathname);
+  }
 }
 
 // ── Load all user data from Supabase ──────────────────

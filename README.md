@@ -30,3 +30,16 @@ Page d'administration : `…/admin/` (ex. `https://mycoachingai-maker.github.io/
    `update public.profiles set is_admin = true where email = 'votre-email';`
 3. Recommandé : exécuter `supabase/02-securite-abonnements.sql`, qui empêche un utilisateur de s'attribuer lui-même un abonnement payant.
 4. Se connecter sur `/admin/` avec son compte habituel du site.
+
+## Espace « Mon compte » (`compte/`)
+
+Page `…/compte/`, accessible depuis le menu du site (« ⚙️ Mon compte ») :
+
+- Profil : nom et email (avec confirmation par email)
+- Sécurité : changement de mot de passe, mot de passe oublié
+- Abonnement : formule, échéance, jauges d'utilisation, lien vers les tarifs
+- Mes données : statistiques et téléchargement (JSON, CSV)
+- Suppression du compte et de toutes ses données (RGPD)
+
+Mise en place : exécuter `supabase/03-compte-utilisateur.sql` dans l'éditeur SQL de Supabase (nécessaire pour la suppression de compte).
+Dans Supabase → Authentication → URL Configuration, ajouter l'adresse de la page `…/compte/` aux « Redirect URLs » (lien « mot de passe oublié »).
