@@ -25,7 +25,7 @@ Page d'administration : `…/admin/` (ex. `https://mycoachingai-maker.github.io/
 
 ### Mise en place (une seule fois)
 
-1. Supabase → SQL Editor : exécuter `supabase/01-admin.sql`.
+1. Supabase → SQL Editor : exécuter `supabase/00-schema.sql` (création des tables, une seule fois sur un nouveau projet), puis `supabase/01-admin.sql`.
 2. Toujours dans l'éditeur SQL, se désigner admin :
    `update public.profiles set is_admin = true where email = 'votre-email';`
 3. Recommandé : exécuter `supabase/02-securite-abonnements.sql`, qui empêche un utilisateur de s'attribuer lui-même un abonnement payant.

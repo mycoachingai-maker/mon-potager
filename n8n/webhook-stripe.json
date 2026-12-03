@@ -151,7 +151,7 @@
       ],
       "parameters": {
         "method": "PATCH",
-        "url": "=https://ybazurayofqxhiddkcyw.supabase.co/rest/v1/profiles?{{ $json.filtre }}",
+        "url": "=https://eqlfwyjiivmluqawftyk.supabase.co/rest/v1/profiles?{{ $json.filtre }}",
         "options": {
           "response": {
             "response": {
