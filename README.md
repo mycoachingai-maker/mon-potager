@@ -64,3 +64,34 @@ Menu **👤 Mon profil** (remplace « Plans & tarifs ») avec deux onglets :
 
 - **Mon compte** : prénom, nom, adresse e-mail (changement confirmé par un lien envoyé à la nouvelle adresse) et modification du mot de passe (8 caractères minimum). Les options avancées (export des données, suppression du compte) restent sur `compte/`.
 - **Gérer mon abonnement** : plan actuel, date d'échéance et passage à un plan supérieur (Débutant → Passionné → Famille) via Stripe.
+
+## Paiement Stripe : souscription, changement de plan, résiliation
+
+Le paiement passe par deux fonctions Supabase (la clé secrète Stripe ne va jamais dans le site) :
+
+| Fonction | Rôle |
+|---|---|
+| `supabase/functions/stripe-abonnement` | Crée la page de paiement Stripe (nouvel abonnement) ou ouvre le **portail client** Stripe (changer de plan, résilier, réactiver, factures, carte bancaire). |
+| `supabase/functions/stripe-webhook` | Reçoit les événements Stripe et met à jour `profiles.plan` / `plan_expires_at`. |
+
+Dans l'onglet **Gérer mon abonnement** :
+- plan gratuit → « Passer Premium » / « Choisir Famille » ouvrent le paiement Stripe ;
+- plan payant → « Passer au plan Famille / Passionné » et « Résilier mon abonnement » ouvrent le portail Stripe ;
+- « 💳 Factures, carte bancaire… » ouvre le portail ; après une résiliation, le bandeau indique la date de fin et propose « Réactiver ».
+
+### Mise en place (une fois)
+
+1. **Supabase → SQL Editor** : exécuter `supabase/05-stripe.sql` (après 02).
+2. **Stripe → Catalogue de produits** : créer « Passionné » (4,99 €/mois et 39 €/an) et « Famille » (9,99 €/mois et 79 €/an). Noter les 4 identifiants `price_…`.
+3. **Stripe → Paramètres → Billing → Portail client** : activer « Annuler l'abonnement » (à la fin de la période), « Changer d'abonnement » en y ajoutant les 2 produits et leurs 4 prix, l'historique des factures et la mise à jour du moyen de paiement. Enregistrer.
+4. **Supabase → Edge Functions → Deploy a new function → Via Editor** :
+   - nom `stripe-abonnement`, coller le contenu de `supabase/functions/stripe-abonnement/index.ts`, déployer (laisser « Verify JWT » activé) ;
+   - nom `stripe-webhook`, coller `supabase/functions/stripe-webhook/index.ts`, déployer, puis dans ses réglages **désactiver « Verify JWT »** (c'est Stripe qui l'appelle).
+   (Avec la CLI : `supabase functions deploy stripe-abonnement` et `supabase functions deploy stripe-webhook --no-verify-jwt`.)
+5. **Stripe → Développeurs → Webhooks → Ajouter une destination** : URL `https://<projet>.supabase.co/functions/v1/stripe-webhook`, événements `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`. Copier le secret de signature `whsec_…`.
+6. **Supabase → Edge Functions → Secrets** : ajouter
+   - `STRIPE_SECRET_KEY` = `sk_test_…` (puis `sk_live_…` en production)
+   - `STRIPE_WEBHOOK_SECRET` = `whsec_…`
+   - `PRICE_PREMIUM_MONTHLY`, `PRICE_PREMIUM_YEARLY`, `PRICE_FAMILY_MONTHLY`, `PRICE_FAMILY_YEARLY` = les 4 `price_…`
+   - `SITE_URL` = l'adresse du site, ex. `https://mycoachingai-maker.github.io/mon-potager/`
+7. Tester en mode test Stripe avec la carte `4242 4242 4242 4242`.

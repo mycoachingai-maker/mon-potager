@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mon Potager</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://js.stripe.com/v3/"></script>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -525,6 +524,7 @@
   .pf-plan { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
   .pf-plan .pf-plan-nom { font-family:'DM Serif Display',serif; font-size:22px; }
   #nav-pricing-btn { white-space:nowrap; }
+  .plan-banner .pf-btn-portail { background:rgba(255,255,255,.92); color:var(--accent); border-color:transparent; white-space:nowrap; }
   .nav-plan-tag { margin-left:auto; font-size:10px; padding:2px 7px; border-radius:20px; background:var(--accent-pale); color:var(--accent); font-weight:500; }
   .pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 8px; }
   @media(max-width:900px) { .pricing-grid { grid-template-columns: 1fr; max-width: 420px; margin-inline: auto; } }
@@ -4231,16 +4231,8 @@ function initWeather() {
 // PLANS & TARIFS
 // ═══════════════════════════════════════════════════════
 
-// ⚠️ Remplacez par votre clé Stripe publishable quand disponible
-const STRIPE_KEY = 'pk_test_VOTRE_CLE_STRIPE_ICI';
-
-// Prix Stripe (à créer dans votre dashboard Stripe puis remplacer ces IDs)
-const STRIPE_PRICES = {
-  premium_monthly: 'price_PREMIUM_MONTHLY_ID',
-  premium_yearly:  'price_PREMIUM_YEARLY_ID',
-  family_monthly:  'price_FAMILY_MONTHLY_ID',
-  family_yearly:   'price_FAMILY_YEARLY_ID',
-};
+// Paiement : les prix et la clé secrète Stripe sont côté serveur, dans les fonctions
+// Supabase « stripe-abonnement » et « stripe-webhook » (voir supabase/functions et le README).
 
 let currentPlan = 'free'; // 'free' | 'premium' | 'family'
 let pricingPeriod = 'monthly'; // 'monthly' | 'yearly'
@@ -4266,10 +4258,12 @@ async function loadUserPlan() {
   if (!currentUser) { currentPlan = 'free'; return; }
   try {
     const { data } = await _sb.from('profiles').select('plan, plan_expires_at').eq('id', currentUser.id).single();
+    currentPlanExpires = null;
     if (data?.plan) {
       // Check if plan is still valid
       if (data.plan_expires_at && new Date(data.plan_expires_at) < new Date()) {
         currentPlan = 'free';
+        currentPlanExpires = null;
         await _sb.from('profiles').update({ plan: 'free' }).eq('id', currentUser.id);
       } else {
         currentPlan = data.plan || 'free';
@@ -4393,86 +4387,98 @@ function renderPricingPage() {
   const bannerClass = { free: 'plan-banner-free', premium: 'plan-banner-premium', family: 'plan-banner-family' };
 
   const echeance = currentPlanExpires ? new Date(currentPlanExpires).toLocaleDateString('fr-FR', { day:'numeric', month:'long', year:'numeric' }) : '';
-  const suite = currentPlan === 'free' ? 'Passez au plan Passionné pour débloquer toutes les fonctionnalités.'
+  const payant = currentPlan !== 'free';
+  const resilie = payant && !!echeance;
+  const suite = resilie ? `Abonnement résilié : vous gardez l’accès jusqu’au ${echeance}, puis vous repasserez au plan gratuit.`
+    : currentPlan === 'free' ? 'Passez au plan Passionné pour débloquer toutes les fonctionnalités.'
     : currentPlan === 'premium' ? 'Passez au plan Famille pour partager votre potager.'
     : 'Vous profitez de toutes les fonctionnalités. Merci !';
   banner.innerHTML = `<div class="plan-banner ${bannerClass[currentPlan]}" style="flex-wrap:wrap">
-    <div style="flex:1;min-width:220px">✅ <strong>Plan actuel : ${planLabels[currentPlan]}</strong>${echeance ? ` · valable jusqu'au ${echeance}` : ''}<br><span style="opacity:.85">${suite}</span></div>
-  </div>`;
+    <div style="flex:1;min-width:220px">✅ <strong>Plan actuel : ${planLabels[currentPlan]}</strong><br><span style="opacity:.85">${suite}</span></div>
+    ${payant ? `<button class="btn btn-ghost pf-btn-portail" onclick="gererAbonnement(null,this)">${resilie ? '↩️ Réactiver mon abonnement' : '💳 Factures, carte bancaire…'}</button>` : ''}
+  </div><div id="pf-msg-abo"></div>`;
 
-  // Boutons : plan actuel, montée en gamme, plans inférieurs
+  // Boutons des cartes
   const rang = { free: 0, premium: 1, family: 2 };
-  const libelles = { premium: currentPlan === 'free' ? 'Passer Premium →' : 'Passer au plan Passionné →', family: currentPlan === 'free' ? 'Choisir Famille →' : '⬆️ Passer au plan Famille →' };
   const classes = { free: 'pricing-btn pricing-btn-ghost', premium: 'pricing-btn pricing-btn-primary', family: 'pricing-btn pricing-btn-outline' };
   ['free','premium','family'].forEach(plan => {
     const btn = document.querySelector(`#plan-card-${plan} .pricing-btn`);
     if (!btn) return;
-    btn.disabled = false;
+    btn.disabled = false; btn.className = classes[plan];
     if (plan === currentPlan) {
       btn.textContent = '✅ Plan actuel'; btn.className = 'pricing-btn pricing-btn-success'; btn.onclick = null; btn.disabled = true;
-    } else if (rang[plan] < rang[currentPlan]) {
-      btn.textContent = plan === 'free' ? 'Inclus dans votre plan' : 'Inclus dans le plan Famille'; btn.className = 'pricing-btn pricing-btn-ghost'; btn.onclick = null; btn.disabled = true;
+    } else if (!payant) {
+      btn.textContent = plan === 'premium' ? 'Passer Premium →' : 'Choisir Famille →';
+      btn.onclick = () => appelStripe({ action: 'checkout', plan, period: pricingPeriod }, btn);
+    } else if (plan === 'free') {
+      if (resilie) { btn.textContent = `Gratuit à partir du ${echeance}`; btn.onclick = null; btn.disabled = true; }
+      else { btn.textContent = 'Résilier mon abonnement'; btn.onclick = () => gererAbonnement('cancel', btn); }
     } else {
-      btn.textContent = libelles[plan]; btn.className = classes[plan]; btn.onclick = () => subscribePlan(plan);
+      btn.textContent = rang[plan] > rang[currentPlan] ? '⬆️ Passer au plan Famille →' : '⬇️ Passer au plan Passionné';
+      btn.onclick = () => gererAbonnement('update', btn);
     }
   });
 }
 
 function selectFreePlan() {} // no-op, already free
 
-// ── Stripe checkout ───────────────────────────────────
-async function subscribePlan(plan) {
+// ── Stripe : souscription et portail client ──────────
+function aboMessage(texte, type) {
+  const el = document.getElementById('pf-msg-abo');
+  if (!el) { if (texte) alert(texte); return; }
+  el.innerHTML = texte ? `<div class="pf-msg ${type || 'err'}" role="status"></div>` : '';
+  if (texte) el.firstChild.textContent = texte;
+}
+
+async function appelStripe(payload, btn) {
   if (!currentUser) { showAuthScreen(); return; }
-
-  if (STRIPE_KEY === 'pk_test_VOTRE_CLE_STRIPE_ICI') {
-    alert('⚠️ Stripe n\'est pas encore configuré.\n\nAjoutez votre clé Stripe publishable dans le code (variable STRIPE_KEY) et créez vos produits dans le dashboard Stripe.');
-    return;
-  }
-
-  const priceId = STRIPE_PRICES[`${plan}_${pricingPeriod}`];
-  if (!priceId) { alert('Prix non configuré.'); return; }
-
-  const btn = document.getElementById(`btn-${plan}`);
+  aboMessage('');
+  const texte = btn ? btn.textContent : '';
   if (btn) { btn.disabled = true; btn.textContent = 'Redirection…'; }
-
   try {
-    const stripe = Stripe(STRIPE_KEY);
-    await stripe.redirectToCheckout({
-      lineItems: [{ price: priceId, quantity: 1 }],
-      mode: 'subscription',
-      successUrl: window.location.href + '?plan_success=' + plan,
-      cancelUrl:  window.location.href + '?plan_cancel=1',
-      customerEmail: currentUser.email,
+    const { data, error } = await _sb.functions.invoke('stripe-abonnement', {
+      body: { ...payload, return_url: location.origin + location.pathname },
     });
-  } catch(e) {
-    alert('Erreur Stripe : ' + e.message);
-    if (btn) { btn.disabled = false; btn.textContent = plan === 'premium' ? 'Passer Premium →' : 'Choisir Famille →'; }
+    if (error) {
+      let detail = '';
+      try { detail = (await error.context.json()).error; } catch (e) {}
+      if (!detail && /Failed to send|fetch/i.test(error.message || '')) detail = 'Le paiement n’est pas encore activé : la fonction « stripe-abonnement » n’est pas déployée sur Supabase.';
+      throw new Error(detail || error.message);
+    }
+    if (!data || !data.url) throw new Error((data && data.error) || 'Réponse inattendue du serveur de paiement.');
+    location.href = data.url;
+  } catch (e) {
+    aboMessage(e.message || String(e));
+    if (btn) { btn.disabled = false; btn.textContent = texte; }
   }
 }
 
-// ── Handle Stripe return URL ──────────────────────────
+// Nouvelle souscription (plan gratuit → payant)
+function subscribePlan(plan, btn) {
+  if (currentPlan !== 'free') return gererAbonnement('update', btn);
+  return appelStripe({ action: 'checkout', plan, period: pricingPeriod }, btn);
+}
+
+// Portail Stripe : flow 'update' (changer de plan), 'cancel' (résilier) ou rien (factures, carte…)
+function gererAbonnement(flow, btn) {
+  return appelStripe({ action: 'portal', flow: flow || undefined }, btn);
+}
+
+// ── Retour de Stripe ──────────────────────────────────
+// Le plan est mis à jour par le webhook Stripe ; on relit le profil quelques secondes.
 async function handleStripeReturn() {
   const params = new URLSearchParams(window.location.search);
-  if (params.has('plan_success')) {
-    const plan = params.get('plan_success');
-    // Update Supabase profile
-    if (currentUser) {
-      const expires = new Date();
-      expires.setFullYear(expires.getFullYear() + 1);
-      await _sb.from('profiles').update({
-        plan,
-        plan_expires_at: pricingPeriod === 'yearly' ? expires.toISOString() : null
-      }).eq('id', currentUser.id);
-      currentPlan = plan;
-      applyPlanRestrictions();
-      alert(`🎉 Bienvenue dans le plan ${plan === 'premium' ? 'Passionné' : 'Famille'} !`);
-    }
-    // Clean URL
-    window.history.replaceState({}, '', window.location.pathname);
+  const succes = params.get('plan_success');
+  if (params.has('plan_success') || params.has('plan_cancel')) window.history.replaceState({}, '', window.location.pathname);
+  if (!succes || !currentUser) return;
+  const avant = currentPlan;
+  for (let i = 0; i < 6 && currentPlan === avant; i++) {
+    await new Promise(r => setTimeout(r, 1500));
+    await loadUserPlan();
   }
-  if (params.has('plan_cancel')) {
-    window.history.replaceState({}, '', window.location.pathname);
-  }
+  showPage('pricing', document.getElementById('nav-pricing-btn'));
+  if (currentPlan !== avant) aboMessage(`🎉 Bienvenue dans le plan ${currentPlan === 'family' ? 'Famille' : 'Passionné'} !`, 'ok');
+  else aboMessage('Paiement reçu. Votre plan sera activé dans quelques instants : rechargez la page si besoin.', 'ok');
 }
 
 // ═══════════════════════════════════════════════════════
@@ -4782,7 +4788,7 @@ async function initAuth() {
       isGuest = false;
       renderNavUser();
       await loadUserData();
-      await handleStripeReturn();
+      handleStripeReturn(); // non bloquant : attend la mise à jour du plan par le webhook
       renderAll();
     } else {
       showAuthScreen();
