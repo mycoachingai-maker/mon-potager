@@ -1,16 +1,15 @@
 # 🌱 Mon Potager
 
-Site de gestion de potager, 100 % statique (HTML / CSS / JavaScript, sans serveur).
+Application de gestion de potager en une seule page (`index.html`).
 
-- **Plan** : parcelles en grille, plantation case par case, alerte sur les mauvaises associations
-- **Calendrier** : semis sous abri, semis en place, plantation, récolte (climat tempéré)
-- **Journal** : semis, arrosages, traitements, récoltes (kg), observations
-- **Tâches** : liste à faire avec suggestions du mois
-- **Fiches légumes** : 24 légumes et aromatiques
-- **Sauvegarde** : export / import JSON
+- Tableau de bord avec météo (Open-Meteo) et actions du mois
+- Plan du potager (éditeur sur canvas)
+- Calendrier de semis, plantation et récoltes
+- Mes plantations et bibliothèque de plantes
+- Stock de graines
+- Assistant jardinier
+- Comptes utilisateurs (Supabase) et abonnements (Stripe)
 
-Les données sont stockées dans le navigateur (localStorage).
+## Héberger (GitHub Pages, OVH…)
 
-## Héberger ailleurs (OVH…)
-
-Copier `index.html`, `style.css`, `app.js` et `data.js` dans le dossier `www/` de l'hébergement (FTP). Rien d'autre à installer.
+Déposer `index.html` à la racine de l'hébergement. Rien à compiler.
