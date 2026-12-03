@@ -57,3 +57,10 @@ S'ouvre à la première connexion (et en mode invité), puis depuis la page Cale
 Effets : le calendrier, les actions du mois, le mini-calendrier (actions placées sur les jours choisis), les conseils du mois et les fiches de la bibliothèque sont décalés selon le climat (±1 à 2 mois au printemps, inversement en automne) et la serre (plantation un mois plus tôt, récolte prolongée).
 
 Mise en place : exécuter `supabase/04-configuration-potager.sql` (colonne `profiles.garden_config`). Sans ce script, la configuration reste enregistrée dans le navigateur.
+
+## Page « Mon profil »
+
+Menu **👤 Mon profil** (remplace « Plans & tarifs ») avec deux onglets :
+
+- **Mon compte** : prénom, nom, adresse e-mail (changement confirmé par un lien envoyé à la nouvelle adresse) et modification du mot de passe (8 caractères minimum). Les options avancées (export des données, suppression du compte) restent sur `compte/`.
+- **Gérer mon abonnement** : plan actuel, date d'échéance et passage à un plan supérieur (Débutant → Passionné → Famille) via Stripe.
