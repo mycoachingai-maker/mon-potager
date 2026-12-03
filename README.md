@@ -43,3 +43,17 @@ Page `…/compte/`, accessible depuis le menu du site (« ⚙️ Mon compte ») 
 
 Mise en place : exécuter `supabase/03-compte-utilisateur.sql` dans l'éditeur SQL de Supabase (nécessaire pour la suppression de compte).
 Dans Supabase → Authentication → URL Configuration, ajouter l'adresse de la page `…/compte/` aux « Redirect URLs » (lien « mot de passe oublié »).
+
+## Assistant « Configurer mon potager »
+
+S'ouvre à la première connexion (et en mode invité), puis depuis la page Calendrier :
+
+1. **Plantes** à cultiver (toute la bibliothèque, par catégorie ou recherche)
+2. **Climat** : recherche de ville ou clic sur la carte (Leaflet + OpenStreetMap), climat déduit de la position et de l'altitude, ou choisi dans une liste
+3. **Mon potager** : surface, nombre de personnes (repères de m² par personne), serre non chauffée
+4. **Jours de jardinage**
+5. **Récapitulatif** : ce qu'il y a à faire ce mois-ci
+
+Effets : le calendrier, les actions du mois, le mini-calendrier (actions placées sur les jours choisis), les conseils du mois et les fiches de la bibliothèque sont décalés selon le climat (±1 à 2 mois au printemps, inversement en automne) et la serre (plantation un mois plus tôt, récolte prolongée).
+
+Mise en place : exécuter `supabase/04-configuration-potager.sql` (colonne `profiles.garden_config`). Sans ce script, la configuration reste enregistrée dans le navigateur.

@@ -693,7 +693,7 @@
           <h1 class="page-title">Calendrier de semis, plantation et récoltes</h1>
           <p class="page-subtitle">Basé sur vos plantations ⭐ favorites — marquez une étoile dans "Mes plantations" pour l'ajouter ici</p>
         </div>
-        <button class="btn btn-primary" onclick="printCalendar()" style="margin-top:6px">🖨 Imprimer le calendrier</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-ghost" onclick="ouvrirSetupPotager()">⚙️ Configurer mon potager</button><button class="btn btn-primary" onclick="printCalendar()">🖨 Imprimer le calendrier</button></div>
       </div>
       <div id="semis-list"></div>
     </div>
@@ -1552,39 +1552,7 @@ function buildSemisItem(s, isFav) {
   </div>`;
 }
 
-function renderCalendar(){
-  const list = document.getElementById('semis-list');
-
-  // Only plants marked as favourite
-  const favNames = new Set(plants.filter(p => p.fav).map(p => p.name.split(' ')[0]));
-  const favItems = SEMIS_DATA.filter(s => favNames.has(s.name));
-
-  if (!plants.length) {
-    list.innerHTML = `<div class="card"><p style="color:var(--text-muted);font-size:13px;font-style:italic;padding:8px 0">
-      Aucune plantation enregistrée.
-      <a href="#" onclick="showPage('plants',document.querySelectorAll('.nav-item')[1]);return false;" style="color:var(--accent)">Ajoutez vos légumes</a>
-      puis marquez-les ⭐ pour voir leur calendrier ici.
-    </p></div>`;
-    return;
-  }
-
-  if (!favItems.length) {
-    list.innerHTML = `<div class="card"><div style="display:flex;align-items:center;gap:16px;padding:8px 0">
-      <div style="font-size:36px">⭐</div>
-      <div>
-        <p style="font-size:14px;font-weight:500;margin-bottom:4px">Aucun favori sélectionné</p>
-        <p style="color:var(--text-muted);font-size:13px">
-          Rendez-vous dans
-          <a href="#" onclick="showPage('plants',document.querySelectorAll('.nav-item')[1]);return false;" style="color:var(--accent)">Mes plantations</a>
-          et cliquez sur l'étoile ⭐ d'un légume pour le voir apparaître dans ce calendrier.
-        </p>
-      </div>
-    </div></div>`;
-    return;
-  }
-
-  list.innerHTML = `<div class="card"><div style="font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:16px">⭐ Mes favoris — ${favItems.length} plante${favItems.length>1?'s':''}</div>${favItems.map(s => buildSemisItem(s, true)).join('')}</div>`;
-}
+// renderCalendar : voir le module « Configuration du potager »
 
 // ═══════════════════════════════════════
 // MODAL
@@ -3498,9 +3466,7 @@ function renderDashboardMonthly() {
   document.getElementById('dash-month-name').textContent = MONTH_NAMES[mo - 1];
 
   // Build set of plant names present in "Mes plantations"
-  const myPlantNames = new Set(
-    plants.map(p => p.name.split(' ')[0].toLowerCase())
-  );
+  const myPlantNames = calendarPlantNames();
 
   // Filter action data to only plants the user has added
   const relevantActions = MONTH_ACTIONS_DATA.filter(p =>
@@ -3529,7 +3495,7 @@ function renderDashboardMonthly() {
 
   let html = '';
 
-  if (!plants.length) {
+  if (!plants.length && !potagerConfigPlants().length) {
     html = `<p style="font-size:13px;color:var(--text-muted);font-style:italic;padding:8px 0">
       Aucune plantation enregistrée. <a href="#" onclick="showPage('plants',document.querySelectorAll('.nav-item')[1]);return false;" style="color:var(--accent)">Ajoutez vos légumes</a> pour voir les actions du mois.
     </p>`;
@@ -3569,7 +3535,7 @@ function renderMiniCal(month, year) {
   document.getElementById('dash-cal-month-title').textContent = `${MONTH_NAMES[month]} ${year}`;
 
   // Get favourited plant names for filtering
-  const myPlantNames = new Set(plants.map(p => p.name.split(' ')[0].toLowerCase()));
+  const myPlantNames = calendarPlantNames();
   const relevantData = MONTH_ACTIONS_DATA.filter(p => myPlantNames.has(p.name.toLowerCase()));
 
   // Build day→actions map for this month
@@ -3593,11 +3559,11 @@ function renderMiniCal(month, year) {
 
   relevantData.forEach(p => {
     const item = { n: p.name, e: p.emoji };
-    if (p.abri.includes(mo))    addAction([1,2,3,5,6,7], 'abri', item);
-    if (p.ext.includes(mo))     addAction([5,6,7,8,9,10,11,12], 'ext', item);
-    if (p.plant.includes(mo))   addAction([8,9,10,11,12,13,14,15], 'plant', item);
-    if (p.taille.includes(mo))  addAction([10,11,12,13,14,15,16,17,18], 'taille', item);
-    if (p.recolte.includes(mo)) addAction([15,16,17,18,20,21,22,23,25,26,27,28], 'recolte', item);
+    if (p.abri.includes(mo))    addAction(jardinDays('abri', year, month, [1,2,3,5,6,7]), 'abri', item);
+    if (p.ext.includes(mo))     addAction(jardinDays('ext', year, month, [5,6,7,8,9,10,11,12]), 'ext', item);
+    if (p.plant.includes(mo))   addAction(jardinDays('plant', year, month, [8,9,10,11,12,13,14,15]), 'plant', item);
+    if (p.taille.includes(mo))  addAction(jardinDays('taille', year, month, [10,11,12,13,14,15,16,17,18]), 'taille', item);
+    if (p.recolte.includes(mo)) addAction(jardinDays('recolte', year, month, [15,16,17,18,20,21,22,23,25,26,27,28]), 'recolte', item);
   });
 
   // Arrosage days (every 2 days if plants exist)
@@ -3673,15 +3639,15 @@ function openDayPopup(day, month, year) {
   document.getElementById('dp-date').textContent = `${dayName} ${day} ${MONTH_NAMES[month]} ${year}`;
 
   // Rebuild actions for this specific day
-  const myPlantNames = new Set(plants.map(p => p.name.split(' ')[0].toLowerCase()));
+  const myPlantNames = calendarPlantNames();
   const relevantData = MONTH_ACTIONS_DATA.filter(p => myPlantNames.has(p.name.toLowerCase()));
 
   const groups = {
-    abri:    { label:'🪴 Semis sous abri',  cls:'sow',     items:[], days:[1,2,3,5,6,7] },
-    ext:     { label:'🌱 Semis extérieur',  cls:'ext',     items:[], days:[5,6,7,8,9,10,11,12] },
-    plant:   { label:'🌿 Plantation',       cls:'plant',   items:[], days:[8,9,10,11,12,13,14,15] },
-    taille:  { label:'✂️ Taille / Pinçage', cls:'prune',   items:[], days:[10,11,12,13,14,15,16,17,18] },
-    recolte: { label:'🍅 Récolte',          cls:'harvest', items:[], days:[15,16,17,18,20,21,22,23,25,26,27,28] },
+    abri:    { label:'🪴 Semis sous abri',  cls:'sow',     items:[], days:jardinDays('abri', year, month, [1,2,3,5,6,7]) },
+    ext:     { label:'🌱 Semis extérieur',  cls:'ext',     items:[], days:jardinDays('ext', year, month, [5,6,7,8,9,10,11,12]) },
+    plant:   { label:'🌿 Plantation',       cls:'plant',   items:[], days:jardinDays('plant', year, month, [8,9,10,11,12,13,14,15]) },
+    taille:  { label:'✂️ Taille / Pinçage', cls:'prune',   items:[], days:jardinDays('taille', year, month, [10,11,12,13,14,15,16,17,18]) },
+    recolte: { label:'🍅 Récolte',          cls:'harvest', items:[], days:jardinDays('recolte', year, month, [15,16,17,18,20,21,22,23,25,26,27,28]) },
   };
 
   relevantData.forEach(p => {
@@ -3707,7 +3673,7 @@ function openDayPopup(day, month, year) {
 
   let html = '';
 
-  if (!plants.length) {
+  if (!plants.length && !potagerConfigPlants().length) {
     html = `<p class="day-popup-empty">Aucune plantation enregistrée. Ajoutez vos légumes dans "Mes plantations".</p>`;
   } else if (!hasAnyAction && !isWaterDay) {
     html = `<p class="day-popup-empty">Pas d'action particulière ce jour pour vos plantations. Profitez pour observer votre jardin 🌿</p>`;
@@ -3809,7 +3775,7 @@ function printCalendar() {
   zone.style.display = 'block';
 
   // ── Filtre : uniquement les plantes ⭐ favorites ──────
-  const favNames = new Set(plants.filter(p => p.fav).map(p => p.name.split(' ')[0].toLowerCase()));
+  const favNames = calendarPlantNames(true);
   const favData  = MONTH_ACTIONS_DATA.filter(p => favNames.has(p.name.toLowerCase()));
 
   const MN = ['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
@@ -4763,6 +4729,621 @@ async function initAuth() {
     }
   });
 }
+
+
+// ═══════════════════════════════════════════════════════════════════
+// CONFIGURATION DU POTAGER (assistant en 4 étapes)
+// Plantes → Climat → Mon potager → Quand je jardine → Récapitulatif
+// Le résultat adapte le calendrier, les actions du mois et les fiches.
+// ═══════════════════════════════════════════════════════════════════
+
+var CLIMATS = {
+  oceanique: { nom: 'Océanique franc', couleur: '#d99a1e', offset: 0,
+    desc: "Climat de la façade atlantique et de la Manche : hivers doux, été tempéré, pluies bien réparties et vent fréquent. Les gelées sont rares et courtes, ce qui permet des cultures d'hiver faciles (poireaux, choux, mâche). Les cultures d'été demandent parfois un abri pour bien mûrir.",
+    gelDernier: 'fin mars', gelPremier: 'fin novembre',
+    conseil: "Profitez des hivers doux pour les cultures d'automne et d'hiver ; abritez tomates et poivrons des étés frais et humides (mildiou)." },
+  aquitain: { nom: 'Océanique aquitain', couleur: '#e6c229', offset: 0,
+    desc: "Climat du Sud-Ouest : printemps précoce, étés chauds et parfois orageux, automnes longs et doux. La saison de culture est longue et les légumes d'été y réussissent très bien.",
+    gelDernier: 'début avril', gelPremier: 'mi-novembre',
+    conseil: 'Paillez épais dès juin pour traverser les périodes chaudes ; profitez de l\'automne doux pour une deuxième série de semis.' },
+  degrade: { nom: 'Océanique dégradé', couleur: '#6fae5b', offset: 0,
+    desc: "Climat du Bassin parisien, du Centre et du Nord : influence atlantique atténuée, hivers plus frais, étés modérés à chauds, pluies moyennes. C'est le climat de référence de la plupart des calendriers de jardinage.",
+    gelDernier: 'mi-avril', gelPremier: 'fin octobre',
+    conseil: 'Attendez la mi-mai (saints de glace) pour planter les légumes frileux en pleine terre.' },
+  semicont: { nom: 'Semi-continental', couleur: '#3d9dc4', offset: 1,
+    desc: "Climat de l'Est et des grandes vallées intérieures : hivers froids avec gelées fréquentes, étés chauds et orageux, fort écart de températures. Le printemps démarre plus tard, la saison est plus courte.",
+    gelDernier: 'mi-mai', gelPremier: 'mi-octobre',
+    conseil: 'Décalez les semis de printemps de 2 à 4 semaines et gardez un voile d\'hivernage à portée de main jusqu\'à fin mai.' },
+  mediterraneen: { nom: 'Méditerranéen', couleur: '#e0533a', offset: -1,
+    desc: "Climat du pourtour méditerranéen et de la Corse : hivers doux et ensoleillés, étés chauds et secs, pluies violentes en automne. La saison démarre tôt et se prolonge tard, mais l'eau est le facteur limitant en été.",
+    gelDernier: 'début mars', gelPremier: 'mi-décembre',
+    conseil: "Semez et plantez plus tôt, ombrez et paillez en été, et privilégiez l'automne pour les légumes-feuilles et les racines." },
+  montagnard: { nom: 'Montagnard', couleur: '#3a4fb8', offset: 1,
+    desc: "Climat d'altitude : hivers longs et enneigés, gelées possibles jusqu'en juin, étés courts mais lumineux. La saison de culture est courte : on choisit des variétés précoces et on démarre les semis sous abri.",
+    gelDernier: 'fin mai à mi-juin', gelPremier: 'fin septembre',
+    conseil: 'Choisissez des variétés précoces, démarrez sous abri et protégez les cultures dès la fin de l\'été.' },
+};
+var PAYS_SETUP = [['FR', 'France'], ['BE', 'Belgique'], ['CH', 'Suisse'], ['LU', 'Luxembourg']];
+var JOURS_SETUP = [[1, 'Lundi'], [2, 'Mardi'], [3, 'Mercredi'], [4, 'Jeudi'], [5, 'Vendredi'], [6, 'Samedi'], [0, 'Dimanche']];
+var CATS_SETUP = [['légume', '🥬 Légumes'], ['aromatique', '🌿 Aromatiques'], ['fruitier', '🍎 Fruitiers'], ['perpétuel', '♾ Perpétuels'], ['fleur', '🌸 Fleurs'], ['arbuste', '🌳 Arbustes'], ['engrais vert', '🌱 Engrais verts']];
+var POPULAIRES_SETUP = ['Tomate', 'Courgette', 'Laitue', 'Carotte', 'Radis', 'Haricot vert', 'Basilic', 'Fraisier', 'Poireau', 'Pomme de terre', 'Persil', 'Concombre'];
+
+function lireConfigPotager() {
+  try { return JSON.parse(localStorage.getItem('potager_config') || 'null') || {}; } catch (e) { return {}; }
+}
+var potagerConfig = lireConfigPotager();
+function ecrireConfigPotager() { try { localStorage.setItem('potager_config', JSON.stringify(potagerConfig)); } catch (e) {} }
+
+// ── Climat : détection à partir de la position ─────────────
+function detecterClimat(lat, lon, alt, cc) {
+  alt = alt || 0;
+  if (alt >= 800) return 'montagnard';
+  if (cc === 'CH') return 'semicont';
+  if (cc === 'LU') return 'semicont';
+  if (cc === 'BE') return (lon > 5 && alt > 250) ? 'semicont' : (lon < 3.2 ? 'oceanique' : 'degrade');
+  if (lat < 43.1 && lon > 8.4) return 'mediterraneen';                       // Corse
+  if (alt < 500 && lat < 44.4 && lon > 2.7 && lon < 7.8) return 'mediterraneen';
+  if (alt < 400 && lat < 44.9 && lon > 4.5 && lon < 5.6) return 'mediterraneen'; // basse vallée du Rhône
+  if (lat >= 46.2 && lon < -0.9) return 'oceanique';                         // Bretagne, Vendée, Cotentin
+  if (lat < 46.2 && lat > 42.6 && lon < 1.7) return 'aquitain';
+  if (lon > 4.4 && lat > 44.9) return 'semicont';
+  if (alt >= 500) return 'semicont';                                          // Massif central, plateaux
+  return 'degrade';
+}
+function climatActuel() { return CLIMATS[potagerConfig.climat] ? potagerConfig.climat : null; }
+function decalageClimat() {
+  const c = climatActuel(); if (!c) return 0;
+  if (c === 'montagnard' && (potagerConfig.altitude || 0) >= 1200) return 2;
+  return CLIMATS[c].offset;
+}
+
+// ── Adaptation des mois de culture ─────────────────────────
+function decalerMois(mois, d) { return ((mois - 1 + d) % 12 + 12) % 12 + 1; }
+function adapterCalendrier(cal) {
+  // cal : { abri, ext, plant, recolte, taille } (mois 1–12)
+  const d = decalageClimat();
+  const serre = !!potagerConfig.serre;
+  const out = {};
+  const uniq = a => [...new Set(a)].sort((x, y) => x - y);
+  ['abri', 'ext', 'plant', 'recolte', 'taille'].forEach(k => {
+    let m = (cal[k] || []).slice();
+    if (d && k !== 'taille') {
+      // Printemps-été : plus tôt au chaud, plus tard au froid. Automne : l'inverse.
+      m = m.map(x => (x >= 2 && x <= 7) ? decalerMois(x, d) : (x >= 8 && x <= 11 && k !== 'recolte') ? decalerMois(x, -d) : x);
+    }
+    out[k] = uniq(m);
+  });
+  if (serre && (cal.abri || []).length) {
+    // Serre non chauffée : plantation un mois plus tôt, récolte prolongée d'un mois
+    const p = out.plant.filter(x => x >= 3 && x <= 7);
+    if (p.length) out.plant = uniq([...out.plant, decalerMois(Math.min(...p), -1)]);
+    const r = out.recolte.filter(x => x >= 6 && x <= 10);
+    if (r.length) out.recolte = uniq([...out.recolte, decalerMois(Math.max(...r), 1)]);
+  }
+  return out;
+}
+function calendrierDepuisFiche(f) {
+  return { abri: f.cal_abri || [], ext: f.cal_ext || [], plant: f.cal_plant || [], recolte: f.cal_recolte || [], taille: f.cal_taille || [] };
+}
+
+// ── Plantes suivies par le calendrier ──────────────────────
+function nomSansEmoji(n) { return String(n || '').replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '').trim(); }
+function potagerConfigPlants() { return Array.isArray(potagerConfig.plantes) ? potagerConfig.plantes : []; }
+function calendarPlantNames() {
+  const s = new Set();
+  plants.forEach(p => { const n = nomSansEmoji(p.name).toLowerCase(); s.add(n); s.add(n.split(' ')[0]); });
+  potagerConfigPlants().forEach(n => s.add(n.toLowerCase()));
+  return s;
+}
+
+// Reconstruit les actions mensuelles à partir des fiches, adaptées au climat
+var MONTH_ACTIONS_BASE = MONTH_ACTIONS_DATA.map(x => ({ ...x }));
+function reconstruireActions() {
+  const liste = [];
+  const vus = new Set();
+  ALL_PLANTS.forEach(p => {
+    const f = BIBLIO_DATA[p.name]; if (!f || vus.has(p.name)) return;
+    vus.add(p.name);
+    liste.push({ name: p.name, emoji: p.emoji, ...adapterCalendrier(calendrierDepuisFiche(f)) });
+  });
+  MONTH_ACTIONS_BASE.forEach(x => { if (!vus.has(x.name)) liste.push({ ...x, ...adapterCalendrier(x) }); });
+  MONTH_ACTIONS_DATA.length = 0;
+  liste.forEach(x => MONTH_ACTIONS_DATA.push(x));
+}
+
+// Jours de jardinage : les actions tombent sur les jours choisis
+function jardinDays(key, year, month, fallback) {
+  const jours = Array.isArray(potagerConfig.jours) ? potagerConfig.jours : [];
+  if (!jours.length) return fallback;
+  const fen = { abri: [1, 14, 2], ext: [1, 21, 3], plant: [5, 25, 3], taille: [8, 28, 2], recolte: [1, 31, 99] }[key];
+  const last = new Date(year, month + 1, 0).getDate();
+  const res = [];
+  for (let d = fen[0]; d <= Math.min(fen[1], last) && res.length < fen[2]; d++) {
+    if (jours.includes(new Date(year, month, d).getDay())) res.push(d);
+  }
+  return res.length ? res : fallback;
+}
+
+// Conseils du mois : ajoute le conseil propre au climat
+var MONTH_TIPS_BASE = JSON.parse(JSON.stringify(MONTH_TIPS));
+function adapterConseils() {
+  Object.keys(MONTH_TIPS_BASE).forEach(m => { MONTH_TIPS[m] = MONTH_TIPS_BASE[m].slice(); });
+  const c = climatActuel(); if (!c) return;
+  const C = CLIMATS[c];
+  [3, 4, 5].forEach(m => MONTH_TIPS[m].unshift(`Climat ${C.nom.toLowerCase()} : dernières gelées en moyenne ${C.gelDernier}.`));
+  [9, 10, 11].forEach(m => MONTH_TIPS[m].unshift(`Climat ${C.nom.toLowerCase()} : premières gelées en moyenne ${C.gelPremier}.`));
+  [1, 2, 6, 7, 8, 12].forEach(m => MONTH_TIPS[m].unshift(C.conseil));
+  if (potagerConfig.serre && MONTH_TIPS[2]) MONTH_TIPS[2].push('Serre : aérez les jours de soleil et semez-y les premières salades.');
+}
+
+function appliquerConfigPotager() {
+  reconstruireActions();
+  adapterConseils();
+  if (typeof renderAll === 'function') { try { renderAll(); } catch (e) { console.warn(e); } }
+}
+
+// ── Calendrier (page) ──────────────────────────────────────
+function renderCalendar() {
+  const list = document.getElementById('semis-list');
+  if (!list) return;
+  const sub = document.querySelector('#page-calendar .page-subtitle');
+  const c = climatActuel();
+  if (sub) sub.innerHTML = c
+    ? `Adapté à votre climat <strong style="color:${CLIMATS[c].couleur}">${CLIMATS[c].nom}</strong>${potagerConfig.serre ? ' · avec serre' : ''}${potagerConfig.ville ? ' · ' + escSetup(potagerConfig.ville) : ''} — <a href="#" onclick="ouvrirSetupPotager();return false" style="color:var(--accent)">modifier</a>`
+    : `Configurez votre potager pour un calendrier adapté à votre climat — <a href="#" onclick="ouvrirSetupPotager();return false" style="color:var(--accent)">configurer</a>`;
+
+  const noms = [];
+  potagerConfigPlants().forEach(n => { if (!noms.includes(n)) noms.push(n); });
+  plants.filter(p => p.fav).forEach(p => {
+    const n = nomSansEmoji(p.name); const cle = BIBLIO_DATA[n] ? n : (BIBLIO_DATA[n.split(' ')[0]] ? n.split(' ')[0] : n);
+    if (!noms.some(x => x.toLowerCase() === cle.toLowerCase())) noms.push(cle);
+  });
+  const now = new Date().getMonth() + 1;
+  const next = now % 12 + 1;
+  const items = noms.map(n => {
+    const ap = ALL_PLANTS.find(p => p.name === n);
+    let cal;
+    if (BIBLIO_DATA[n]) cal = adapterCalendrier(calendrierDepuisFiche(BIBLIO_DATA[n]));
+    else { const s = SEMIS_DATA.find(x => x.name.toLowerCase() === n.toLowerCase()); if (!s) return null; cal = adapterCalendrier(s.cal); }
+    const tous = ['abri', 'ext', 'plant', 'recolte', 'taille'].flatMap(k => cal[k]);
+    const note = tous.includes(now) ? 'now' : tous.includes(next) ? 'soon' : 'later';
+    return { name: n, emoji: ap ? ap.emoji : '🌱', note, cal };
+  }).filter(Boolean);
+
+  if (!items.length) {
+    list.innerHTML = `<div class="card"><div style="display:flex;align-items:center;gap:16px;padding:8px 0;flex-wrap:wrap">
+      <div style="font-size:36px">🗓️</div>
+      <div style="flex:1;min-width:220px"><p style="font-size:14px;font-weight:500;margin-bottom:4px">Votre calendrier est vide</p>
+      <p style="color:var(--text-muted);font-size:13px">Choisissez vos plantes et votre climat : le calendrier se remplit tout seul.</p></div>
+      <button class="btn btn-primary" onclick="ouvrirSetupPotager()">⚙️ Configurer mon potager</button>
+    </div></div>`;
+    return;
+  }
+  const ordre = { now: 0, soon: 1, later: 2 };
+  items.sort((a, b) => ordre[a.note] - ordre[b.note] || a.name.localeCompare(b.name, 'fr'));
+  list.innerHTML = `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+    <div style="font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)">🗓️ Mon calendrier — ${items.length} plante${items.length > 1 ? 's' : ''}</div>
+    <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px" onclick="ouvrirSetupPotager()">⚙️ Modifier ma configuration</button></div>
+    ${items.map(s => buildSemisItem(s, false)).join('')}</div>`;
+}
+
+// ── Fiches de la bibliothèque : calendrier adapté ──────────
+var _renderBiblioFicheOrig = renderBiblioFiche;
+renderBiblioFiche = function (name, emoji, f) {
+  const c = climatActuel();
+  if (!c && !potagerConfig.serre) return _renderBiblioFicheOrig(name, emoji, f);
+  const a = adapterCalendrier(calendrierDepuisFiche(f));
+  _renderBiblioFicheOrig(name, emoji, { ...f, cal_abri: a.abri, cal_ext: a.ext, cal_plant: a.plant, cal_recolte: a.recolte, cal_taille: a.taille });
+  const zone = document.querySelector('#biblio-body .biblio-fiche-content');
+  if (zone && c) zone.insertAdjacentHTML('afterbegin', `<div style="background:var(--accent-pale);color:var(--accent);border-radius:8px;padding:8px 12px;font-size:12px;margin-bottom:14px">📍 Calendrier adapté à votre climat ${CLIMATS[c].nom.toLowerCase()}${potagerConfig.serre ? ' et à votre serre' : ''}</div>`);
+};
+
+// ── Synchronisation Supabase (colonne profiles.garden_config) ──
+async function sauverConfigDistante() {
+  if (typeof currentUser === 'undefined' || !currentUser) return;
+  try { await _sb.from('profiles').update({ garden_config: potagerConfig }).eq('id', currentUser.id); } catch (e) { console.warn('garden_config', e); }
+}
+async function chargerConfigDistante() {
+  if (!currentUser) return;
+  try {
+    const { data, error } = await _sb.from('profiles').select('garden_config').eq('id', currentUser.id).single();
+    if (error) return;
+    if (data && data.garden_config && data.garden_config.done) { potagerConfig = data.garden_config; ecrireConfigPotager(); }
+    else if (potagerConfig.done) sauverConfigDistante();
+  } catch (e) {}
+}
+var _loadUserDataOrig = loadUserData;
+loadUserData = async function () {
+  await _loadUserDataOrig();
+  await chargerConfigDistante();
+  appliquerConfigPotager();
+  if (currentUser && !potagerConfig.done && !potagerConfig.reporte) ouvrirSetupPotager();
+};
+var _continueAsGuestOrig = continueAsGuest;
+continueAsGuest = function () {
+  _continueAsGuestOrig();
+  if (!potagerConfig.done && !potagerConfig.reporte) ouvrirSetupPotager();
+};
+
+// ── Interface de l'assistant ───────────────────────────────
+function escSetup(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+var setupEtat = null;       // brouillon en cours d'édition
+var setupEtape = 0;
+var setupCarte = null, setupMarqueur = null, setupCercle = null;
+var ETAPES_SETUP = ['Plantes', 'Climat', 'Mon potager', 'Quand je jardine', 'Récapitulatif'];
+
+function injecterStyleSetup() {
+  if (document.getElementById('setup-style')) return;
+  const st = document.createElement('style');
+  st.id = 'setup-style';
+  st.textContent = `
+  #setup-ov{position:fixed;inset:0;background:rgba(26,26,24,.5);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px}
+  #setup-box{background:var(--surface);border-radius:18px;width:920px;max-width:100%;max-height:calc(100vh - 32px);display:flex;flex-direction:column;box-shadow:0 24px 70px rgba(0,0,0,.2);overflow:hidden}
+  .su-head{display:flex;align-items:center;gap:12px;padding:18px 24px;border-bottom:1px solid var(--border)}
+  .su-head h2{font-family:'DM Serif Display',serif;font-weight:400;font-size:24px;color:var(--accent);flex:1;line-height:1.1}
+  .su-x{background:var(--surface2);border:none;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px;color:var(--text-muted)}
+  .su-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:16px 24px 4px;position:relative}
+  .su-step{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--text-muted);text-align:center;position:relative}
+  .su-step::before{content:'';position:absolute;top:15px;left:-50%;width:100%;height:4px;background:var(--border);z-index:0}
+  .su-step:first-child::before{display:none}
+  .su-step.done::before,.su-step.on::before{background:var(--accent-light)}
+  .su-dot{width:32px;height:32px;border-radius:50%;background:var(--surface2);color:var(--text-muted);display:flex;align-items:center;justify-content:center;font-weight:600;position:relative;z-index:1}
+  .su-step.done .su-dot,.su-step.on .su-dot{background:var(--accent);color:#fff}
+  .su-step.on{color:var(--accent);font-weight:600}
+  .su-body{padding:18px 24px;overflow-y:auto;flex:1}
+  .su-body h3{font-family:'DM Serif Display',serif;font-weight:400;font-size:22px;margin-bottom:4px}
+  .su-body p.su-sub{color:var(--text-muted);margin-bottom:14px}
+  .su-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 24px;border-top:1px solid var(--border);background:var(--bg)}
+  .su-foot .btn{min-height:44px}
+  .su-cats{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+  .su-chip{padding:6px 12px;border-radius:99px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text-muted)}
+  .su-chip.on{background:var(--accent-pale);border-color:var(--accent);color:var(--accent);font-weight:500}
+  .su-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+  .su-plant{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border:2px solid var(--border);border-radius:10px;background:var(--surface);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:12px;color:var(--text);text-align:center;position:relative;min-height:76px}
+  .su-plant .e{font-size:24px}
+  .su-plant.on{border-color:var(--accent);background:var(--accent-pale)}
+  .su-plant.on::after{content:'✓';position:absolute;top:4px;right:7px;color:var(--accent);font-weight:700}
+  .su-input{width:100%;padding:10px 13px;border:1px solid var(--border);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:15px;background:var(--bg);outline:none;min-height:44px}
+  .su-input:focus{border-color:var(--accent)}
+  .su-label{display:block;font-size:13px;font-weight:600;margin:0 0 6px}
+  .su-row{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px}
+  #su-map{height:340px;border-radius:12px;background:#dfe9dc;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:13px;text-align:center;padding:10px}
+  .su-res{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+  .su-res button{text-align:left;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px}
+  .su-res button:hover{background:var(--accent-pale)}
+  .su-clim{margin-top:14px;padding:14px 16px;border-radius:12px;background:var(--bg);border:1px solid var(--border)}
+  .su-clim h4{display:flex;align-items:center;gap:8px;font-size:17px;margin-bottom:6px}
+  .su-clim i{width:14px;height:14px;border-radius:50%;display:inline-block}
+  .su-clim p{font-size:14px;line-height:1.55;color:var(--text)}
+  .su-frost{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--text-muted)}
+  .su-legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:12px;color:var(--text-muted)}
+  .su-legend span{display:inline-flex;align-items:center;gap:5px}
+  .su-legend i{width:10px;height:10px;border-radius:50%}
+  .su-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .su-unit{display:flex}.su-unit .su-input{border-radius:8px 0 0 8px}
+  .su-unit span{padding:0 12px;display:flex;align-items:center;background:var(--surface2);border:1px solid var(--border);border-left:none;border-radius:0 8px 8px 0;color:var(--text-muted);font-size:14px}
+  .su-advice{margin-top:14px;border-radius:12px;padding:14px 16px;background:var(--accent-pale)}
+  .su-advice table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+  .su-advice td{padding:5px 0;border-bottom:1px solid rgba(61,107,58,.15)}
+  .su-advice td:last-child{text-align:right;font-weight:600;white-space:nowrap}
+  .su-advice tr.hit td{color:var(--accent);font-weight:600}
+  .su-serre{margin-top:14px;display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1px solid var(--border);border-radius:12px}
+  .su-switch{position:relative;width:44px;height:26px;flex:none}
+  .su-switch input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:1}
+  .su-switch span{position:absolute;inset:0;background:var(--border);border-radius:99px;transition:.15s}
+  .su-switch span::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+  .su-switch input:checked+span{background:var(--accent)}
+  .su-switch input:checked+span::after{left:21px}
+  .su-switch input:focus-visible+span{outline:3px solid var(--accent-light)}
+  .su-days{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}
+  .su-day{padding:10px 14px;border:2px solid var(--border);border-radius:10px;background:var(--surface);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;min-height:44px}
+  .su-day.on{border-color:var(--accent);background:var(--accent-pale);color:var(--accent);font-weight:600}
+  .su-auto{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .su-auto>div{padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--border);font-size:14px}
+  .su-auto b{color:var(--accent);margin-right:6px}
+  .su-recap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .su-recap>div{padding:12px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--border)}
+  .su-recap .k{font-size:12px;color:var(--text-muted)}
+  .su-recap .v{font-size:16px;font-weight:600;margin-top:2px}
+  .su-err{color:#c0392b;font-size:13px;margin-top:6px}
+  @media(max-width:700px){.su-row,.su-two,.su-recap,.su-auto{grid-template-columns:1fr}.su-steps{padding:12px 10px 0}.su-step{font-size:0}.su-step.on{font-size:11px}#su-map{height:240px}.su-body{padding:14px}.su-head{padding:14px}}
+  `;
+  document.head.appendChild(st);
+}
+
+function ouvrirSetupPotager() {
+  injecterStyleSetup();
+  setupEtat = JSON.parse(JSON.stringify({
+    plantes: [], pays: 'FR', ville: '', lat: null, lon: null, altitude: null, climat: '', nom: 'Mon potager',
+    surface: '', personnes: '', serre: false, jours: [6, 0], ...potagerConfig,
+  }));
+  if (!setupEtat.plantes.length && !potagerConfig.done) setupEtat.plantes = POPULAIRES_SETUP.filter(n => BIBLIO_DATA[n]).slice(0, 6);
+  setupEtape = 0;
+  setupFiltre = { cat: 'légume', q: '' };
+  let ov = document.getElementById('setup-ov');
+  if (!ov) {
+    ov = document.createElement('div'); ov.id = 'setup-ov';
+    ov.innerHTML = `<div id="setup-box" role="dialog" aria-modal="true" aria-labelledby="su-title">
+      <div class="su-head"><h2 id="su-title">Configurer mon potager</h2><button class="su-x" onclick="fermerSetupPotager()" aria-label="Fermer">✕</button></div>
+      <div class="su-steps" id="su-steps"></div>
+      <div class="su-body" id="su-body"></div>
+      <div class="su-foot"><button class="btn btn-ghost" id="su-prev" onclick="etapeSetup(-1)">← Retour</button><span id="su-info" style="font-size:13px;color:var(--text-muted)"></span><button class="btn btn-primary" id="su-next" onclick="etapeSetup(1)">Suivant →</button></div>
+    </div>`;
+    document.body.appendChild(ov);
+  }
+  ov.style.display = 'flex';
+  rendreSetup();
+}
+function fermerSetupPotager() {
+  const ov = document.getElementById('setup-ov'); if (ov) ov.style.display = 'none';
+  if (!potagerConfig.done) { potagerConfig.reporte = true; ecrireConfigPotager(); }
+  if (setupCarte) { setupCarte.remove(); setupCarte = null; }
+}
+var setupFiltre = { cat: 'légume', q: '' };
+
+function rendreSetup() {
+  document.getElementById('su-steps').innerHTML = ETAPES_SETUP.map((t, i) =>
+    `<div class="su-step ${i < setupEtape ? 'done' : i === setupEtape ? 'on' : ''}"><div class="su-dot">${i < setupEtape ? '✓' : i + 1}</div>${t}</div>`).join('');
+  document.getElementById('su-prev').style.visibility = setupEtape ? 'visible' : 'hidden';
+  document.getElementById('su-next').textContent = setupEtape === 4 ? '🌱 Créer mon calendrier' : 'Suivant →';
+  if (setupCarte && setupEtape !== 1) { setupCarte.remove(); setupCarte = null; }
+  const b = document.getElementById('su-body');
+  b.innerHTML = [etapePlantes, etapeClimat, etapePotager, etapeJours, etapeRecap][setupEtape]();
+  if (setupEtape === 1) initCarteSetup();
+  majInfoSetup();
+  b.scrollTop = 0;
+}
+function majInfoSetup() {
+  const info = document.getElementById('su-info');
+  if (setupEtape === 0) info.textContent = `${setupEtat.plantes.length} plante${setupEtat.plantes.length > 1 ? 's' : ''} sélectionnée${setupEtat.plantes.length > 1 ? 's' : ''}`;
+  else info.textContent = `Étape ${setupEtape + 1} sur 5`;
+}
+function etapeSetup(dir) {
+  if (dir > 0) {
+    const err = validerEtape();
+    if (err) { const b = document.getElementById('su-body'); b.querySelector('.su-err')?.remove(); b.insertAdjacentHTML('beforeend', `<p class="su-err" role="alert">${escSetup(err)}</p>`); return; }
+    if (setupEtape === 4) return terminerSetup();
+  }
+  setupEtape = Math.max(0, Math.min(4, setupEtape + dir));
+  rendreSetup();
+}
+function validerEtape() {
+  if (setupEtape === 0 && !setupEtat.plantes.length) return 'Choisissez au moins une plante.';
+  if (setupEtape === 1 && !CLIMATS[setupEtat.climat]) return 'Recherchez votre ville, cliquez sur la carte ou choisissez votre climat dans la liste.';
+  if (setupEtape === 3 && !setupEtat.jours.length) return 'Choisissez au moins un jour.';
+  return '';
+}
+
+// Étape 1 — plantes
+function etapePlantes() {
+  const q = setupFiltre.q.trim().toLowerCase();
+  const liste = ALL_PLANTS.filter(p => BIBLIO_DATA[p.name] && (q ? p.name.toLowerCase().includes(q) : p.cat === setupFiltre.cat));
+  return `<h3>Quelles plantes veux-tu cultiver ?</h3>
+    <p class="su-sub">Elles seront ajoutées à ton calendrier. Tu pourras en ajouter ou en retirer plus tard.</p>
+    <input class="su-input" id="su-q" type="search" placeholder="Rechercher une plante…" value="${escSetup(setupFiltre.q)}" oninput="setupFiltre.q=this.value;rafraichirPlantesSetup()" aria-label="Rechercher une plante">
+    <div class="su-cats">${CATS_SETUP.map(([k, t]) => `<button class="su-chip ${!q && setupFiltre.cat === k ? 'on' : ''}" onclick="setupFiltre.cat='${k}';setupFiltre.q='';rendreSetup()">${t}</button>`).join('')}
+      <button class="su-chip" onclick="setupEtat.plantes=[];rendreSetup()">Tout désélectionner</button></div>
+    <div class="su-grid" id="su-grid">${grillePlantesSetup(liste)}</div>`;
+}
+function grillePlantesSetup(liste) {
+  if (!liste.length) return `<p style="color:var(--text-muted);font-style:italic">Aucune plante trouvée.</p>`;
+  return liste.map(p => `<button class="su-plant ${setupEtat.plantes.includes(p.name) ? 'on' : ''}" data-n="${escSetup(p.name)}" onclick="basculerPlanteSetup(this)" aria-pressed="${setupEtat.plantes.includes(p.name)}"><span class="e">${p.emoji}</span>${escSetup(p.name)}</button>`).join('');
+}
+function rafraichirPlantesSetup() {
+  const q = setupFiltre.q.trim().toLowerCase();
+  const liste = ALL_PLANTS.filter(p => BIBLIO_DATA[p.name] && (q ? p.name.toLowerCase().includes(q) : p.cat === setupFiltre.cat));
+  document.getElementById('su-grid').innerHTML = grillePlantesSetup(liste);
+  document.querySelectorAll('.su-cats .su-chip').forEach(b => { if (q) b.classList.remove('on'); });
+}
+function basculerPlanteSetup(btn) {
+  const n = btn.dataset.n; const i = setupEtat.plantes.indexOf(n);
+  if (i >= 0) setupEtat.plantes.splice(i, 1); else setupEtat.plantes.push(n);
+  btn.classList.toggle('on', i < 0); btn.setAttribute('aria-pressed', i < 0);
+  majInfoSetup();
+}
+
+// Étape 2 — climat
+function etapeClimat() {
+  return `<h3>Quel est ton climat ?</h3>
+    <p class="su-sub">Recherche ta ville ou clique sur la carte : on en déduit ton climat pour adapter les dates de semis et de récolte.</p>
+    <div class="su-row">
+      <div>
+        <label class="su-label" for="su-pays">Pays</label>
+        <select class="su-input" id="su-pays" onchange="setupEtat.pays=this.value">${PAYS_SETUP.map(([k, t]) => `<option value="${k}" ${setupEtat.pays === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        <label class="su-label" for="su-ville" style="margin-top:14px">Ville</label>
+        <form onsubmit="event.preventDefault();chercherVilleSetup()" style="display:flex;flex-direction:column;gap:8px">
+          <input class="su-input" id="su-ville" placeholder="Ex. : Nantes" value="${escSetup(setupEtat.ville)}" autocomplete="address-level2">
+          <button class="btn btn-ghost" type="submit">🔍 Rechercher</button>
+        </form>
+        <div class="su-res" id="su-res"></div>
+        <label class="su-label" for="su-clim-sel" style="margin-top:14px">Ou choisis ton climat</label>
+        <select class="su-input" id="su-clim-sel" onchange="choisirClimatSetup(this.value)">
+          <option value="">—</option>${Object.entries(CLIMATS).map(([k, c]) => `<option value="${k}" ${setupEtat.climat === k ? 'selected' : ''}>${c.nom}</option>`).join('')}</select>
+      </div>
+      <div>
+        <div id="su-map">Chargement de la carte…</div>
+        <div class="su-legend">${Object.values(CLIMATS).map(c => `<span><i style="background:${c.couleur}"></i>${c.nom}</span>`).join('')}</div>
+      </div>
+    </div>
+    <div id="su-clim">${blocClimatSetup()}</div>`;
+}
+function blocClimatSetup() {
+  const c = CLIMATS[setupEtat.climat]; if (!c) return '';
+  return `<div class="su-clim"><h4><i style="background:${c.couleur}"></i>Climat ${c.nom.toLowerCase()}${setupEtat.ville ? ` <span style="font-weight:400;color:var(--text-muted);font-size:14px">· ${escSetup(setupEtat.ville)}${setupEtat.altitude != null ? ` · ${Math.round(setupEtat.altitude)} m` : ''}</span>` : ''}</h4>
+    <p>${c.desc}</p>
+    <div class="su-frost"><span>❄️ Dernières gelées : <b>${c.gelDernier}</b></span><span>🍂 Premières gelées : <b>${c.gelPremier}</b></span></div></div>`;
+}
+function choisirClimatSetup(k) {
+  setupEtat.climat = k;
+  document.getElementById('su-clim').innerHTML = blocClimatSetup();
+  if (setupCercle && CLIMATS[k]) setupCercle.setStyle({ color: CLIMATS[k].couleur, fillColor: CLIMATS[k].couleur });
+}
+async function chercherVilleSetup() {
+  const q = document.getElementById('su-ville').value.trim();
+  const res = document.getElementById('su-res');
+  if (!q) return;
+  res.innerHTML = '<span style="font-size:13px;color:var(--text-muted)">Recherche…</span>';
+  try {
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=fr&format=json`);
+    const d = await r.json();
+    const l = (d.results || []).filter(x => !setupEtat.pays || x.country_code === setupEtat.pays);
+    const liste = l.length ? l : (d.results || []);
+    if (!liste.length) { res.innerHTML = '<span class="su-err">Aucune ville trouvée.</span>'; return; }
+    window._suVilles = liste;
+    res.innerHTML = liste.slice(0, 6).map((x, i) => `<button type="button" onclick="placerSetup(_suVilles[${i}])">${escSetup(x.name)}<span style="color:var(--text-muted);font-size:12px"> · ${escSetup(x.admin1 || '')} ${escSetup(x.country_code || '')}</span></button>`).join('');
+  } catch (e) { res.innerHTML = '<span class="su-err">Recherche impossible. Vérifiez votre connexion, ou choisissez votre climat dans la liste.</span>'; }
+}
+function placerSetup(v) {
+  setupEtat.ville = v.name; setupEtat.lat = v.latitude; setupEtat.lon = v.longitude;
+  setupEtat.altitude = v.elevation ?? null;
+  if (v.country_code && PAYS_SETUP.some(p => p[0] === v.country_code)) setupEtat.pays = v.country_code;
+  setupEtat.climat = detecterClimat(v.latitude, v.longitude, v.elevation, v.country_code || setupEtat.pays);
+  document.getElementById('su-res').innerHTML = '';
+  document.getElementById('su-ville').value = v.name;
+  document.getElementById('su-clim-sel').value = setupEtat.climat;
+  document.getElementById('su-clim').innerHTML = blocClimatSetup();
+  majCarteSetup(true);
+}
+function chargerLeaflet() {
+  if (window.L) return Promise.resolve();
+  if (window._leafletPromise) return window._leafletPromise;
+  window._leafletPromise = new Promise((ok, ko) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+    const s = document.createElement('script'); s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'; s.onload = ok; s.onerror = () => { window._leafletPromise = null; ko(); }; document.head.appendChild(s);
+  });
+  return window._leafletPromise;
+}
+async function initCarteSetup() {
+  try { await chargerLeaflet(); } catch (e) {
+    const m = document.getElementById('su-map'); if (m) m.textContent = "La carte n'a pas pu être chargée. Recherchez votre ville ou choisissez votre climat dans la liste.";
+    return;
+  }
+  const el = document.getElementById('su-map'); if (!el || setupEtape !== 1) return;
+  el.textContent = '';
+  setupCarte = L.map(el, { scrollWheelZoom: false }).setView([46.6, 2.4], 5);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, attribution: '© OpenStreetMap' }).addTo(setupCarte);
+  setupCarte.on('click', async e => {
+    const { lat, lng } = e.latlng;
+    let alt = null, cc = '';
+    try { const r = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lng}`); const d = await r.json(); alt = d.elevation?.[0] ?? null; } catch (_) {}
+    let nom = `${lat.toFixed(2)}, ${lng.toFixed(2)}`;
+    try { const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=fr&zoom=10`); const d = await r.json(); nom = d.address?.city || d.address?.town || d.address?.village || d.address?.municipality || nom; cc = (d.address?.country_code || '').toUpperCase(); } catch (_) {}
+    placerSetup({ name: nom, latitude: lat, longitude: lng, elevation: alt, country_code: cc || setupEtat.pays });
+  });
+  majCarteSetup(false);
+}
+function majCarteSetup(zoom) {
+  if (!setupCarte || setupEtat.lat == null) return;
+  const c = CLIMATS[setupEtat.climat] || { couleur: '#3d6b3a' };
+  const ll = [setupEtat.lat, setupEtat.lon];
+  if (setupMarqueur) setupMarqueur.remove();
+  if (setupCercle) setupCercle.remove();
+  setupCercle = L.circle(ll, { radius: 45000, color: c.couleur, fillColor: c.couleur, fillOpacity: .25, weight: 2 }).addTo(setupCarte);
+  setupMarqueur = L.marker(ll).addTo(setupCarte);
+  setupCarte.setView(ll, zoom ? 7 : Math.max(setupCarte.getZoom(), 6));
+}
+
+// Étape 3 — mon potager
+function etapePotager() {
+  return `<h3>Mon potager</h3>
+    <p class="su-sub">Ces informations servent à te conseiller sur la place nécessaire.</p>
+    <label class="su-label" for="su-nom">Nom du potager</label>
+    <input class="su-input" id="su-nom" value="${escSetup(setupEtat.nom)}" maxlength="50" oninput="setupEtat.nom=this.value">
+    <div class="su-two" style="margin-top:14px">
+      <div><label class="su-label" for="su-surf">Surface cultivable</label>
+        <div class="su-unit"><input class="su-input" id="su-surf" type="number" min="1" max="100000" inputmode="numeric" value="${escSetup(setupEtat.surface)}" oninput="setupEtat.surface=this.value;majConseilSurface()"><span>m²</span></div></div>
+      <div><label class="su-label" for="su-pers">Pour combien de personnes ?</label>
+        <div class="su-unit"><input class="su-input" id="su-pers" type="number" min="1" max="50" inputmode="numeric" value="${escSetup(setupEtat.personnes)}" oninput="setupEtat.personnes=this.value;majConseilSurface()"><span>personnes</span></div></div>
+    </div>
+    <div id="su-conseil">${conseilSurface()}</div>
+    <div class="su-serre">
+      <label class="su-switch"><input type="checkbox" id="su-serre" ${setupEtat.serre ? 'checked' : ''} onchange="setupEtat.serre=this.checked"><span></span></label>
+      <div><label for="su-serre" style="font-weight:600;cursor:pointer">J'ai une serre ou un tunnel non chauffé</label>
+      <p style="font-size:13px;color:var(--text-muted);margin-top:2px">Les légumes frileux (tomates, poivrons, aubergines…) pourront être plantés environ un mois plus tôt, et leur récolte se prolongera d'un mois.</p></div>
+    </div>`;
+}
+function conseilSurface() {
+  const n = Math.max(1, parseInt(setupEtat.personnes) || 0);
+  const s = parseFloat(setupEtat.surface) || 0;
+  const niveaux = [
+    ['🥗 Légumes frais d\'appoint (salades, herbes, quelques tomates)', 25],
+    ['🧺 Une bonne partie des légumes de saison', 50],
+    ['🏡 Viser l\'autonomie en légumes (hors pommes de terre)', 100],
+  ];
+  const parPers = setupEtat.personnes ? s / n : 0;
+  let hit = -1; niveaux.forEach((x, i) => { if (parPers >= x[1] * .8) hit = i; });
+  let msg = '';
+  if (s && setupEtat.personnes) {
+    msg = hit < 0 ? `Avec ${s} m² pour ${n} personne${n > 1 ? 's' : ''}, privilégie les légumes rapides et productifs : salades, radis, herbes, tomates cerises, haricots à rames.`
+      : `Avec ${s} m² pour ${n} personne${n > 1 ? 's' : ''} (≈ ${Math.round(parPers)} m² par personne), tu peux viser : ${niveaux[hit][0].slice(2).toLowerCase()}.`;
+    const besoin = setupEtat.plantes.length * 2;
+    if (besoin > s) msg += ` Tu as choisi ${setupEtat.plantes.length} plantes : sur ${s} m², pense aux cultures en hauteur et aux associations pour gagner de la place.`;
+    if (setupEtat.plantes.includes('Pomme de terre')) msg += ' Les pommes de terre demandent beaucoup de place : compte environ 10 m² pour 30 kg.';
+  }
+  return `<div class="su-advice"><strong>Combien de m² prévoir${setupEtat.personnes ? ` pour ${n} personne${n > 1 ? 's' : ''}` : ''} ?</strong>
+    <table>${niveaux.map((x, i) => `<tr class="${i === hit ? 'hit' : ''}"><td>${x[0]}</td><td>${x[1] * n} m²</td></tr>`).join('')}</table>
+    ${msg ? `<p style="font-size:13px;margin-top:8px">${escSetup(msg)}</p>` : `<p style="font-size:13px;margin-top:8px;color:var(--text-muted)">Repères indicatifs par personne, à moduler selon le sol, le climat et ton temps disponible.</p>`}</div>`;
+}
+function majConseilSurface() { const z = document.getElementById('su-conseil'); if (z) z.innerHTML = conseilSurface(); }
+
+// Étape 4 — jours de jardinage
+function etapeJours() {
+  return `<h3>Quand veux-tu jardiner ?</h3>
+    <p class="su-sub">Tes semis, plantations et tailles seront programmés sur ces jours dans le calendrier du tableau de bord.</p>
+    <span class="su-label">Mes jours au potager</span>
+    <div class="su-days">${JOURS_SETUP.map(([k, t]) => `<button class="su-day ${setupEtat.jours.includes(k) ? 'on' : ''}" aria-pressed="${setupEtat.jours.includes(k)}" onclick="basculerJourSetup(${k},this)">${t}</button>`).join('')}</div>
+    <span class="su-label">Étapes planifiées automatiquement</span>
+    <div class="su-auto"><div><b>SA</b>Semis sous abri</div><div><b>SE</b>Semis en place</div><div><b>P</b>Plantation</div><div><b>R</b>Récolte</div><div><b>T</b>Taille et pinçage</div><div><b>💧</b>Arrosage (selon la météo)</div></div>`;
+}
+function basculerJourSetup(k, btn) {
+  const i = setupEtat.jours.indexOf(k);
+  if (i >= 0) setupEtat.jours.splice(i, 1); else setupEtat.jours.push(k);
+  btn.classList.toggle('on', i < 0); btn.setAttribute('aria-pressed', i < 0);
+}
+
+// Étape 5 — récapitulatif
+function etapeRecap() {
+  const c = CLIMATS[setupEtat.climat];
+  const ancien = potagerConfig; potagerConfig = setupEtat;               // aperçu avec la nouvelle config
+  const mo = new Date().getMonth() + 1;
+  const ceMois = { abri: [], ext: [], plant: [], recolte: [] };
+  setupEtat.plantes.forEach(n => { const f = BIBLIO_DATA[n]; if (!f) return; const a = adapterCalendrier(calendrierDepuisFiche(f)); Object.keys(ceMois).forEach(k => { if (a[k].includes(mo)) ceMois[k].push(n); }); });
+  potagerConfig = ancien;
+  const jours = JOURS_SETUP.filter(([k]) => setupEtat.jours.includes(k)).map(x => x[1].toLowerCase()).join(', ');
+  const L = { abri: '🪴 À semer sous abri', ext: '🌱 À semer en place', plant: '🌿 À planter', recolte: '🧺 À récolter' };
+  const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  return `<h3>${escSetup(setupEtat.nom || 'Mon potager')} est prêt</h3>
+    <p class="su-sub">Vérifie les informations, puis crée ton calendrier. Tu pourras tout modifier depuis la page Calendrier.</p>
+    <div class="su-recap">
+      <div><div class="k">Plantes</div><div class="v">${setupEtat.plantes.length} plante${setupEtat.plantes.length > 1 ? 's' : ''}</div></div>
+      <div><div class="k">Climat</div><div class="v" style="color:${c.couleur}">${c.nom}${setupEtat.ville ? ` <span style="color:var(--text-muted);font-weight:400">· ${escSetup(setupEtat.ville)}</span>` : ''}</div></div>
+      <div><div class="k">Potager</div><div class="v">${setupEtat.surface ? escSetup(setupEtat.surface) + ' m²' : 'Surface non renseignée'}${setupEtat.personnes ? ` · ${escSetup(setupEtat.personnes)} pers.` : ''}${setupEtat.serre ? ' · serre' : ''}</div></div>
+      <div><div class="k">Jours de jardinage</div><div class="v">${escSetup(jours)}</div></div>
+    </div>
+    <div class="su-clim" style="margin-top:14px"><h4>En ${MOIS[mo - 1]}, pour ton potager</h4>
+      ${Object.entries(ceMois).filter(([, v]) => v.length).map(([k, v]) => `<p style="margin-top:6px"><b>${L[k]}</b> : ${v.map(escSetup).join(', ')}</p>`).join('') || '<p>Pas de semis ni de récolte ce mois-ci pour tes plantes : c\'est le moment de préparer le sol et de commander tes graines.</p>'}
+      <p style="margin-top:10px;color:var(--text-muted);font-size:13px">💡 ${c.conseil}</p></div>`;
+}
+
+function terminerSetup() {
+  potagerConfig = { ...setupEtat, done: true, reporte: false, date: new Date().toISOString() };
+  potagerConfig.surface = potagerConfig.surface ? Number(potagerConfig.surface) : '';
+  potagerConfig.personnes = potagerConfig.personnes ? Number(potagerConfig.personnes) : '';
+  ecrireConfigPotager();
+  sauverConfigDistante();
+  if (potagerConfig.lat != null && typeof selectWeatherCity === 'function') { try { selectWeatherCity(potagerConfig.lat, potagerConfig.lon, potagerConfig.ville); } catch (e) {} }
+  const ov = document.getElementById('setup-ov'); if (ov) ov.style.display = 'none';
+  if (setupCarte) { setupCarte.remove(); setupCarte = null; }
+  appliquerConfigPotager();
+  showPage('calendar', document.querySelectorAll('.nav-item')[2]);
+}
+
+document.addEventListener('keydown', e => {
+  const ov = document.getElementById('setup-ov');
+  if (e.key === 'Escape' && ov && ov.style.display !== 'none') fermerSetupPotager();
+});
+
+appliquerConfigPotager();
 
 function renderAll(){ renderDashboard(); renderPlants(); renderCalendar(); renderDashboardMonthly(); renderSeeds(); }
 initAuth();
