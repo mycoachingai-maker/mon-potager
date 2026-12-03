@@ -463,16 +463,6 @@
   .seed-plant-opt .spo-emoji { font-size: 18px; }
   .seed-selected-plant { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--accent-pale); border: 1px solid var(--accent-light); border-radius: 8px; margin-top: 6px; font-size: 13px; }
   .seed-selected-plant button { margin-left: auto; background: none; border: none; cursor: pointer; font-size: 16px; color: var(--text-muted); }
-  /* ═══ ASSISTANT ═══ */
-  .asst-tab { padding:8px 18px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;color:var(--text-muted);transition:all .12s; }
-  .asst-tab.active { background:var(--accent-pale);border-color:var(--accent);color:var(--accent);font-weight:600; }
-  .asst-msg { display:flex;align-items:flex-start;gap:10px; }
-  .asst-msg-user { flex-direction:row-reverse; }
-  .asst-avatar { width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;background:var(--surface2); }
-  .asst-bubble { padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.6;max-width:80%; }
-  .asst-msg-bot .asst-bubble { background:var(--surface2);border-radius:4px 12px 12px 12px; }
-  .asst-msg-user .asst-bubble { background:var(--accent);color:white;border-radius:12px 4px 12px 12px; }
-  .asst-typing { opacity:.6;font-style:italic; }
   /* ═══ AUTH ═══ */
   #auth-screen { display:none; position:fixed; inset:0; background:var(--bg); z-index:10000; align-items:center; justify-content:center; }
   #auth-screen.visible { display:flex; }
@@ -599,7 +589,6 @@
     <button class="nav-item" onclick="showPage('calendar',this)"><span class="nav-icon">📅</span> Calendrier</button>
     <button class="nav-item" onclick="showPage('plan',this)"><span class="nav-icon">🗺️</span> Plan de potager</button>
     <button class="nav-item" onclick="showPage('seeds',this)"><span class="nav-icon">🫘</span> Stock de graines</button>
-    <button class="nav-item" onclick="showPage('assistant',this)"><span class="nav-icon">🤖</span> Assistant jardinier</button>
     <button class="nav-item" id="nav-pricing-btn" onclick="showPage('pricing',this)"><span class="nav-icon">⭐</span> Plans & tarifs</button>
     <!-- User section at bottom of nav -->
     <div style="flex:1"></div>
@@ -891,75 +880,6 @@
       </div>
     </div>
 
-    <!-- ASSISTANT JARDINIER -->
-    <div id="page-assistant" class="page">
-      <div class="page-header">
-        <div>
-          <h1 class="page-title">Mon assistant jardinier</h1>
-          <p class="page-subtitle">Posez vos questions de jardinage ou connectez un webhook N8N</p>
-        </div>
-      </div>
-
-      <!-- Mode selector -->
-      <div style="display:flex;gap:10px;margin-bottom:20px">
-        <button id="asst-tab-claude" class="asst-tab active" onclick="switchAsstTab('claude')">🤖 Chat Claude</button>
-        <button id="asst-tab-n8n"    class="asst-tab"        onclick="switchAsstTab('n8n')">⚡ Webhook N8N</button>
-      </div>
-
-      <!-- Claude chat -->
-      <div id="asst-panel-claude" class="card" style="display:flex;flex-direction:column;height:600px;padding:0;overflow:hidden">
-        <div id="asst-messages" style="flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px">
-          <div class="asst-msg asst-msg-bot">
-            <span class="asst-avatar">🌿</span>
-            <div class="asst-bubble">Bonjour ! Je suis votre assistant jardinier. Posez-moi vos questions sur le jardinage, la permaculture, les associations de plantes, les maladies, les semis… Je suis là pour vous aider !</div>
-          </div>
-        </div>
-        <div style="padding:16px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:flex-end">
-          <textarea id="asst-input" placeholder="Posez votre question…" rows="2"
-            style="flex:1;padding:10px 14px;border:1px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:13px;resize:none;outline:none;line-height:1.5"
-            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAsstMessage()}"></textarea>
-          <button onclick="sendAsstMessage()" id="asst-send-btn"
-            style="padding:10px 20px;background:var(--accent);color:white;border:none;border-radius:10px;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;font-size:13px;white-space:nowrap;transition:opacity .15s">
-            Envoyer ↗
-          </button>
-        </div>
-      </div>
-
-      <!-- N8N webhook -->
-      <div id="asst-panel-n8n" style="display:none">
-        <div class="card" style="margin-bottom:16px;padding:20px">
-          <div style="font-weight:600;margin-bottom:12px">⚡ Connexion Webhook N8N</div>
-          <div style="display:flex;gap:10px;align-items:center">
-            <input type="url" id="n8n-url-input" placeholder="https://votre-instance.n8n.io/webhook/..." value=""
-              style="flex:1;padding:10px 14px;border:1px solid var(--border);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;outline:none">
-            <button onclick="saveN8nUrl()"
-              style="padding:10px 20px;background:var(--accent);color:white;border:none;border-radius:8px;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;white-space:nowrap">
-              💾 Enregistrer
-            </button>
-          </div>
-          <p style="font-size:11px;color:var(--text-muted);margin-top:8px">L'URL est sauvegardée localement. Le chat enverra vos messages à ce webhook via POST.</p>
-        </div>
-
-        <div class="card" id="n8n-chat-card" style="display:flex;flex-direction:column;height:520px;padding:0;overflow:hidden">
-          <div id="n8n-messages" style="flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px">
-            <div class="asst-msg asst-msg-bot">
-              <span class="asst-avatar">⚡</span>
-              <div class="asst-bubble" id="n8n-status-msg">Configurez votre URL webhook ci-dessus pour commencer.</div>
-            </div>
-          </div>
-          <div style="padding:16px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:flex-end">
-            <textarea id="n8n-input" placeholder="Posez votre question…" rows="2"
-              style="flex:1;padding:10px 14px;border:1px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:13px;resize:none;outline:none;line-height:1.5"
-              onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendN8nMessage()}"></textarea>
-            <button onclick="sendN8nMessage()"
-              style="padding:10px 20px;background:#6c5ce7;color:white;border:none;border-radius:10px;cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:600;font-size:13px;white-space:nowrap">
-              Envoyer ↗
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <!-- TARIFS -->
     <div id="page-pricing" class="page">
       <div class="page-header">
@@ -989,7 +909,6 @@
             <li class="feat-ok">Stock de graines (10 max)</li>
             <li class="feat-ok">Météo locale</li>
             <li class="feat-no">Plan de potager</li>
-            <li class="feat-no">Assistant jardinier IA</li>
             <li class="feat-no">Bibliothèque complète</li>
             <li class="feat-no">Synchronisation cloud</li>
           </ul>
@@ -1013,7 +932,6 @@
             <li class="feat-ok">Stock de graines illimité</li>
             <li class="feat-ok">Plan de potager complet</li>
             <li class="feat-ok">Associations de plantes visuelles</li>
-            <li class="feat-ok">Assistant jardinier IA</li>
             <li class="feat-ok">Synchronisation cloud</li>
             <li class="feat-ok">Impression du calendrier</li>
             <li class="feat-ok">Support par email</li>
@@ -4074,106 +3992,6 @@ document.getElementById('seed-modal').addEventListener('click', e => { if(e.targ
 
 
 // ═══════════════════════════════════════════════════════
-// ASSISTANT JARDINIER
-// ═══════════════════════════════════════════════════════
-let asstHistory = [];
-let n8nUrl = localStorage.getItem('n8n_webhook_url') || '';
-
-function switchAsstTab(tab) {
-  document.getElementById('asst-tab-claude').classList.toggle('active', tab==='claude');
-  document.getElementById('asst-tab-n8n').classList.toggle('active', tab==='n8n');
-  document.getElementById('asst-panel-claude').style.display = tab==='claude' ? 'flex' : 'none';
-  document.getElementById('asst-panel-n8n').style.display = tab==='n8n' ? '' : 'none';
-  if (tab==='n8n') {
-    document.getElementById('n8n-url-input').value = n8nUrl;
-    if (n8nUrl) document.getElementById('n8n-status-msg').textContent = `✅ Webhook configuré : ${n8nUrl}`;
-  }
-}
-
-function addAsstMsg(container, text, role, typing=false) {
-  const div = document.createElement('div');
-  div.className = `asst-msg asst-msg-${role}${typing?' asst-typing':''}`;
-  const avatar = role==='user' ? '🧑‍🌾' : '🌿';
-  div.innerHTML = `<span class="asst-avatar">${avatar}</span><div class="asst-bubble">${text.replace(/\n/g,'<br>')}</div>`;
-  document.getElementById(container).appendChild(div);
-  div.scrollIntoView({behavior:'smooth', block:'end'});
-  return div;
-}
-
-async function sendAsstMessage() {
-  const inp = document.getElementById('asst-input');
-  const msg = inp.value.trim();
-  if (!msg) return;
-  inp.value = '';
-  document.getElementById('asst-send-btn').disabled = true;
-
-  addAsstMsg('asst-messages', msg, 'user');
-  asstHistory.push({role:'user', content: msg});
-
-  const typingEl = addAsstMsg('asst-messages', '…', 'bot', true);
-
-  try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({
-        model:'claude-sonnet-4-20250514',
-        max_tokens:800,
-        system:`Tu es un expert jardinier et permaculteur francophone. Tu aides les utilisateurs avec leurs questions de jardinage : semis, plantations, maladies, associations de plantes, calendrier, sol, arrosage, etc. Réponds de façon concise, pratique et bienveillante. Tu peux utiliser des emojis pour rendre tes réponses plus lisibles. Si la question ne concerne pas le jardinage, redirige poliment vers ce sujet.`,
-        messages: asstHistory
-      })
-    });
-    const data = await res.json();
-    const reply = data.content?.map(c=>c.text||'').join('') || 'Désolé, je n\'ai pas pu répondre.';
-    typingEl.remove();
-    addAsstMsg('asst-messages', reply, 'bot');
-    asstHistory.push({role:'assistant', content: reply});
-  } catch(e) {
-    typingEl.remove();
-    addAsstMsg('asst-messages', '⚠️ Erreur de connexion. Vérifiez votre réseau.', 'bot');
-  }
-  document.getElementById('asst-send-btn').disabled = false;
-}
-
-function saveN8nUrl() {
-  const url = document.getElementById('n8n-url-input').value.trim();
-  if (!url) return;
-  n8nUrl = url;
-  localStorage.setItem('n8n_webhook_url', url);
-  document.getElementById('n8n-status-msg').textContent = `✅ Webhook configuré : ${url}`;
-  // Flash confirmation
-  const btn = event.target;
-  btn.textContent = '✅ Enregistré !';
-  setTimeout(()=>btn.textContent='💾 Enregistrer', 2000);
-}
-
-async function sendN8nMessage() {
-  const inp = document.getElementById('n8n-input');
-  const msg = inp.value.trim();
-  if (!msg) return;
-  if (!n8nUrl) { alert('Configurez d\'abord votre URL webhook N8N.'); return; }
-  inp.value = '';
-
-  addAsstMsg('n8n-messages', msg, 'user');
-  const typingEl = addAsstMsg('n8n-messages', '…', 'bot', true);
-
-  try {
-    const res = await fetch(n8nUrl, {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({message: msg, timestamp: new Date().toISOString()})
-    });
-    const data = await res.json();
-    typingEl.remove();
-    const reply = data.output || data.text || data.message || data.response || JSON.stringify(data);
-    addAsstMsg('n8n-messages', reply, 'bot');
-  } catch(e) {
-    typingEl.remove();
-    addAsstMsg('n8n-messages', `⚠️ Erreur : ${e.message}. Vérifiez l'URL et les permissions CORS du webhook.`, 'bot');
-  }
-}
-
-// ═══════════════════════════════════════════════════════
 // MÉTÉO — Open-Meteo (gratuit, sans clé API)
 // ═══════════════════════════════════════════════════════
 let weatherLat = parseFloat(localStorage.getItem('weather_lat')) || 48.94;
@@ -4416,16 +4234,6 @@ window.showPage = function(id, btn) {
       const main = document.getElementById('page-plan');
       if (main && !main.querySelector('.upgrade-prompt')) {
         main.insertAdjacentHTML('afterbegin', upgradePrompt('Plan de potager interactif'));
-      }
-    }, 50);
-    return;
-  }
-  if (id === 'assistant' && currentUser && !userCanAccess('assistant')) {
-    _origShowPage(id, btn);
-    setTimeout(() => {
-      const main = document.getElementById('page-assistant');
-      if (main && !main.querySelector('.upgrade-prompt')) {
-        main.insertAdjacentHTML('afterbegin', upgradePrompt('Assistant jardinier IA'));
       }
     }, 50);
     return;
