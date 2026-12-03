@@ -50,6 +50,27 @@ create table if not exists public.garden_plans (
   updated_at timestamptz not null default now()
 );
 
+-- Si les tables existaient déjà (ancien script), on ajoute les colonnes manquantes
+alter table public.profiles add column if not exists email text;
+alter table public.profiles add column if not exists nom text;
+alter table public.profiles add column if not exists plan text not null default 'free';
+alter table public.profiles add column if not exists plan_expires_at timestamptz;
+alter table public.plants add column if not exists variety text;
+alter table public.plants add column if not exists date date;
+alter table public.plants add column if not exists status text;
+alter table public.plants add column if not exists fav boolean not null default false;
+alter table public.plants add column if not exists last_water integer not null default 0;
+alter table public.plants add column if not exists emoji text;
+alter table public.plants add column if not exists color text;
+alter table public.seeds add column if not exists emoji text;
+alter table public.seeds add column if not exists variety text;
+alter table public.seeds add column if not exists qty numeric;
+alter table public.seeds add column if not exists unit text default 'g';
+alter table public.seeds add column if not exists added date;
+alter table public.seeds add column if not exists expires date;
+alter table public.garden_plans add column if not exists objects jsonb not null default '[]'::jsonb;
+alter table public.garden_plans add column if not exists updated_at timestamptz not null default now();
+
 -- 5. Création automatique du profil à l'inscription
 create or replace function public.creer_profil()
 returns trigger
