@@ -4537,13 +4537,13 @@ async function doRegister() {
   if (pass.length < 6) { showAuthMsg('auth-register-msg','Mot de passe trop court (min. 6 caractères)','error'); return; }
   btn.disabled = true; btn.textContent = 'Création…';
   let data, error;
-  try { ({ data, error } = await _sb.auth.signUp({ email, password: pass, options:{ data:{ nom } } })); } catch (e) { error = e; }
+  try { ({ data, error } = await _sb.auth.signUp({ email, password: pass, options:{ data:{ nom }, emailRedirectTo: location.origin + location.pathname.replace(/index\.html$/, '') } })); } catch (e) { error = e; }
   btn.disabled = false; btn.textContent = 'Créer mon compte';
   if (error) { showAuthMsg('auth-register-msg', messageAuth(error), 'error'); return; }
   // Update profile name
   if (data.user) {
     await _sb.from('profiles').upsert({ id: data.user.id, email, nom });
-    showAuthMsg('auth-register-msg','Compte créé ! Vérifiez votre email pour confirmer.','success');
+    showAuthMsg('auth-register-msg', data.session ? 'Compte créé !' : 'Compte créé ! Cliquez sur le lien reçu par e-mail : il vous ramènera ici, déjà connecté.','success');
     setTimeout(() => switchAuthTab('login'), 2000);
   }
 }
