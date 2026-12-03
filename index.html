@@ -614,8 +614,7 @@
 
     <!-- DASHBOARD -->
     <div id="page-dashboard" class="page active">
-      <div id="dash-config" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px">
-        <p class="page-subtitle" id="dash-config-texte" style="margin:0"></p>
+      <div id="dash-config" style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:20px">
         <button class="btn btn-ghost" onclick="ouvrirSetupPotager()">⚙️ Configurer mon potager</button>
       </div>
       <div class="dash-grid">
@@ -977,8 +976,8 @@
           <div class="pricing-price" id="premium-price-display">4,99€<span class="pricing-period">/mois</span></div>
           <div class="pricing-desc">Pour le jardinier sérieux</div>
           <div class="pricing-toggle">
-            <button class="ptog-btn active" id="ptog-monthly" onclick="setPricingPeriod('monthly')">Mensuel</button>
-            <button class="ptog-btn" id="ptog-yearly"  onclick="setPricingPeriod('yearly')">Annuel <span style="color:#27ae60;font-size:10px">-35%</span></button>
+            <button class="ptog-btn active" id="ptog-monthly" data-period="monthly" onclick="setPricingPeriod('monthly')">Mensuel</button>
+            <button class="ptog-btn" id="ptog-yearly" data-period="yearly" onclick="setPricingPeriod('yearly')">Annuel <span style="color:#27ae60;font-size:10px">-35%</span></button>
           </div>
           <ul class="pricing-features">
             <li class="feat-ok">Bibliothèque complète (130+ fiches)</li>
@@ -1000,6 +999,10 @@
           <div class="pricing-name">Famille</div>
           <div class="pricing-price" id="family-price-display">9,99€<span class="pricing-period">/mois</span></div>
           <div class="pricing-desc">Partagez votre potager</div>
+          <div class="pricing-toggle">
+            <button class="ptog-btn active" data-period="monthly" onclick="setPricingPeriod('monthly')">Mensuel</button>
+            <button class="ptog-btn" data-period="yearly" onclick="setPricingPeriod('yearly')">Annuel <span style="color:#27ae60;font-size:10px">-34%</span></button>
+          </div>
           <ul class="pricing-features">
             <li class="feat-ok">Tout le plan Passionné</li>
             <li class="feat-ok">Jusqu'à 5 membres</li>
@@ -4366,8 +4369,7 @@ window.showPage = function(id, btn) {
 // ── Pricing page render ───────────────────────────────
 function setPricingPeriod(period) {
   pricingPeriod = period;
-  document.getElementById('ptog-monthly').classList.toggle('active', period === 'monthly');
-  document.getElementById('ptog-yearly').classList.toggle('active',  period === 'yearly');
+  document.querySelectorAll('.ptog-btn[data-period]').forEach(b => b.classList.toggle('active', b.dataset.period === period));
   document.getElementById('premium-price-display').innerHTML =
     period === 'monthly' ? '4,99€<span class="pricing-period">/mois</span>'
                          : '39€<span class="pricing-period">/an</span> <span style="font-size:13px;color:#27ae60">(-35%)</span>';
@@ -4957,12 +4959,6 @@ function appliquerConfigPotager() {
 function renderCalendar() {
   const list = document.getElementById('semis-list');
   if (!list) return;
-  const sub = document.getElementById('dash-config-texte');
-  const c = climatActuel();
-  if (sub) sub.innerHTML = c
-    ? `Adapté à votre climat <strong style="color:${CLIMATS[c].couleur}">${CLIMATS[c].nom}</strong>${potagerConfig.serre ? ' · avec serre' : ''}${potagerConfig.ville ? ' · ' + escSetup(potagerConfig.ville) : ''} — <a href="#" onclick="ouvrirSetupPotager();return false" style="color:var(--accent)">modifier</a>`
-    : `Configurez votre potager pour un calendrier adapté à votre climat — <a href="#" onclick="ouvrirSetupPotager();return false" style="color:var(--accent)">configurer</a>`;
-
   const noms = [];
   potagerConfigPlants().forEach(n => { if (!noms.includes(n)) noms.push(n); });
   plants.filter(p => p.fav).forEach(p => {
