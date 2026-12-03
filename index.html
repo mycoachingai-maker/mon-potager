@@ -599,10 +599,6 @@
 
     <!-- DASHBOARD -->
     <div id="page-dashboard" class="page active">
-      <div class="page-header">
-        <h1 class="page-title">Bonjour 👋</h1>
-        <p class="page-subtitle">Vendredi 20 mars 2026 — Voici l'état de votre potager</p>
-      </div>
       <div class="dash-grid">
         <div class="card weather-card" id="weather-card">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
@@ -634,7 +630,7 @@
         </div>
         <div class="stat-card"><div class="stat-label">Plantations</div><div class="stat-value" id="stat-plants">0</div><div class="stat-note">cultures actives</div></div>
         <div class="stat-card"><div class="stat-label">À récolter</div><div class="stat-value" id="stat-harvest">0</div><div class="stat-note">prêtes bientôt</div></div>
-        <div class="stat-card"><div class="stat-label">Saison</div><div class="stat-value">🌸</div><div class="stat-note">Printemps 2026</div></div>
+        <div class="stat-card"><div class="stat-label">Saison</div><div class="stat-value" id="season-emoji">🌸</div><div class="stat-note" id="season-date" style="font-size:14px;font-weight:500"></div><div class="stat-note" id="season-name" style="color:var(--text-muted);margin-top:2px"></div></div>
       </div>
 
       <!-- MONTHLY SECTION: actions + mini-calendar -->
@@ -4770,6 +4766,24 @@ async function initAuth() {
 
 function renderAll(){ renderDashboard(); renderPlants(); renderCalendar(); renderDashboardMonthly(); renderSeeds(); }
 initAuth();
+
+// ── Carte Saison : date du jour et saison ─────────────
+function renderSeasonCard() {
+  const d = new Date();
+  const md = (d.getMonth() + 1) * 100 + d.getDate();
+  const [nom, emoji] = md >= 1221 || md < 320 ? ['Hiver', '❄️']
+    : md < 621 ? ['Printemps', '🌸']
+    : md < 922 ? ['Été', '☀️']
+    : ['Automne', '🍂'];
+  const date = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const elE = document.getElementById('season-emoji');
+  if (!elE) return;
+  elE.textContent = emoji;
+  document.getElementById('season-date').textContent = date.charAt(0).toUpperCase() + date.slice(1);
+  document.getElementById('season-name').textContent = nom + ' ' + d.getFullYear();
+}
+renderSeasonCard();
+setInterval(renderSeasonCard, 60 * 60 * 1000);
 </script>
 <!-- DAY POPUP -->
 <div class="day-popup-overlay" id="day-popup-overlay" onclick="if(event.target===this)closeDayPopup()">
