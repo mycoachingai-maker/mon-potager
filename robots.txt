@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /app/
+Disallow: /admin/
+Disallow: /compte/
+Disallow: /supabase/
+Disallow: /n8n/
+
+Sitemap: https://mycoachingai-maker.github.io/mon-potager/sitemap.xml

@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mon compte — Mon Potager</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
@@ -116,8 +117,8 @@
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="logo" href="../">🌱 Mon Potager</a><span class="sp"></span>
-  <a class="back" href="../">← Retour au potager</a>
+  <a class="logo" href="../app/">🌱 Mon Potager</a><span class="sp"></span>
+  <a class="back" href="../app/">← Retour au potager</a>
 </div></header>
 
 <!-- Connexion / mot de passe oublié -->
@@ -220,7 +221,7 @@
 <!-- Compte supprimé -->
 <section id="bye" class="center hidden">
   <div class="auth-card"><h1>Compte supprimé</h1><p class="sub" style="margin-bottom:18px">Toutes vos données ont été effacées. Merci d'avoir jardiné avec nous 🌱</p>
-    <a class="btn btn-primary btn-block" href="../">Retour à l'accueil</a></div>
+    <a class="btn btn-primary btn-block" href="../app/">Retour à l'accueil</a></div>
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -304,7 +305,7 @@ $('#f-login').addEventListener('submit', async e => {
   $('#l-btn').disabled = false;
 });
 $('#demo-btn').addEventListener('click', () => { demo = true; ouvrir(null); });
-$('#logout').addEventListener('click', async () => { if (!demo && sb) await sb.auth.signOut(); location.href = '../'; });
+$('#logout').addEventListener('click', async () => { if (!demo && sb) await sb.auth.signOut(); location.href = '../app/'; });
 
 // ── Chargement du compte ───────────────────────────────────────
 async function ouvrir(u) {
@@ -367,7 +368,7 @@ function rendreAbonnement() {
     <div class="plan-box ${plan}">
       <div><div class="plan-name">${PLANS[plan]}</div><div class="meta">${esc(PRIX[plan])} · ${esc(echeance)}</div></div>
       <span class="sp"></span>
-      <a class="btn ${payant ? 'btn-ghost' : 'btn-primary'}" href="../#tarifs">${payant ? 'Changer de formule' : 'Passer à Passionné →'}</a>
+      <a class="btn ${payant ? 'btn-ghost' : 'btn-primary'}" href="../app/#tarifs">${payant ? 'Changer de formule' : 'Passer à Passionné →'}</a>
     </div>
     ${jauge('Plantations', mesPlantes.length, lim.plants)}
     ${jauge('Sachets de graines', mesGraines.length, lim.seeds)}

@@ -96,3 +96,14 @@ Dans l'onglet **Gérer mon abonnement** :
 ### Variante sans n8n
 
 `supabase/functions/` contient les mêmes traitements en fonctions Supabase (`stripe-abonnement`, `stripe-webhook`). Pour les utiliser : vider `PAIEMENT_URL` dans `index.html`, déployer les deux fonctions (`supabase functions deploy stripe-abonnement` et `supabase functions deploy stripe-webhook --no-verify-jwt`) et renseigner leurs secrets `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PRICE_PREMIUM_MONTHLY`, `PRICE_PREMIUM_YEARLY`, `PRICE_FAMILY_MONTHLY`, `PRICE_FAMILY_YEARLY`, `SITE_URL`.
+
+## Organisation du site
+
+| Adresse | Contenu |
+|---|---|
+| `/` (`index.html`) | Page d'accueil publique, optimisée pour le référencement (titre, description, données structurées, FAQ). |
+| `/app/` | L'application (connexion, tableau de bord, calendrier…). `/app/?inscription` ouvre directement la création de compte. |
+| `/compte/` | Options avancées du compte. |
+| `/admin/` | Back-office. |
+
+`robots.txt` et `sitemap.xml` indiquent aux moteurs de recherche de n'indexer que la page d'accueil. Lors du passage sur votre nom de domaine OVH, remplacez `https://mycoachingai-maker.github.io/mon-potager/` dans `index.html` (balises `canonical` et `og:url`, données structurées), `robots.txt` et `sitemap.xml`.
