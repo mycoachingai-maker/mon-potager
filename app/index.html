@@ -4544,7 +4544,14 @@ async function doRegister() {
   let data, error;
   try { ({ data, error } = await _sb.auth.signUp({ email, password: pass, options:{ data:{ nom }, emailRedirectTo: location.origin + location.pathname.replace(/index\.html$/, '') } })); } catch (e) { error = e; }
   btn.disabled = false; btn.textContent = 'Créer mon compte';
-  if (error) { showAuthMsg('auth-register-msg', messageAuth(error), 'error'); return; }
+  if (error) {
+    showAuthMsg('auth-register-msg', messageAuth(error), 'error');
+    if (/already registered|already exists/i.test(error.message || '')) {
+      document.getElementById('auth-email').value = email;
+      setTimeout(() => { switchAuthTab('login'); showAuthMsg('auth-login-msg', 'Ce compte existe déjà : entrez votre mot de passe pour vous connecter.', 'success'); document.getElementById('auth-password').focus(); }, 1800);
+    }
+    return;
+  }
   // Update profile name
   if (data.user) {
     // Adresse déjà inscrite : Supabase renvoie un utilisateur sans identité et n'envoie rien
@@ -4580,7 +4587,7 @@ function messageAuth(err) {
     return 'Le serveur des comptes est injoignable. Vérifiez votre connexion internet ; si elle fonctionne, le service est momentanément indisponible : réessayez plus tard ou continuez sans compte.';
   if (m === 'Invalid login credentials') return 'Email ou mot de passe incorrect';
   if (/email not confirmed/i.test(m)) return 'Confirmez d\u2019abord votre adresse e-mail grâce au lien reçu.';
-  if (/already registered|already exists/i.test(m)) return 'Un compte existe déjà avec cette adresse e-mail.';
+  if (/already registered|already exists/i.test(m)) return 'Un compte existe déjà avec cette adresse e-mail. Passage à la connexion…';
   if (/password should be at least/i.test(m)) return 'Mot de passe trop court.';
   if (/rate limit|too many/i.test(m)) return 'Trop de tentatives, réessayez dans quelques minutes.';
   return m;
