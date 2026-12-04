@@ -4547,8 +4547,14 @@ async function doRegister() {
   if (error) { showAuthMsg('auth-register-msg', messageAuth(error), 'error'); return; }
   // Update profile name
   if (data.user) {
-    await _sb.from('profiles').upsert({ id: data.user.id, email, nom });
-    showAuthMsg('auth-register-msg', data.session ? 'Compte créé !' : 'Compte créé ! Cliquez sur le lien reçu par e-mail : il vous ramènera ici, déjà connecté.','success');
+    if (data.session) {
+      // Sans validation par e-mail : le compte est utilisable tout de suite
+      try { await _sb.from('profiles').upsert({ id: data.user.id, email, nom }); } catch (e) {}
+      showAuthMsg('auth-register-msg', 'Compte créé ! Bienvenue 🌱', 'success');
+      if (!currentUser) await onLogin(data.user);
+      return;
+    }
+    showAuthMsg('auth-register-msg', 'Compte créé ! Cliquez sur le lien reçu par e-mail : il vous ramènera ici, déjà connecté.','success');
     setTimeout(() => switchAuthTab('login'), 2000);
   }
 }
