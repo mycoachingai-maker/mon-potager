@@ -695,7 +695,7 @@
       <div id="ptab-panel-biblio" style="display:none">
         <div class="page-header" style="margin-top:20px">
           <h1 class="page-title">Bibliothèque de plantes</h1>
-          <p class="page-subtitle">Plus de 300 fiches de culture — cliquez pour les détails</p>
+          <p class="page-subtitle">Près de 200 fiches de culture — cliquez pour les détails</p>
         </div>
 
         <!-- Filters -->
@@ -961,7 +961,7 @@
           <div class="pricing-price">0€<span class="pricing-period">/mois</span></div>
           <div class="pricing-desc">Pour découvrir l'application</div>
           <ul class="pricing-features">
-            <li class="feat-ok">10 fiches cultures</li>
+            <li class="feat-ok">20 fiches cultures</li>
             <li class="feat-ok">5 plantations max</li>
             <li class="feat-ok">Calendrier de base</li>
             <li class="feat-ok">Stock de graines (10 max)</li>
@@ -985,7 +985,7 @@
             <button class="ptog-btn" id="ptog-yearly" data-period="yearly" onclick="setPricingPeriod('yearly')">Annuel <span style="color:#27ae60;font-size:10px">-35%</span></button>
           </div>
           <ul class="pricing-features">
-            <li class="feat-ok">Bibliothèque complète (130+ fiches)</li>
+            <li class="feat-ok">Bibliothèque complète (199 fiches)</li>
             <li class="feat-ok">Plantations illimitées</li>
             <li class="feat-ok">Stock de graines illimité</li>
             <li class="feat-ok">Plan de potager complet</li>
@@ -3272,9 +3272,12 @@ function renderBiblio() {
   let list = ALL_PLANTS;
   if (biblioCat !== 'all') list = list.filter(p => p.cat === biblioCat);
   if (q) list = list.filter(p => p.name.toLowerCase().includes(q));
+  const limite = !toutesFichesAccessibles();
+  if (limite) list = [...list].sort((a, b) => ficheAccessible(b.name) - ficheAccessible(a.name));
 
   const count = document.getElementById('biblio-count');
-  if (count) count.textContent = `${list.length} plante${list.length>1?'s':''} trouvée${list.length>1?'s':''}`;
+  if (count) count.textContent = `${list.length} plante${list.length>1?'s':''} trouvée${list.length>1?'s':''}`
+    + (limite ? ` · ${list.filter(p => ficheAccessible(p.name)).length} accessible${list.filter(p => ficheAccessible(p.name)).length>1?'s':''} avec le plan gratuit` : '');
 
   const CAT_BADGE = {
     'légume':'badge-legume','aromatique':'badge-aromatique','fruitier':'badge-fruitier',
@@ -4242,10 +4245,47 @@ function initWeather() {
 const PAIEMENT_URL = 'https://n8n.srv1268389.hstgr.cloud/webhook/mon-potager-abonnement';
 
 let currentPlan = 'free'; // 'free' | 'premium' | 'family'
+
+// Fiches de culture accessibles avec le plan gratuit (et en mode invité)
+var FICHES_GRATUITES = ['Tomate', 'Courgette', 'Laitue', 'Carotte', 'Radis', 'Haricot vert', 'Basilic', 'Fraisier', 'Poireau', 'Pomme de terre',
+  'Persil', 'Concombre', 'Oignon', 'Ail blanc', 'Epinard', 'Pois', 'Betterave', 'Poivron', 'Aubergine', 'Courge'];
+function toutesFichesAccessibles() {
+  return typeof currentUser !== 'undefined' && !!currentUser && (currentPlan === 'premium' || currentPlan === 'family');
+}
+function ficheAccessible(nom) {
+  return toutesFichesAccessibles() || FICHES_GRATUITES.includes(nom);
+}
+function ficheVerrouillee() {
+  const el = document.createElement('div');
+  el.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9600;display:flex;align-items:center;justify-content:center';
+  const invite = typeof currentUser === 'undefined' || !currentUser;
+  el.innerHTML = `<div role="dialog" aria-modal="true" style="background:white;border-radius:16px;padding:32px;max-width:380px;width:90%;text-align:center">
+    <div style="font-size:48px;margin-bottom:12px">🔒</div>
+    <h3 style="font-family:'DM Serif Display',serif;font-size:22px;color:#3d6b3a;margin:0 0 10px">Fiche réservée au plan Passionné</h3>
+    <p style="font-size:13px;color:#6b6860;line-height:1.6;margin-bottom:20px">
+      Le plan gratuit donne accès à <strong>${FICHES_GRATUITES.length} fiches de culture</strong> (les plus courantes).<br>
+      Passez au plan <strong>Passionné</strong> pour débloquer les ${ALL_PLANTS.length} fiches.
+    </p>
+    <button data-a="go" style="width:100%;padding:13px;background:#3d6b3a;color:white;border:none;border-radius:10px;font-family:'DM Serif Display',serif;font-size:16px;cursor:pointer;margin-bottom:8px">
+      ${invite ? 'Créer un compte' : 'Voir les plans →'}
+    </button>
+    <button data-a="x" style="width:100%;padding:10px;background:none;border:1px solid #e2ddd5;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;color:#6b6860">Plus tard</button>
+  </div>`;
+  el.addEventListener('click', e => {
+    const a = e.target.closest('button')?.dataset.a;
+    if (e.target === el || a === 'x') el.remove();
+    if (a === 'go') {
+      el.remove();
+      if (document.getElementById('setup-ov')) fermerSetupPotager();
+      if (invite) showAuthScreen(); else showPage('pricing', document.getElementById('nav-pricing-btn'));
+    }
+  });
+  document.body.appendChild(el);
+}
 let pricingPeriod = 'monthly'; // 'monthly' | 'yearly'
 
 const PLAN_LIMITS = {
-  free:    { plants: 5,        seeds: 10,       biblio: 10,  plan: false, assistant: false, print: false },
+  free:    { plants: 5,        seeds: 10,       biblio: 20,  plan: false, assistant: false, print: false },
   premium: { plants: Infinity, seeds: Infinity,  biblio: Infinity, plan: true, assistant: true, print: true },
   family:  { plants: Infinity, seeds: Infinity,  biblio: Infinity, plan: true, assistant: true, print: true },
 };
@@ -4283,6 +4323,7 @@ async function loadUserPlan() {
 
 // ── Apply restrictions across the app ────────────────
 function applyPlanRestrictions() {
+  try { if (typeof renderBiblio === 'function' && document.getElementById('biblio-grid')) renderBiblio(); } catch (e) {}
   // Update nav pricing button label
   const navBtn = document.getElementById('nav-pricing-btn');
   if (navBtn) {
@@ -4762,13 +4803,7 @@ function debounceSyncPlan() {
 // ── Guest restriction: limit biblio to 10 plants ──────
 const _origOpenBiblioFiche = openBiblioFiche;
 window.openBiblioFiche = function(name, emoji, cat) {
-  if (isGuest) {
-    const allowedNames = ALL_PLANTS.slice(0, 10).map(p => p.name);
-    if (!allowedNames.includes(name)) {
-      showGuestBanner();
-      return;
-    }
-  }
+  if (!ficheAccessible(name)) { ficheVerrouillee(); return; }
   _origOpenBiblioFiche(name, emoji, cat);
 };
 
@@ -4782,7 +4817,7 @@ function showGuestBanner() {
   el.innerHTML=`<div style="background:white;border-radius:16px;padding:32px;max-width:380px;width:90%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.2)">
     <div style="font-size:48px;margin-bottom:12px">🔐</div>
     <h3 style="font-family:'DM Serif Display',serif;font-size:22px;color:#3d6b3a;margin:0 0 10px">Accès limité</h3>
-    <p style="font-size:13px;color:#6b6860;line-height:1.6;margin-bottom:20px">En mode invité, seules les 10 premières fiches sont disponibles.<br>Créez un compte gratuit pour accéder à toutes les fiches cultures, sauvegarder vos plantations et votre plan de potager.</p>
+    <p style="font-size:13px;color:#6b6860;line-height:1.6;margin-bottom:20px">En mode invité, seules les 20 fiches du plan gratuit sont disponibles.<br>Créez un compte gratuit pour accéder à toutes les fiches cultures, sauvegarder vos plantations et votre plan de potager.</p>
     <button onclick="document.getElementById('guest-limit-modal').style.display='none';showAuthScreen()"
       style="width:100%;padding:13px;background:#3d6b3a;color:white;border:none;border-radius:10px;font-family:'DM Serif Display',serif;font-size:16px;cursor:pointer;margin-bottom:8px">
       Créer un compte gratuit
@@ -4799,22 +4834,24 @@ function showGuestBanner() {
 const _origRenderBiblio = renderBiblio;
 window.renderBiblio = function() {
   _origRenderBiblio();
-  if (!isGuest) return;
-  // Overlay locked cards after the 10th
+  if (toutesFichesAccessibles()) return;
+  // Cadenas sur les fiches hors plan gratuit
   const grid = document.getElementById('biblio-grid');
   if (!grid) return;
   const cards = grid.querySelectorAll('.biblio-card');
-  cards.forEach((card, i) => {
-    if (i >= 10) {
+  cards.forEach(card => {
+    const nom = card.querySelector('.biblio-card-name')?.textContent || '';
+    if (!ficheAccessible(nom)) {
       card.style.position = 'relative';
       card.style.opacity = '.5';
       card.style.pointerEvents = 'auto';
       if (!card.querySelector('.lock-overlay')) {
         const lock = document.createElement('div');
         lock.className = 'lock-overlay';
-        lock.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer';
+        lock.style.cssText = 'position:absolute;inset:0;display:flex;align-items:flex-start;justify-content:flex-end;padding:8px 10px;font-size:13px;cursor:pointer';
+        lock.title = 'Réservé au plan Passionné';
         lock.textContent = '🔒';
-        lock.onclick = () => showGuestBanner();
+        lock.onclick = (e) => { e.stopPropagation(); ficheVerrouillee(); };
         card.appendChild(lock);
       }
     }
@@ -5129,6 +5166,9 @@ function injecterStyleSetup() {
   .su-plant{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px;border:2px solid var(--border);border-radius:10px;background:var(--surface);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:12px;color:var(--text);text-align:center;position:relative;min-height:76px}
   .su-plant .e{font-size:24px}
   .su-plant.on{border-color:var(--accent);background:var(--accent-pale)}
+  .su-plant.su-lock{opacity:.5;border-style:dashed}
+  .su-plant.su-lock:hover{opacity:.75}
+  .su-cad{position:absolute;top:4px;right:6px;font-size:11px}
   .su-plant.on::after{content:'✓';position:absolute;top:4px;right:7px;color:var(--accent);font-weight:700}
   .su-input{width:100%;padding:10px 13px;border:1px solid var(--border);border-radius:8px;font-family:'DM Sans',sans-serif;font-size:15px;background:var(--bg);outline:none;min-height:44px}
   .su-input:focus{border-color:var(--accent)}
@@ -5246,7 +5286,7 @@ function etapePlantes() {
   const q = setupFiltre.q.trim().toLowerCase();
   const liste = ALL_PLANTS.filter(p => BIBLIO_DATA[p.name] && (q ? p.name.toLowerCase().includes(q) : p.cat === setupFiltre.cat));
   return `<h3>Quelles plantes veux-tu cultiver ?</h3>
-    <p class="su-sub">Elles seront ajoutées à ton calendrier. Tu pourras en ajouter ou en retirer plus tard.</p>
+    <p class="su-sub">Elles seront ajoutées à ton calendrier. Tu pourras en ajouter ou en retirer plus tard.${toutesFichesAccessibles() ? '' : ` Avec le plan gratuit, tu as accès aux ${FICHES_GRATUITES.length} plantes les plus courantes ; les autres (🔒) sont dans le plan Passionné.`}</p>
     <input class="su-input" id="su-q" type="search" placeholder="Rechercher une plante…" value="${escSetup(setupFiltre.q)}" oninput="setupFiltre.q=this.value;rafraichirPlantesSetup()" aria-label="Rechercher une plante">
     <div class="su-cats">${CATS_SETUP.map(([k, t]) => `<button class="su-chip ${!q && setupFiltre.cat === k ? 'on' : ''}" onclick="setupFiltre.cat='${k}';setupFiltre.q='';rendreSetup()">${t}</button>`).join('')}
       <button class="su-chip" onclick="setupEtat.plantes=[];rendreSetup()">Tout désélectionner</button></div>
@@ -5254,7 +5294,10 @@ function etapePlantes() {
 }
 function grillePlantesSetup(liste) {
   if (!liste.length) return `<p style="color:var(--text-muted);font-style:italic">Aucune plante trouvée.</p>`;
-  return liste.map(p => `<button class="su-plant ${setupEtat.plantes.includes(p.name) ? 'on' : ''}" data-n="${escSetup(p.name)}" onclick="basculerPlanteSetup(this)" aria-pressed="${setupEtat.plantes.includes(p.name)}"><span class="e">${p.emoji}</span>${escSetup(p.name)}</button>`).join('');
+  if (!toutesFichesAccessibles()) liste = [...liste].sort((a, b) => ficheAccessible(b.name) - ficheAccessible(a.name));
+  return liste.map(p => ficheAccessible(p.name)
+    ? `<button class="su-plant ${setupEtat.plantes.includes(p.name) ? 'on' : ''}" data-n="${escSetup(p.name)}" onclick="basculerPlanteSetup(this)" aria-pressed="${setupEtat.plantes.includes(p.name)}"><span class="e">${p.emoji}</span>${escSetup(p.name)}</button>`
+    : `<button class="su-plant su-lock" data-n="${escSetup(p.name)}" onclick="ficheVerrouillee()" title="Réservé au plan Passionné"><span class="e">${p.emoji}</span>${escSetup(p.name)}<span class="su-cad" aria-label="réservé au plan Passionné">🔒</span></button>`).join('');
 }
 function rafraichirPlantesSetup() {
   const q = setupFiltre.q.trim().toLowerCase();
