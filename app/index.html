@@ -4547,6 +4547,13 @@ async function doRegister() {
   if (error) { showAuthMsg('auth-register-msg', messageAuth(error), 'error'); return; }
   // Update profile name
   if (data.user) {
+    // Adresse déjà inscrite : Supabase renvoie un utilisateur sans identité et n'envoie rien
+    if (!data.session && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      showAuthMsg('auth-register-msg', 'Un compte existe déjà avec cette adresse. Connectez-vous avec votre mot de passe.', 'error');
+      document.getElementById('auth-email').value = email;
+      setTimeout(() => switchAuthTab('login'), 2500);
+      return;
+    }
     if (data.session) {
       // Sans validation par e-mail : le compte est utilisable tout de suite
       try { await _sb.from('profiles').upsert({ id: data.user.id, email, nom }); } catch (e) {}
