@@ -32,7 +32,6 @@ Date d'expiration : n'importe quelle date future. CVC : `123`. Nom / code postal
 ## 4. Autres cas à vérifier
 
 - **Annuler** sur la page Stripe (flèche « ← » en haut à gauche) → retour sur l'étape Paiement avec « Le paiement a été annulé : aucun montant n'a été débité ».
-- **Continuer avec la formule gratuite** (lien sur l'étape Paiement) → calendrier, formule Débutant.
 - **Mon profil → Gérer mon abonnement** : changer de formule, résilier, voir les factures (portail Stripe).
 
 ## 5. Contrôler / remettre à zéro

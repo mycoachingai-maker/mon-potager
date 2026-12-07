@@ -6217,7 +6217,7 @@ function etapePaiement() {
   const renouv = per === 'yearly' ? 'chaque année' : 'chaque mois';
   return `<h3>Paiement sécurisé</h3>
     <p class="su-sub">Ton potager est enregistré 🌱 Il ne reste plus qu'à activer ta formule.</p>
-    ${paiementEtat === 'annule' ? `<div class="su-pay-alerte">Le paiement a été annulé : aucun montant n'a été débité. Tu peux réessayer ou continuer avec la formule gratuite.</div>` : ''}
+    ${paiementEtat === 'annule' ? `<div class="su-pay-alerte">Le paiement a été annulé : aucun montant n'a été débité. Tu peux réessayer quand tu veux.</div>` : ''}
     <div class="su-pay">
       <div class="su-pay-cmd">
         <div class="su-pay-titre">Ta commande</div>
@@ -6232,7 +6232,6 @@ function etapePaiement() {
         <p>En cliquant sur <b>« Payer ${prix} »</b>, tu es redirigé vers la page de paiement sécurisée de Stripe, puis ramené ici pour la validation.</p>
         ${STRIPE_MODE_TEST ? `<div class="su-pay-test"><b>🧪 Mode test</b> — aucun débit réel.<br>Carte : <code>4242 4242 4242 4242</code><br>Date : n'importe quelle date future · CVC : <code>123</code></div>` : ''}
         <div id="su-pay-msg"></div>
-        <button type="button" class="su-pay-gratuit" onclick="continuerGratuitSetup()">Continuer avec la formule gratuite</button>
       </div>
     </div>`;
 }
