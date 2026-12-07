@@ -530,6 +530,8 @@
   .pf-tabs { display:flex; gap:6px; border-bottom:1px solid var(--border); margin-bottom:24px; flex-wrap:wrap; }
   .pf-tab { background:none; border:none; border-bottom:2px solid transparent; padding:10px 14px; margin-bottom:-1px; font-family:'DM Sans',sans-serif; font-size:14px; color:var(--text-muted); cursor:pointer; }
   .pf-tab:hover { color:var(--text); }
+  .pf-logout { margin-left:auto; }
+  .pf-logout:hover { color:#e74c3c; }
   .pf-tab.active { color:var(--accent); border-bottom-color:var(--accent); font-weight:500; }
   .pf-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; }
   @media(max-width:900px) { .pf-grid { grid-template-columns:1fr; } }
@@ -1027,6 +1029,7 @@
       <div class="pf-tabs" role="tablist">
         <button class="pf-tab active" id="pf-tab-compte" onclick="profilOnglet('compte')">👤 Mon compte</button>
         <button class="pf-tab" id="pf-tab-abonnement" onclick="profilOnglet('abonnement')">⭐ Gérer mon abonnement</button>
+        <button class="pf-tab pf-logout" type="button" onclick="doLogout()">⎋ Déconnexion</button>
       </div>
 
       <section id="pf-compte">
@@ -5062,15 +5065,12 @@ function renderNavUser() {
   if (!el) return;
   if (currentUser) {
     const nom   = currentUser.user_metadata?.nom || currentUser.email?.split('@')[0] || 'Utilisateur';
-    const email = currentUser.email || '';
     const initiale = nom.charAt(0).toUpperCase();
     el.innerHTML = `
       <div class="nav-user-info">
         <div class="nav-user-avatar">${initiale}</div>
-        <div><div class="nav-user-name">${nom}</div><div class="nav-user-email">${email}</div></div>
-      </div>
-      <button class="nav-logout-btn nav-account-link" style="width:100%" onclick="showPage('profil',document.getElementById('nav-pricing-btn'))">⚙️ Mon profil</button>
-      <button class="nav-logout-btn" onclick="doLogout()">⎋ Déconnexion</button>`;
+        <div><div class="nav-user-name">${nom}</div></div>
+      </div>`;
   } else if (isGuest) {
     el.innerHTML = `
       <div class="nav-guest-badge">👤 Mode invité<br><span style="font-size:9px">Accès limité</span></div>
