@@ -1868,6 +1868,34 @@ const PARCEL_COLORS = [
   '#f5cba7','#fadbd8','#d2b4de',
 ];
 
+// Échelle du plan : 1 carreau de la grille (40 px) = 1 mètre
+const PLAN_PX_M = 40;
+function fmtM(v) { return (Math.round(v * 100) / 100).toLocaleString('fr-FR'); }
+// Dimensions d'un rectangle proche du carré (≈ 5/4) pour une surface donnée, largeur arrondie au demi-mètre
+function dimensionsPotager(surface) {
+  const w = Math.max(1, Math.round(Math.sqrt(surface * 1.25) * 2) / 2);
+  return { w, h: Math.round(surface / w * 100) / 100 };
+}
+// Crée ou met à jour le périmètre du potager dans le plan (appelé à la fin de la configuration)
+function creerPerimetrePotager(nom, surface) {
+  surface = Number(surface);
+  if (!surface || surface <= 0) return null;
+  const { w, h } = dimensionsPotager(surface);
+  const label = (nom || 'Mon potager').trim() || 'Mon potager';
+  let obj = canvasObjects.find(o => o.perimetre);
+  if (obj) {
+    // On garde la position, on ajuste la taille si la surface a changé
+    const actuelle = (obj.w / PLAN_PX_M) * (obj.h / PLAN_PX_M);
+    if (Math.abs(actuelle - surface) > 0.05) { obj.w = w * PLAN_PX_M; obj.h = h * PLAN_PX_M; }
+    obj.label = label;
+  } else {
+    obj = { id: 'perimetre', type: 'parcel', perimetre: true, shape: 'rect', x: 0, y: 30,
+            w: w * PLAN_PX_M, h: h * PLAN_PX_M, color: 'rgba(255,255,255,0.35)', label };
+    canvasObjects.unshift(obj); // tout en dessous des autres éléments
+  }
+  return obj;
+}
+
 // Canvas state
 let canvasObjects = [];   // {id, type:'parcel'|'plant', x,y,w,h, shape, color, label, plantKey, emoji}
 let planTool = 'select';
@@ -2058,7 +2086,28 @@ function drawObject(ctx, obj, selected) {
 
   ctx.save();
 
-  if (obj.type === 'parcel' || obj.type === 'allee') {
+  if (obj.perimetre) {
+    // Périmètre du potager : fond clair, bordure en pointillés, nom et dimensions
+    ctx.fillStyle = color || 'rgba(255,255,255,0.35)';
+    ctx.strokeStyle = selected ? '#1a6b50' : '#3d6b3a';
+    ctx.lineWidth = (selected ? 3 : 2) / planScale;
+    ctx.setLineDash([8 / planScale, 5 / planScale]);
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.fill(); ctx.stroke();
+    ctx.setLineDash([]);
+    const fs = 13 / planScale;
+    ctx.fillStyle = '#2f5a2c'; ctx.textBaseline = 'bottom'; ctx.textAlign = 'left';
+    ctx.font = `600 ${fs}px "DM Sans", sans-serif`;
+    ctx.fillText(obj.label || 'Mon potager', x, y - 5 / planScale);
+    const lm = obj.w / PLAN_PX_M, hm = obj.h / PLAN_PX_M;
+    ctx.font = `400 ${11 / planScale}px "DM Sans", sans-serif`; ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText(`${fmtM(lm)} m`, x + w / 2, y + h + 4 / planScale);
+    ctx.save(); ctx.translate(x - 6 / planScale, y + h / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'bottom';
+    ctx.fillText(`${fmtM(hm)} m`, 0, 0); ctx.restore();
+    ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    ctx.fillText(`${fmtM(lm * hm)} m²`, x + w - 6 / planScale, y + h - 6 / planScale);
+    if (selected) drawResizeHandles(ctx, x, y, w, h);
+  } else if (obj.type === 'parcel' || obj.type === 'allee') {
     ctx.fillStyle = color || '#8bc4a8';
     ctx.strokeStyle = selected ? '#1a6b50' : 'rgba(0,0,0,0.15)';
     ctx.lineWidth = selected ? 2.5/planScale : 1/planScale;
@@ -4756,6 +4805,7 @@ async function doLogout() {
   isGuest = false;
   // Clear local data
   plants = []; seeds = []; canvasObjects = [];
+  try { localStorage.removeItem('potager_plan_canvas'); } catch (e) {}
   oublierConfigPotager();
   { const ov = document.getElementById('setup-ov'); if (ov) ov.style.display = 'none'; }
   currentPlan = 'free'; currentPlanExpires = null; applyPlanRestrictions();
@@ -4829,7 +4879,7 @@ async function loadUserData() {
     }
     // Plan
     const { data: planData } = await _sb.from('garden_plans').select('objects').eq('user_id', uid).single();
-    if (planData?.objects) canvasObjects = planData.objects;
+    if (planData?.objects) { canvasObjects = planData.objects; savePlanToStorage(); }
     // User plan/subscription
     await loadUserPlan();
     setSyncState('ok');
@@ -5474,6 +5524,7 @@ function injecterStyleSetup() {
   .su-res{display:flex;flex-direction:column;gap:4px;margin-top:8px}
   .su-res button{text-align:left;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px}
   .su-res button:hover{background:var(--accent-pale)}
+  .su-plan-info{font-size:13px;color:var(--text-muted);margin:10px 0 0}
   .su-res-t{font-size:12px;color:var(--text-muted);margin-top:2px}
   .su-auto-clim{font-size:13px;color:var(--accent);background:var(--accent-pale);border-radius:8px;padding:6px 10px;margin:4px 0 8px}
   .su-clim{margin-top:14px;padding:14px 16px;border-radius:12px;background:var(--bg);border:1px solid var(--border)}
@@ -5799,6 +5850,7 @@ function etapePotager() {
       <div><label class="su-label" for="su-pers">Pour combien de personnes ?</label>
         <div class="su-unit"><input class="su-input" id="su-pers" type="number" min="1" max="50" inputmode="numeric" value="${escSetup(setupEtat.personnes)}" oninput="setupEtat.personnes=this.value;majConseilSurface()"><span>personnes</span></div></div>
     </div>
+    <p class="su-plan-info">📐 Avec une surface, le périmètre de ton potager est tracé automatiquement dans le <b>Plan de potager</b>, à l'échelle (1 carreau = 1 m).</p>
     <div id="su-conseil">${conseilSurface()}</div>
     <div class="su-serre">
       <label class="su-switch"><input type="checkbox" id="su-serre" ${setupEtat.serre ? 'checked' : ''} onchange="setupEtat.serre=this.checked"><span></span></label>
@@ -5879,6 +5931,9 @@ function terminerSetup() {
   potagerConfig.personnes = potagerConfig.personnes ? Number(potagerConfig.personnes) : '';
   ecrireConfigPotager();
   sauverConfigDistante();
+  if (potagerConfig.surface && creerPerimetrePotager(potagerConfig.nom, potagerConfig.surface)) {
+    if (typeof syncPlan === 'function') syncPlan(); else savePlanToStorage();
+  }
   if (potagerConfig.lat != null && typeof selectWeatherCity === 'function') { try { selectWeatherCity(potagerConfig.lat, potagerConfig.lon, potagerConfig.ville); } catch (e) {} }
   const ov = document.getElementById('setup-ov'); if (ov) ov.style.display = 'none';
   if (setupCarte) { setupCarte.remove(); setupCarte = null; }
