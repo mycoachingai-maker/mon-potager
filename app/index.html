@@ -2246,9 +2246,11 @@ function drawObject(ctx, obj, selected) {
     ctx.stroke();
 
     if (obj.emoji) {
+      ctx.save(); appliquerRotation(ctx, obj);
       ctx.font = `${18*echelleIcone(obj)/planScale}px serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(obj.emoji, obj.x, obj.y + 1/planScale);
+      ctx.restore();
     }
     if (obj.label) {
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
@@ -2261,6 +2263,7 @@ function drawObject(ctx, obj, selected) {
       ctx.strokeStyle = '#1a6b50'; ctx.lineWidth = 1.5/planScale;
       ctx.setLineDash([4/planScale, 3/planScale]); ctx.stroke(); ctx.setLineDash([]);
       dessinerPoigneeTaille(ctx, obj);
+      dessinerPoigneeRotation(ctx, obj);
     }
   }
 
@@ -2311,8 +2314,11 @@ function drawDecorObject(ctx, obj, selected) {
     ctx.strokeStyle = '#1a6b50'; ctx.lineWidth = 2/planScale;
     ctx.setLineDash([4/planScale,3/planScale]); ctx.stroke(); ctx.setLineDash([]);
     dessinerPoigneeTaille(ctx, obj);
+    dessinerPoigneeRotation(ctx, obj);
   }
 
+  ctx.save();
+  appliquerRotation(ctx, obj);
   const drawType = draw || '';
 
   // ── Trees ──────────────────────────────────────────────
@@ -2549,6 +2555,8 @@ function drawDecorObject(ctx, obj, selected) {
     ctx.fillText(emoji||'?', x, y);
   }
 
+  ctx.restore(); // fin de la rotation
+
   // Label below
   if (label && selected) {
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
@@ -2586,6 +2594,40 @@ function dessinerPoigneeTaille(ctx, o) {
   ctx.moveTo(hx + r * 0.45, hy + r * 0.05); ctx.lineTo(hx + r * 0.45, hy + r * 0.45); ctx.lineTo(hx + r * 0.05, hy + r * 0.45);
   ctx.stroke(); ctx.restore();
 }
+// ── Rotation des icônes ─────────────────────────────────
+function angleIcone(o) { return Number(o && o.rotation) || 0; }
+function appliquerRotation(ctx, o) {
+  const a = angleIcone(o); if (!a) return;
+  ctx.translate(o.x, o.y); ctx.rotate(a * Math.PI / 180); ctx.translate(-o.x, -o.y);
+}
+function poigneeRotation(o) { return { hx: o.x, hy: o.y - rayonSelection(o) - 14 / planScale }; }
+function dessinerPoigneeRotation(ctx, o) {
+  const { hx, hy } = poigneeRotation(o), r = 7 / planScale;
+  ctx.save();
+  ctx.strokeStyle = '#1a6b50'; ctx.lineWidth = 1.2 / planScale;
+  ctx.beginPath(); ctx.moveTo(o.x, o.y - rayonSelection(o)); ctx.lineTo(hx, hy + r); ctx.stroke();
+  ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#1a6b50'; ctx.font = `700 ${10 / planScale}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('↻', hx, hy + 0.5 / planScale);
+  ctx.restore();
+}
+function changerRotation(o, deg) {
+  let a = ((Math.round(deg) % 360) + 540) % 360 - 180; // entre -180 et 180
+  if (a === -180) a = 180;
+  if (a) o.rotation = a; else delete o.rotation;
+}
+function tournerSelection(delta) {
+  const o = canvasObjects.find(x => x.id === selectedObjId);
+  if (!o || (o.type !== 'plant' && o.type !== 'decor')) return;
+  pushUndo(); changerRotation(o, angleIcone(o) + delta);
+  savePlanToStorage(); renderPlanCanvas(); majTailleProps(o);
+}
+function regleRotationSelection(deg) {
+  const o = canvasObjects.find(x => x.id === selectedObjId); if (!o) return;
+  changerRotation(o, Number(deg)); savePlanToStorage(); renderPlanCanvas();
+  const v = document.getElementById('prop-rot-val'); if (v) v.textContent = angleIcone(o) + '°';
+}
+
 function changerEchelle(o, v) {
   o.echelle = Math.round(Math.min(ECHELLE_MAX, Math.max(ECHELLE_MIN, v)) * 100) / 100;
   if (o.echelle === 1) delete o.echelle;
@@ -2621,6 +2663,7 @@ function majTailleProps(o, depuisCurseur) {
   row.style.display = icone ? '' : 'none';
   if (!icone) return;
   const pct = Math.round(echelleIcone(o) * 100);
+  // Tailles appliquées à toutes : on garde aussi l'orientation à part
   if (depuisCurseur && document.getElementById('prop-taille')) { document.getElementById('prop-taille-val').textContent = pct + ' %'; return; }
   const nb = canvasObjects.filter(x => x.type === o.type && (o.type === 'plant' ? x.plantKey === o.plantKey : x.decorKey === o.decorKey)).length;
   row.innerHTML = `<label for="prop-taille">Taille de l'icône <span id="prop-taille-val">${pct} %</span></label>
@@ -2631,11 +2674,21 @@ function majTailleProps(o, depuisCurseur) {
       <button type="button" onclick="ajusterTailleSelection(0.1)" aria-label="Agrandir">+</button>
     </div>
     ${nb > 1 ? `<button type="button" class="ps-taille-tous" onclick="appliquerTailleATous()">Appliquer à ${o.type === 'plant' ? 'tous les plants de ' + escSetup(o.plantKey || o.label || '') : 'toutes les décorations « ' + escSetup(o.label || '') + ' »'} (${nb})</button>` : ''}
-    <p class="ps-taille-aide">Astuce : tirez la poignée ↘ de l'icône, ou utilisez les touches + et −.</p>`;
+    <label for="prop-rot" style="margin-top:10px">Rotation <span id="prop-rot-val">${angleIcone(o)}°</span></label>
+    <div class="ps-taille-ctrl">
+      <button type="button" onclick="tournerSelection(-90)" aria-label="Tourner de 90° vers la gauche" title="−90°">↺</button>
+      <input type="range" id="prop-rot" min="-180" max="180" step="5" value="${angleIcone(o)}"
+        onpointerdown="pushUndo()" oninput="regleRotationSelection(this.value)">
+      <button type="button" onclick="tournerSelection(90)" aria-label="Tourner de 90° vers la droite" title="+90°">↻</button>
+    </div>
+    ${angleIcone(o) ? `<button type="button" class="ps-taille-tous" onclick="tournerSelection(-angleIcone(canvasObjects.find(x=>x.id===selectedObjId)))">Remettre droit (0°)</button>` : ''}
+    <p class="ps-taille-aide">Astuce : tirez la poignée ↘ pour la taille et la poignée ↻ pour tourner (Maj : par 45°). Touches + / − et R.</p>`;
 }
 
 function getResizeHandle(obj, wx, wy) {
   if (obj.type === 'plant' || obj.type === 'decor') {
+    const pr = poigneeRotation(obj);
+    if (Math.hypot(wx - pr.hx, wy - pr.hy) < 9 / planScale) return { name: 'rotation', hx: pr.hx, hy: pr.hy };
     const { hx, hy } = poigneeTaille(obj);
     return Math.hypot(wx - hx, wy - hy) < 9 / planScale ? { name: 'taille', hx, hy } : null;
   }
@@ -2691,7 +2744,7 @@ function onPlanMouseDown(e) {
       const h = getResizeHandle(sel, wp.x, wp.y);
       if (h) {
         isResizing = true; resizeHandle = h;
-        if (h.name === 'taille') pushUndo();
+        if (h.name === 'taille' || h.name === 'rotation') pushUndo();
         dragStart = {wx:wp.x, wy:wp.y, ox:sel.x, oy:sel.y, ow:sel.w, oh:sel.h, oe: echelleIcone(sel), d0: Math.max(1e-6, Math.hypot(wp.x-sel.x, wp.y-sel.y))};
         return;
       }
@@ -2807,6 +2860,14 @@ function onPlanMouseUp(e) {
 
 function applyResize(obj, wp) {
   const {name} = resizeHandle;
+  if (name === 'rotation') {
+    let a = Math.atan2(wp.x - obj.x, -(wp.y - obj.y)) * 180 / Math.PI; // 0° = vers le haut
+    const pas = window._planShift ? 45 : 5;
+    changerRotation(obj, Math.round(a / pas) * pas);
+    const r = document.getElementById('prop-rot'); if (r) r.value = angleIcone(obj);
+    const v = document.getElementById('prop-rot-val'); if (v) v.textContent = angleIcone(obj) + '°';
+    return;
+  }
   if (name === 'taille') {
     changerEchelle(obj, dragStart.oe * Math.hypot(wp.x - obj.x, wp.y - obj.y) / dragStart.d0);
     majTailleProps(obj, true); const r = document.getElementById('prop-taille'); if (r) r.value = Math.round(echelleIcone(obj) * 100);
@@ -2845,6 +2906,8 @@ function onPlanDblClick(e) {
   }
 }
 
+window.addEventListener('keydown', e => { if (e.key === 'Shift') window._planShift = true; });
+window.addEventListener('keyup', e => { if (e.key === 'Shift') window._planShift = false; });
 function onPlanKey(e) {
   if (!document.getElementById('page-plan').classList.contains('active')) return;
   if (['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) return;
@@ -2857,6 +2920,8 @@ function onPlanKey(e) {
   if (e.key==='a') setPlanTool('allee');
   if (e.key==='l') setPlanTool('plant');
   if (e.key==='d'&&!e.ctrlKey&&!e.metaKey) setPlanTool('erase');
+  if (e.key==='r') tournerSelection(15);
+  if (e.key==='R') tournerSelection(-15);
   if (e.key==='+'||e.key==='=') ajusterTailleSelection(0.1);
   if (e.key==='-'||e.key==='_') ajusterTailleSelection(-0.1);
   if (e.key==='Escape') { selectedObjId=null; hidePropsPanel(); updateDuplicateBtn(); renderPlanCanvas(); }
