@@ -107,3 +107,11 @@ Dans l'onglet **Gérer mon abonnement** :
 | `/admin/` | Back-office. |
 
 `robots.txt` et `sitemap.xml` indiquent aux moteurs de recherche de n'indexer que la page d'accueil. Lors du passage sur votre nom de domaine OVH, remplacez `https://mycoachingai-maker.github.io/mon-potager/` dans `index.html` (balises `canonical` et `og:url`, données structurées), `robots.txt` et `sitemap.xml`.
+
+## Connexions simultanées
+
+- Formule **Famille** : 4 appareils connectés en même temps ; **Débutant** et **Passionné** : 1 seul.
+- Le contrôle est fait par Supabase (`supabase/06-connexions.sql`, à exécuter après 05 ; il est aussi inclus dans `supabase/installation-complete.sql`).
+- Chaque navigateur donne signe de vie toutes les minutes ; une place se libère après 3 minutes sans nouvelles, ou tout de suite à la déconnexion / fermeture de l'onglet.
+- Si la limite est atteinte, l'application propose « Utiliser Mon Potager sur cet appareil » (l'appareil le moins récemment utilisé est déconnecté) ou « Se déconnecter ».
+- Tant que le script 06 n'est pas installé, l'application ne bloque personne.

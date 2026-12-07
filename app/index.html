@@ -522,6 +522,17 @@
   @media(max-width:900px) { .pf-grid { grid-template-columns:1fr; } }
   .pf-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .pf-aide { font-size:12px; color:var(--text-muted); margin:-6px 0 14px; }
+  #conn-ov { position:fixed; inset:0; background:rgba(26,26,24,.55); z-index:10000; display:none; align-items:center; justify-content:center; padding:16px; }
+  .conn-box { background:var(--surface); border-radius:16px; max-width:440px; width:100%; padding:28px 26px 22px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.25); }
+  .conn-ico { font-size:40px; margin-bottom:6px; }
+  .conn-box h2 { font-family:'DM Serif Display',serif; font-weight:400; font-size:23px; margin-bottom:8px; line-height:1.2; }
+  .conn-box > p { color:var(--text-muted); font-size:14px; line-height:1.5; }
+  .conn-box p b { color:var(--text); }
+  .conn-liste { list-style:none; padding:0; margin:14px 0; text-align:left; display:grid; gap:6px; }
+  .conn-liste li { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 12px; border:1px solid var(--border); border-radius:8px; font-size:13.5px; }
+  .conn-liste small { color:var(--text-muted); white-space:nowrap; font-size:12px; }
+  .conn-btn { width:100%; min-height:44px; margin-top:8px; justify-content:center; }
+  .conn-aide { font-size:12px !important; color:var(--text-muted); margin:6px 0 4px; }
   .pf-msg { font-size:13px; padding:10px 12px; border-radius:8px; margin-bottom:14px; }
   .pf-msg.ok { background:var(--accent-pale); color:var(--accent); }
   .pf-msg.err { background:#fdecea; color:#a33; }
@@ -1032,6 +1043,10 @@
             <div id="pf-msg-mdp"></div>
             <button class="btn btn-primary" type="submit" id="pf-btn-mdp">Modifier le mot de passe</button>
           </form>
+          <div class="card">
+            <div class="card-title">Appareils connectés</div>
+            <div id="pf-appareils"><p class="pf-aide">Chargement…</p></div>
+          </div>
         </div>
         <p class="pf-aide" style="margin-top:16px">Export de vos données ou suppression du compte : <a href="../compte/" style="color:var(--accent)">options avancées</a>.</p>
       </section>
@@ -1057,6 +1072,7 @@
             <li class="feat-ok">Calendrier de base</li>
             <li class="feat-ok">Stock de graines (10 max)</li>
             <li class="feat-ok">Météo locale</li>
+            <li class="feat-ok">1 connexion à la fois</li>
             <li class="feat-no">Plan de potager</li>
             <li class="feat-no">Bibliothèque complète</li>
             <li class="feat-no">Synchronisation cloud</li>
@@ -1084,6 +1100,7 @@
             <li class="feat-ok">Synchronisation cloud</li>
             <li class="feat-ok">Impression du calendrier</li>
             <li class="feat-ok">Support par email</li>
+            <li class="feat-ok">1 connexion à la fois</li>
           </ul>
           <button class="pricing-btn pricing-btn-primary" id="btn-premium" onclick="subscribePlan('premium')">Passer Premium →</button>
         </div>
@@ -1101,7 +1118,7 @@
           </div>
           <ul class="pricing-features">
             <li class="feat-ok">Tout le plan Passionné</li>
-            <li class="feat-ok">Jusqu'à 5 membres</li>
+            <li class="feat-ok">4 connexions simultanées</li>
             <li class="feat-ok">Plan partagé en temps réel</li>
             <li class="feat-ok">Notes et tâches partagées</li>
             <li class="feat-ok">Historique des récoltes</li>
@@ -5452,11 +5469,11 @@ function validerEtape() {
 // Étape 1 — abonnement souhaité
 var SETUP_PLANS = [
   { k: 'free',    ico: '🌱', nom: 'Débutant',  prix: { monthly: '0 €', yearly: '0 €' }, per: { monthly: '', yearly: '' },
-    desc: 'Pour découvrir', feats: ['20 fiches de culture', 'Calendrier adapté à votre climat', '5 plantations, 10 graines'] },
+    desc: 'Pour découvrir', feats: ['20 fiches de culture', 'Calendrier adapté à votre climat', '5 plantations, 10 graines', '1 connexion à la fois'] },
   { k: 'premium', ico: '🌿', nom: 'Passionné', prix: { monthly: '4,99 €', yearly: '39 €' }, per: { monthly: '/mois', yearly: '/an' }, badge: 'Populaire',
-    desc: 'Pour le jardinier sérieux', feats: ['Les 199 fiches de culture', 'Plantations et graines illimitées', 'Plan de potager complet'] },
+    desc: 'Pour le jardinier sérieux', feats: ['Les 199 fiches de culture', 'Plantations et graines illimitées', 'Plan de potager complet', '1 connexion à la fois'] },
   { k: 'family',  ico: '🏡', nom: 'Famille',   prix: { monthly: '9,99 €', yearly: '79 €' }, per: { monthly: '/mois', yearly: '/an' },
-    desc: 'Pour partager le potager', feats: ['Tout le plan Passionné', "Jusqu'à 5 membres", 'Plan et tâches partagés'] },
+    desc: 'Pour partager le potager', feats: ['Tout le plan Passionné', '4 connexions simultanées', 'Plan et tâches partagés'] },
 ];
 function setupAboPayant() { return setupDebut === 0 && setupEtat && (setupEtat.abo === 'premium' || setupEtat.abo === 'family'); }
 function accesSetup(nom) { return setupAboPayant() || ficheAccessible(nom); }
@@ -6017,6 +6034,145 @@ function vueJour() {
 // La vue Année reste la liste par plante ; les autres vues s'y ajoutent
 var _renderCalendarAnnee = renderCalendar;
 renderCalendar = function () { _renderCalendarAnnee(); renderCalVue(); };
+
+
+// ═══════════════════════════════════════════════════════
+// CONNEXIONS SIMULTANÉES — Famille : 4 appareils, autres plans : 1
+// Le contrôle est fait par Supabase (fonction ouvrir_connexion, script 06-connexions.sql).
+// ═══════════════════════════════════════════════════════
+var CONN_BATTEMENT = 60000;          // signe de vie chaque minute (la place se libère après 3 min sans nouvelles)
+var connTimer = null, connBloque = false, connRpcAbsente = false, connJeton = null;
+
+function appareilId() {
+  let id = null;
+  try { id = localStorage.getItem('potager_appareil'); } catch (e) {}
+  if (!id) {
+    id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+    try { localStorage.setItem('potager_appareil', id); } catch (e) {}
+  }
+  return id;
+}
+function nomAppareil() {
+  const u = navigator.userAgent;
+  const nav = /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Navigateur';
+  const os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac OS X/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'appareil';
+  return nav + ' sur ' + os;
+}
+function limiteConnexionsPlan() { return currentPlan === 'family' ? 4 : 1; }
+
+async function verifierConnexion(forcer) {
+  if (!currentUser || connRpcAbsente) return { ok: true };
+  try {
+    const { data: s } = await _sb.auth.getSession();
+    connJeton = s && s.session ? s.session.access_token : connJeton;
+    const { data, error } = await _sb.rpc('ouvrir_connexion', { p_appareil_id: appareilId(), p_appareil: nomAppareil(), p_forcer: !!forcer });
+    if (error) {
+      // Script SQL pas encore installé : on ne bloque personne
+      if (/PGRST202|42883|404|could not find|does not exist|schema cache/i.test((error.code || '') + ' ' + (error.message || ''))) connRpcAbsente = true;
+      console.warn('connexions :', error.message);
+      return { ok: true };
+    }
+    return data || { ok: true };
+  } catch (e) { return { ok: true }; } // hors ligne : on ne bloque pas
+}
+
+async function controlerConnexion(contexte) {
+  if (!currentUser) return true;
+  const r = await verifierConnexion(false);
+  if (!currentUser) return true;
+  if (r.ok) { masquerConnBlocage(); demarrerBattement(); return true; }
+  afficherConnBlocage(r, contexte);
+  return false;
+}
+function demarrerBattement() {
+  if (connTimer) return;
+  connTimer = setInterval(() => { if (!document.hidden) controlerConnexion('expulse'); }, CONN_BATTEMENT);
+}
+function arreterBattement() { if (connTimer) clearInterval(connTimer); connTimer = null; }
+
+function ilYA(date) {
+  const min = Math.max(0, Math.round((Date.now() - new Date(date).getTime()) / 60000));
+  return min < 1 ? "actif à l'instant" : `actif il y a ${min} min`;
+}
+function afficherConnBlocage(r, contexte) {
+  connBloque = true;
+  let ov = document.getElementById('conn-ov');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'conn-ov'; document.body.appendChild(ov); }
+  const lim = r.limite || 1, famille = lim > 1;
+  const appareils = Array.isArray(r.appareils) ? r.appareils : [];
+  const plusAncien = appareils.length ? appareils[appareils.length - 1].appareil : null;
+  ov.innerHTML = `<div class="conn-box" role="alertdialog" aria-modal="true" aria-labelledby="conn-titre">
+    <div class="conn-ico">📱</div>
+    <h2 id="conn-titre">${contexte === 'expulse' ? 'Votre compte est utilisé sur un autre appareil' : 'Trop d’appareils connectés'}</h2>
+    <p>${famille
+      ? `Votre formule Famille permet <b>${lim} connexions en même temps</b>, et elles sont toutes utilisées.`
+      : `Votre formule permet <b>une seule connexion à la fois</b>, et Mon Potager est déjà ouvert sur un autre appareil.`}</p>
+    ${appareils.length ? `<ul class="conn-liste">${appareils.map(a => `<li><span>💻 ${escSetup(a.appareil || 'Appareil inconnu')}</span><small>${ilYA(a.last_seen)}</small></li>`).join('')}</ul>` : ''}
+    <button class="btn btn-primary conn-btn" id="conn-ici" onclick="connUtiliserIci(this)">Utiliser Mon Potager sur cet appareil</button>
+    <p class="conn-aide">${famille ? `L’appareil le moins récemment utilisé${plusAncien ? ` (${escSetup(plusAncien)})` : ''} sera déconnecté.` : 'L’autre appareil sera déconnecté.'}</p>
+    <button class="btn btn-ghost conn-btn" onclick="doLogout()">Se déconnecter</button>
+    ${famille ? '' : '<p class="conn-aide" style="margin-top:14px">Besoin de plusieurs écrans ? La formule <b>Famille</b> permet 4 connexions simultanées.</p>'}
+  </div>`;
+  ov.style.display = 'flex';
+}
+function masquerConnBlocage() {
+  connBloque = false;
+  const ov = document.getElementById('conn-ov'); if (ov) ov.style.display = 'none';
+}
+async function connUtiliserIci(btn) {
+  if (btn) { btn.disabled = true; btn.textContent = 'Connexion…'; }
+  const r = await verifierConnexion(true);
+  if (r.ok) { masquerConnBlocage(); demarrerBattement(); return; }
+  if (btn) { btn.disabled = false; btn.textContent = 'Utiliser Mon Potager sur cet appareil'; }
+}
+async function fermerConnexion() {
+  arreterBattement(); masquerConnBlocage();
+  if (!currentUser || connRpcAbsente) return;
+  try { await _sb.rpc('fermer_connexion', { p_appareil_id: appareilId() }); } catch (e) {}
+}
+// Fermeture de l'onglet : on libère la place tout de suite
+window.addEventListener('pagehide', () => {
+  if (!currentUser || connRpcAbsente || connBloque || !connJeton) return;
+  try {
+    fetch(SUPABASE_URL + '/rest/v1/rpc/fermer_connexion', { method: 'POST', keepalive: true,
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: 'Bearer ' + connJeton },
+      body: JSON.stringify({ p_appareil_id: appareilId() }) });
+  } catch (e) {}
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && currentUser) controlerConnexion('expulse'); });
+
+// Contrôle à chaque connexion / ouverture de l'application
+var _loadUserDataConn = loadUserData;
+loadUserData = async function () {
+  if (currentUser) await controlerConnexion('connexion');
+  return _loadUserDataConn();
+};
+var _doLogoutConn = doLogout;
+doLogout = async function () { await fermerConnexion(); return _doLogoutConn(); };
+
+// Mon profil : appareils connectés
+async function renderAppareilsProfil() {
+  const zone = document.getElementById('pf-appareils'); if (!zone || !currentUser) return;
+  const lim = limiteConnexionsPlan();
+  let liste = [];
+  try {
+    const { data, error } = await _sb.from('connexions').select('appareil_id, appareil, last_seen').order('last_seen', { ascending: false });
+    if (!error && Array.isArray(data)) liste = data.filter(a => Date.now() - new Date(a.last_seen).getTime() < 3 * 60000);
+  } catch (e) {}
+  if (!liste.some(a => a.appareil_id === appareilId())) liste.unshift({ appareil_id: appareilId(), appareil: nomAppareil(), last_seen: new Date().toISOString() });
+  zone.innerHTML = `<p class="pf-aide" style="margin-bottom:10px">${Math.min(liste.length, lim)} connexion${lim > 1 ? 's' : ''} utilisée${Math.min(liste.length, lim) > 1 ? 's' : ''} sur ${lim}
+      · formule ${currentPlan === 'family' ? 'Famille : 4 appareils en même temps' : (currentPlan === 'premium' ? 'Passionné' : 'Débutant') + ' : 1 appareil à la fois'}</p>
+    <ul class="conn-liste">${liste.map(a => `<li><span>💻 ${escSetup(a.appareil || 'Appareil inconnu')}${a.appareil_id === appareilId() ? ' <b>(cet appareil)</b>' : ''}</span><small>${a.appareil_id === appareilId() ? 'en cours' : ilYA(a.last_seen)}</small></li>`).join('')}</ul>
+    ${liste.length > 1 ? `<button class="btn btn-ghost" onclick="deconnecterAutresAppareils(this)">Déconnecter les autres appareils</button>` : ''}
+    ${currentPlan === 'family' ? '' : `<p class="pf-aide" style="margin-top:10px">Besoin de plusieurs écrans ? <a href="#" style="color:var(--accent)" onclick="profilOnglet('abonnement');return false">La formule Famille</a> permet 4 connexions simultanées.</p>`}`;
+}
+async function deconnecterAutresAppareils(btn) {
+  if (btn) btn.disabled = true;
+  try { await _sb.rpc('fermer_autres_connexions', { p_appareil_id: appareilId() }); } catch (e) {}
+  renderAppareilsProfil();
+}
+var _renderProfilPageConn = renderProfilPage;
+renderProfilPage = function () { _renderProfilPageConn(); renderAppareilsProfil(); };
 
 function renderAll(){ renderDashboard(); renderPlants(); renderCalendar(); renderDashboardMonthly(); renderSeeds(); }
 initAuth();
