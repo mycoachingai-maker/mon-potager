@@ -544,6 +544,22 @@
   .cal-legende { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:12px; font-size:12px; color:var(--text-muted); }
   .cal-legende span { display:inline-flex; align-items:center; gap:6px; }
   .cal-legende i { width:12px; height:8px; border-radius:2px; display:inline-block; }
+  .recap-annee { margin-bottom:16px; }
+  .ra-tete { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:16px; }
+  .ra-tete h3 { font-family:'DM Serif Display',Georgia,serif; font-size:22px; font-weight:400; margin-bottom:4px; }
+  .ra-tete p { font-size:13px; color:var(--text-muted); }
+  .ra-tete p b { color:var(--accent); font-weight:600; }
+  .ra-scroll { overflow-x:auto; }
+  .ra-grille { display:grid; grid-template-columns:minmax(120px,170px) repeat(12,minmax(26px,1fr)); gap:5px 4px; align-items:center; min-width:520px; }
+  .ra-m { text-align:center; font-size:11px; color:var(--text-muted); font-weight:500; }
+  .ra-m.now { color:var(--text); font-weight:700; }
+  .ra-p { display:flex; align-items:center; gap:8px; background:none; border:none; padding:0 6px 0 0; font:inherit; font-size:14px; color:var(--text); cursor:pointer; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ra-p:hover { color:var(--accent); }
+  .ra-c { height:22px; border:none; padding:0; border-radius:5px; background:var(--surface2,#f0ede6); display:flex; overflow:hidden; cursor:pointer; }
+  .ra-c i { flex:1; }
+  .ra-c.now { box-shadow:0 0 0 1.5px var(--text); }
+  .ra-c:hover { filter:brightness(.93); }
+  .ra-aide { font-size:12px; color:var(--text-muted); margin-top:8px; }
   .cal-legende i.cal-leg-jardin { background:var(--accent-pale); border:1px solid var(--accent-light); height:10px; }
   .cal-mois { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; }
   .cm-jsem { padding:10px 8px; font-size:11px; font-weight:500; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted); text-align:center; border-bottom:1px solid var(--border); }
@@ -5166,6 +5182,36 @@ function renderCalendar() {
     <div style="font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)">🗓️ Mon calendrier — ${items.length} plante${items.length > 1 ? 's' : ''}</div>
     </div>
     ${items.map(s => buildSemisItem(s, false)).join('')}</div>`;
+  list.insertAdjacentHTML('afterbegin', recapAnnee(items));
+}
+
+// ── Récapitulatif de l'année : une ligne par plante, une case par mois ──
+var RECAP_ORDRE = ['abri', 'ext', 'plant', 'taille', 'recolte'];
+function recapAnnee(items) {
+  const now = new Date().getMonth() + 1, y = new Date().getFullYear();
+  const c = climatActuel();
+  const sous = [c ? `Adapté à votre climat <b>${escSetup(CLIMATS[c].nom)}</b>` : 'Climat non renseigné', potagerConfig.serre ? 'avec serre' : ''].filter(Boolean).join(' · ');
+  const tries = items.slice().sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  const utilises = RECAP_ORDRE.filter(k => tries.some(s => (s.cal[k] || []).length));
+  const lignes = tries.map(s => {
+    const nomJs = escSetup(s.name).replace(/&#39;/g, "\\'");
+    const cases = [1,2,3,4,5,6,7,8,9,10,11,12].map(mo => {
+      const acts = RECAP_ORDRE.filter(k => (s.cal[k] || []).includes(mo));
+      const titre = MN_SHORT[mo - 1] + ' : ' + (acts.length ? acts.map(k => CAL_TYPES[k].label).join(', ') : 'rien à faire');
+      return `<button class="ra-c${acts.length ? ' on' : ''}${mo === now ? ' now' : ''}" title="${escSetup(s.name + ' — ' + titre)}" aria-label="${escSetup(s.name + ' — ' + titre)}"
+        onclick="calDate=new Date(${y},${mo - 1},1);calChoisirVue('mois');document.getElementById('cal-toolbar').scrollIntoView({behavior:'smooth'})">${acts.map(k => `<i style="background:${CAL_TYPES[k].coul}"></i>`).join('')}</button>`;
+    }).join('');
+    return `<button class="ra-p" onclick="calFiche('${nomJs}')" title="Voir la fiche"><span>${s.emoji}</span>${escSetup(s.name)}</button>${cases}`;
+  }).join('');
+  const mois = 'JFMAMJJASOND'.split('').map((l, i) => `<div class="ra-m${i + 1 === now ? ' now' : ''}" title="${MN_SHORT[i]}">${l}</div>`).join('');
+  return `<div class="card recap-annee">
+    <div class="ra-tete"><div><h3>Mon année au potager</h3><p>${sous}</p></div>
+      <button class="btn btn-ghost" onclick="ouvrirSetupPotager()">Modifier</button></div>
+    <div class="ra-scroll"><div class="ra-grille"><div></div>${mois}${lignes}</div></div>
+    <div class="cal-legende">${utilises.map(k => `<span><i style="background:${CAL_TYPES[k].coul}"></i>${CAL_TYPES[k].label}</span>`).join('')}
+      <span><i style="background:none;border:2px solid var(--text);height:10px"></i>Mois en cours</span></div>
+    <p class="ra-aide">Cliquez sur une plante pour ouvrir sa fiche, ou sur un mois pour voir le détail jour par jour.</p>
+  </div>`;
 }
 
 // ── Fiches de la bibliothèque : calendrier adapté ──────────
