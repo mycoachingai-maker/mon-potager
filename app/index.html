@@ -488,6 +488,8 @@
   .auth-guest { text-align:center; margin-top:16px; }
   .auth-guest button { background:none; border:none; color:var(--text-muted); font-size:12px; cursor:pointer; text-decoration:underline; font-family:'DM Sans',sans-serif; }
   .auth-guest button:hover { color:var(--text); }
+  .auth-guest a { color:var(--text-muted); font-size:12px; text-decoration:underline; }
+  .auth-guest a:hover { color:var(--text); }
 
   /* User badge in nav */
   .nav-user { padding:12px 14px; border-top:1px solid var(--border); margin-top:auto; }
@@ -666,7 +668,7 @@
       <div id="auth-register-msg" class="auth-msg"></div>
     </div>
     <div class="auth-guest">
-      <button onclick="continueAsGuest()">Continuer sans compte (accès limité)</button>
+      <a href="../">← Découvrir Mon Potager</a>
     </div>
   </div>
 </div>
@@ -4698,7 +4700,7 @@ function continueAsGuest() {
 function messageAuth(err) {
   const m = (err && err.message) || String(err || '');
   if (/failed to fetch|networkerror|load failed|fetch/i.test(m))
-    return 'Le serveur des comptes est injoignable. Vérifiez votre connexion internet ; si elle fonctionne, le service est momentanément indisponible : réessayez plus tard ou continuez sans compte.';
+    return 'Le serveur des comptes est injoignable. Vérifiez votre connexion internet ; si elle fonctionne, le service est momentanément indisponible : réessayez dans quelques minutes.';
   if (m === 'Invalid login credentials') return 'Email ou mot de passe incorrect';
   if (/email not confirmed/i.test(m)) return 'Confirmez d\u2019abord votre adresse e-mail grâce au lien reçu.';
   if (/already registered|already exists/i.test(m)) return 'Un compte existe déjà avec cette adresse e-mail. Passage à la connexion…';
@@ -4942,8 +4944,8 @@ async function initAuth() {
   renderAll();
   initWeather();
 
+  const sessionPromise = _sb.auth.getSession();
   try {
-    const sessionPromise = _sb.auth.getSession();
     const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000));
     const { data: { session } } = await Promise.race([sessionPromise, timeout]);
 
@@ -4958,9 +4960,11 @@ async function initAuth() {
       showAuthScreen();
     }
   } catch(e) {
+    // Pas de mode invité : on affiche l'écran de connexion, et on connecte
+    // quand même l'utilisateur si sa session arrive en retard.
     console.warn('Supabase init:', e.message);
-    isGuest = true;
-    renderNavUser();
+    showAuthScreen();
+    sessionPromise.then(({ data }) => { if (data?.session?.user && !currentUser) onLogin(data.session.user); }).catch(() => {});
   }
 
   _sb.auth.onAuthStateChange(async (event, session) => {
