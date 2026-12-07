@@ -1,6 +1,6 @@
 -- ════════════════════════════════════════════════════════════════
 -- Mon Potager — connexions simultanées (comme Netflix)
---   • plan Famille : 4 appareils connectés en même temps
+--   • plan Famille : 5 appareils connectés en même temps
 --   • plans Débutant et Passionné : 1 appareil à la fois
 -- À exécuter après 05-stripe.sql. Le script peut être relancé sans risque.
 -- ════════════════════════════════════════════════════════════════
@@ -31,7 +31,7 @@ stable
 security definer
 set search_path = public
 as $$
-  select coalesce((select case when p.plan = 'family' then 4 else 1 end
+  select coalesce((select case when p.plan = 'family' then 5 else 1 end
                    from public.profiles p where p.id = uid), 1);
 $$;
 

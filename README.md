@@ -115,7 +115,7 @@ Dans l'onglet **Gérer mon abonnement** :
 
 ## Connexions simultanées
 
-- Formule **Famille** : 4 appareils connectés en même temps ; **Débutant** et **Passionné** : 1 seul.
+- Formule **Famille** : 5 appareils connectés en même temps ; **Débutant** et **Passionné** : 1 seul.
 - Le contrôle est fait par Supabase (`supabase/06-connexions.sql`, à exécuter après 05 ; il est aussi inclus dans `supabase/installation-complete.sql`).
 - Chaque navigateur donne signe de vie toutes les minutes ; une place se libère après 3 minutes sans nouvelles, ou tout de suite à la déconnexion / fermeture de l'onglet.
 - Si la limite est atteinte, l'application propose « Utiliser Mon Potager sur cet appareil » (l'appareil le moins récemment utilisé est déconnecté) ou « Se déconnecter ».

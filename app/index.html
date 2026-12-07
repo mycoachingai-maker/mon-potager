@@ -1131,7 +1131,7 @@
           </div>
           <ul class="pricing-features">
             <li class="feat-ok">Tout le plan Passionné</li>
-            <li class="feat-ok">4 connexions simultanées</li>
+            <li class="feat-ok">5 connexions simultanées</li>
             <li class="feat-ok">Plan partagé en temps réel</li>
             <li class="feat-ok">Notes et tâches partagées</li>
             <li class="feat-ok">Historique des récoltes</li>
@@ -5879,7 +5879,7 @@ var SETUP_PLANS = [
   { k: 'premium', ico: '🌿', nom: 'Passionné', prix: { monthly: '4,99 €', yearly: '39 €' }, per: { monthly: '/mois', yearly: '/an' }, badge: 'Populaire',
     desc: 'Pour le jardinier sérieux', feats: ['Les 199 fiches de culture', 'Plantations et graines illimitées', 'Plan de potager complet', '1 connexion à la fois'] },
   { k: 'family',  ico: '🏡', nom: 'Famille',   prix: { monthly: '9,99 €', yearly: '79 €' }, per: { monthly: '/mois', yearly: '/an' },
-    desc: 'Pour partager le potager', feats: ['Tout le plan Passionné', '4 connexions simultanées', 'Plan et tâches partagés'] },
+    desc: 'Pour partager le potager', feats: ['Tout le plan Passionné', '5 connexions simultanées', 'Plan et tâches partagés'] },
 ];
 function setupAboPayant() { return setupDebut === 0 && setupEtat && (setupEtat.abo === 'premium' || setupEtat.abo === 'family'); }
 function accesSetup(nom) { return setupAboPayant() || ficheAccessible(nom); }
@@ -6470,7 +6470,7 @@ renderCalendar = function () { _renderCalendarAnnee(); renderCalVue(); };
 
 
 // ═══════════════════════════════════════════════════════
-// CONNEXIONS SIMULTANÉES — Famille : 4 appareils, autres plans : 1
+// CONNEXIONS SIMULTANÉES — Famille : 5 appareils, autres plans : 1
 // Le contrôle est fait par Supabase (fonction ouvrir_connexion, script 06-connexions.sql).
 // ═══════════════════════════════════════════════════════
 var CONN_BATTEMENT = 60000;          // signe de vie chaque minute (la place se libère après 3 min sans nouvelles)
@@ -6491,7 +6491,7 @@ function nomAppareil() {
   const os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac OS X/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'appareil';
   return nav + ' sur ' + os;
 }
-function limiteConnexionsPlan() { return currentPlan === 'family' ? 4 : 1; }
+function limiteConnexionsPlan() { return currentPlan === 'family' ? 5 : 1; }
 
 async function verifierConnexion(forcer) {
   if (!currentUser || connRpcAbsente) return { ok: true };
@@ -6544,7 +6544,7 @@ function afficherConnBlocage(r, contexte) {
     <button class="btn btn-primary conn-btn" id="conn-ici" onclick="connUtiliserIci(this)">Utiliser Mon Potager sur cet appareil</button>
     <p class="conn-aide">${famille ? `L’appareil le moins récemment utilisé${plusAncien ? ` (${escSetup(plusAncien)})` : ''} sera déconnecté.` : 'L’autre appareil sera déconnecté.'}</p>
     <button class="btn btn-ghost conn-btn" onclick="doLogout()">Se déconnecter</button>
-    ${famille ? '' : '<p class="conn-aide" style="margin-top:14px">Besoin de plusieurs écrans ? La formule <b>Famille</b> permet 4 connexions simultanées.</p>'}
+    ${famille ? '' : '<p class="conn-aide" style="margin-top:14px">Besoin de plusieurs écrans ? La formule <b>Famille</b> permet 5 connexions simultanées.</p>'}
   </div>`;
   ov.style.display = 'flex';
 }
@@ -6594,10 +6594,10 @@ async function renderAppareilsProfil() {
   } catch (e) {}
   if (!liste.some(a => a.appareil_id === appareilId())) liste.unshift({ appareil_id: appareilId(), appareil: nomAppareil(), last_seen: new Date().toISOString() });
   zone.innerHTML = `<p class="pf-aide" style="margin-bottom:10px">${Math.min(liste.length, lim)} connexion${lim > 1 ? 's' : ''} utilisée${Math.min(liste.length, lim) > 1 ? 's' : ''} sur ${lim}
-      · formule ${currentPlan === 'family' ? 'Famille : 4 appareils en même temps' : (currentPlan === 'premium' ? 'Passionné' : 'Débutant') + ' : 1 appareil à la fois'}</p>
+      · formule ${currentPlan === 'family' ? 'Famille : 5 appareils en même temps' : (currentPlan === 'premium' ? 'Passionné' : 'Débutant') + ' : 1 appareil à la fois'}</p>
     <ul class="conn-liste">${liste.map(a => `<li><span>💻 ${escSetup(a.appareil || 'Appareil inconnu')}${a.appareil_id === appareilId() ? ' <b>(cet appareil)</b>' : ''}</span><small>${a.appareil_id === appareilId() ? 'en cours' : ilYA(a.last_seen)}</small></li>`).join('')}</ul>
     ${liste.length > 1 ? `<button class="btn btn-ghost" onclick="deconnecterAutresAppareils(this)">Déconnecter les autres appareils</button>` : ''}
-    ${currentPlan === 'family' ? '' : `<p class="pf-aide" style="margin-top:10px">Besoin de plusieurs écrans ? <a href="#" style="color:var(--accent)" onclick="profilOnglet('abonnement');return false">La formule Famille</a> permet 4 connexions simultanées.</p>`}`;
+    ${currentPlan === 'family' ? '' : `<p class="pf-aide" style="margin-top:10px">Besoin de plusieurs écrans ? <a href="#" style="color:var(--accent)" onclick="profilOnglet('abonnement');return false">La formule Famille</a> permet 5 connexions simultanées.</p>`}`;
 }
 async function deconnecterAutresAppareils(btn) {
   if (btn) btn.disabled = true;
