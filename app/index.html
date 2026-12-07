@@ -5068,10 +5068,127 @@ function oublierConfigPotager() {
   try { localStorage.removeItem('potager_config'); localStorage.removeItem('potager_config_owner'); } catch (e) {}
 }
 
-// ── Climat : détection à partir de la position ─────────────
-function detecterClimat(lat, lon, alt, cc) {
+// ── Climat : détection à partir du département et de la position ─────────────
+var DEPTS_FR = [
+  ['01', "Ain", 'semicont'],
+  ['02', "Aisne", 'degrade'],
+  ['03', "Allier", 'semicont'],
+  ['04', "Alpes-de-Haute-Provence", 'mediterraneen'],
+  ['05', "Hautes-Alpes", 'montagnard'],
+  ['06', "Alpes-Maritimes", 'mediterraneen'],
+  ['07', "Ardèche", ''],
+  ['08', "Ardennes", 'semicont'],
+  ['09', "Ariège", ''],
+  ['10', "Aube", 'semicont'],
+  ['11', "Aude", 'mediterraneen'],
+  ['12', "Aveyron", 'semicont'],
+  ['13', "Bouches-du-Rhône", 'mediterraneen'],
+  ['14', "Calvados", 'oceanique'],
+  ['15', "Cantal", 'montagnard'],
+  ['16', "Charente", 'aquitain'],
+  ['17', "Charente-Maritime", 'aquitain'],
+  ['18', "Cher", 'degrade'],
+  ['19', "Corrèze", 'degrade'],
+  ['2A', "Corse-du-Sud", 'mediterraneen'],
+  ['2B', "Haute-Corse", 'mediterraneen'],
+  ['20', "Corse", 'mediterraneen'],
+  ['21', "Côte-d'Or", 'semicont'],
+  ['22', "Côtes-d'Armor", 'oceanique'],
+  ['23', "Creuse", 'semicont'],
+  ['24', "Dordogne", 'aquitain'],
+  ['25', "Doubs", 'semicont'],
+  ['26', "Drôme", ''],
+  ['27', "Eure", 'degrade'],
+  ['28', "Eure-et-Loir", 'degrade'],
+  ['29', "Finistère", 'oceanique'],
+  ['30', "Gard", 'mediterraneen'],
+  ['31', "Haute-Garonne", 'aquitain'],
+  ['32', "Gers", 'aquitain'],
+  ['33', "Gironde", 'aquitain'],
+  ['34', "Hérault", 'mediterraneen'],
+  ['35', "Ille-et-Vilaine", 'oceanique'],
+  ['36', "Indre", 'degrade'],
+  ['37', "Indre-et-Loire", 'degrade'],
+  ['38', "Isère", 'semicont'],
+  ['39', "Jura", 'semicont'],
+  ['40', "Landes", 'aquitain'],
+  ['41', "Loir-et-Cher", 'degrade'],
+  ['42', "Loire", 'semicont'],
+  ['43', "Haute-Loire", 'semicont'],
+  ['44', "Loire-Atlantique", 'oceanique'],
+  ['45', "Loiret", 'degrade'],
+  ['46', "Lot", 'aquitain'],
+  ['47', "Lot-et-Garonne", 'aquitain'],
+  ['48', "Lozère", 'montagnard'],
+  ['49', "Maine-et-Loire", 'degrade'],
+  ['50', "Manche", 'oceanique'],
+  ['51', "Marne", 'semicont'],
+  ['52', "Haute-Marne", 'semicont'],
+  ['53', "Mayenne", 'degrade'],
+  ['54', "Meurthe-et-Moselle", 'semicont'],
+  ['55', "Meuse", 'semicont'],
+  ['56', "Morbihan", 'oceanique'],
+  ['57', "Moselle", 'semicont'],
+  ['58', "Nièvre", 'semicont'],
+  ['59', "Nord", 'degrade'],
+  ['60', "Oise", 'degrade'],
+  ['61', "Orne", 'degrade'],
+  ['62', "Pas-de-Calais", 'degrade'],
+  ['63', "Puy-de-Dôme", 'semicont'],
+  ['64', "Pyrénées-Atlantiques", 'aquitain'],
+  ['65', "Hautes-Pyrénées", ''],
+  ['66', "Pyrénées-Orientales", 'mediterraneen'],
+  ['67', "Bas-Rhin", 'semicont'],
+  ['68', "Haut-Rhin", 'semicont'],
+  ['69', "Rhône", 'semicont'],
+  ['70', "Haute-Saône", 'semicont'],
+  ['71', "Saône-et-Loire", 'semicont'],
+  ['72', "Sarthe", 'degrade'],
+  ['73', "Savoie", 'montagnard'],
+  ['74', "Haute-Savoie", ''],
+  ['75', "Paris", 'degrade'],
+  ['76', "Seine-Maritime", 'oceanique'],
+  ['77', "Seine-et-Marne", 'degrade'],
+  ['78', "Yvelines", 'degrade'],
+  ['79', "Deux-Sèvres", 'degrade'],
+  ['80', "Somme", 'degrade'],
+  ['81', "Tarn", 'aquitain'],
+  ['82', "Tarn-et-Garonne", 'aquitain'],
+  ['83', "Var", 'mediterraneen'],
+  ['84', "Vaucluse", 'mediterraneen'],
+  ['85', "Vendée", 'oceanique'],
+  ['86', "Vienne", 'degrade'],
+  ['87', "Haute-Vienne", 'degrade'],
+  ['88', "Vosges", 'semicont'],
+  ['89', "Yonne", 'semicont'],
+  ['90', "Territoire de Belfort", 'semicont'],
+  ['91', "Essonne", 'degrade'],
+  ['92', "Hauts-de-Seine", 'degrade'],
+  ['93', "Seine-Saint-Denis", 'degrade'],
+  ['94', "Val-de-Marne", 'degrade'],
+  ['95', "Val-d'Oise", 'degrade'],
+];  // code, nom, climat ('' : département partagé → selon la position)
+function normNom(t) {
+  return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/^(departement|département)\s+(de la|de l'|du|des|de)\s*/i, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+// Retrouve le département à partir d'un nom (« Vendée »), d'un code postal (« 85690 ») ou d'un code ISO (« FR-85 »)
+function trouverDepartement(info) {
+  if (!info) return null;
+  const codes = [];
+  if (info.iso) { const m = String(info.iso).match(/FR-(\w{2})/); if (m) codes.push(m[1]); }
+  (info.postcodes || []).forEach(cp => { cp = String(cp); if (/^\d{5}$/.test(cp)) codes.push(cp.startsWith('20') ? (parseInt(cp, 10) < 20200 ? '2A' : '2B') : cp.slice(0, 2)); });
+  for (const c of codes) { const d = DEPTS_FR.find(x => x[0] === c); if (d) return d; }
+  for (const n of [info.admin2, info.county, info.admin1]) {
+    const k = normNom(n); if (!k) continue;
+    const d = DEPTS_FR.find(x => normNom(x[1]) === k); if (d) return d;
+  }
+  return null;
+}
+function detecterClimat(lat, lon, alt, cc, dept) {
   alt = alt || 0;
   if (alt >= 800) return 'montagnard';
+  if ((cc || 'FR') === 'FR' && dept && dept[2]) return dept[2];
   if (cc === 'CH') return 'semicont';
   if (cc === 'LU') return 'semicont';
   if (cc === 'BE') return (lon > 5 && alt > 250) ? 'semicont' : (lon < 3.2 ? 'oceanique' : 'degrade');
@@ -5357,6 +5474,8 @@ function injecterStyleSetup() {
   .su-res{display:flex;flex-direction:column;gap:4px;margin-top:8px}
   .su-res button{text-align:left;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px}
   .su-res button:hover{background:var(--accent-pale)}
+  .su-res-t{font-size:12px;color:var(--text-muted);margin-top:2px}
+  .su-auto-clim{font-size:13px;color:var(--accent);background:var(--accent-pale);border-radius:8px;padding:6px 10px;margin:4px 0 8px}
   .su-clim{margin-top:14px;padding:14px 16px;border-radius:12px;background:var(--bg);border:1px solid var(--border)}
   .su-clim h4{display:flex;align-items:center;gap:8px;font-size:17px;margin-bottom:6px}
   .su-clim i{width:14px;height:14px;border-radius:50%;display:inline-block}
@@ -5441,7 +5560,12 @@ function rendreSetup() {
   if (setupCarte && setupEtape !== 2) { setupCarte.remove(); setupCarte = null; }
   const b = document.getElementById('su-body');
   b.innerHTML = [etapeAbonnement, etapePlantes, etapeClimat, etapePotager, etapeJours, etapeRecap][setupEtape]();
-  if (setupEtape === 2) initCarteSetup();
+  if (setupEtape === 2) {
+    initCarteSetup();
+    // Pas encore de climat : on part de la ville choisie pour la météo, si l'utilisateur en a choisi une
+    let vm = null; try { vm = localStorage.getItem('weather_city'); } catch (e) {}
+    if (!CLIMATS[setupEtat.climat] && !setupEtat.ville && vm) { document.getElementById('su-ville').value = vm; chercherVilleSetup(true); }
+  }
   majInfoSetup();
   b.scrollTop = 0;
 }
@@ -5450,7 +5574,10 @@ function majInfoSetup() {
   if (setupEtape === 1) info.textContent = `${setupEtat.plantes.length} plante${setupEtat.plantes.length > 1 ? 's' : ''} sélectionnée${setupEtat.plantes.length > 1 ? 's' : ''}`;
   else info.textContent = `Étape ${setupEtape + 1 - setupDebut} sur ${ETAPES_SETUP.length - setupDebut}`;
 }
-function etapeSetup(dir) {
+async function etapeSetup(dir) {
+  if (dir > 0 && setupEtape === 2 && !CLIMATS[setupEtat.climat]) {
+    const v = document.getElementById('su-ville'); if (v && v.value.trim()) await chercherVilleSetup(true);
+  }
   if (dir > 0) {
     const err = validerEtape();
     if (err) { const b = document.getElementById('su-body'); b.querySelector('.su-err')?.remove(); b.insertAdjacentHTML('beforeend', `<p class="su-err" role="alert">${escSetup(err)}</p>`); return; }
@@ -5546,12 +5673,12 @@ function etapeClimat() {
         <select class="su-input" id="su-pays" onchange="setupEtat.pays=this.value">${PAYS_SETUP.map(([k, t]) => `<option value="${k}" ${setupEtat.pays === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
         <label class="su-label" for="su-ville" style="margin-top:14px">Ville</label>
         <form onsubmit="event.preventDefault();chercherVilleSetup()" style="display:flex;flex-direction:column;gap:8px">
-          <input class="su-input" id="su-ville" placeholder="Ex. : Nantes" value="${escSetup(setupEtat.ville)}" autocomplete="address-level2">
+          <input class="su-input" id="su-ville" placeholder="Ex. : Nantes" value="${escSetup(setupEtat.ville)}" autocomplete="address-level2" oninput="saisieVilleSetup()">
           <button class="btn btn-ghost" type="submit">🔍 Rechercher</button>
         </form>
         <div class="su-res" id="su-res"></div>
-        <label class="su-label" for="su-clim-sel" style="margin-top:14px">Ou choisis ton climat</label>
-        <select class="su-input" id="su-clim-sel" onchange="choisirClimatSetup(this.value)">
+        <label class="su-label" for="su-clim-sel" style="margin-top:14px">Climat <span style="font-weight:400;color:var(--text-muted)">(rempli automatiquement, modifiable)</span></label>
+        <select class="su-input" id="su-clim-sel" onchange="setupEtat.climatAuto=false;choisirClimatSetup(this.value)">
           <option value="">—</option>${Object.entries(CLIMATS).map(([k, c]) => `<option value="${k}" ${setupEtat.climat === k ? 'selected' : ''}>${c.nom}</option>`).join('')}</select>
       </div>
       <div>
@@ -5564,6 +5691,7 @@ function etapeClimat() {
 function blocClimatSetup() {
   const c = CLIMATS[setupEtat.climat]; if (!c) return '';
   return `<div class="su-clim"><h4><i style="background:${c.couleur}"></i>Climat ${c.nom.toLowerCase()}${setupEtat.ville ? ` <span style="font-weight:400;color:var(--text-muted);font-size:14px">· ${escSetup(setupEtat.ville)}${setupEtat.altitude != null ? ` · ${Math.round(setupEtat.altitude)} m` : ''}</span>` : ''}</h4>
+    ${setupEtat.climatAuto && setupEtat.ville ? `<p class="su-auto-clim">✨ Détecté automatiquement d'après ta commune${setupEtat.region ? ` — ${escSetup(setupEtat.region)}` : ''}${(setupEtat.altitude || 0) >= 800 ? ' (altitude)' : ''}. Tu peux le changer dans la liste.</p>` : ''}
     <p>${c.desc}</p>
     <div class="su-frost"><span>❄️ Dernières gelées : <b>${c.gelDernier}</b></span><span>🍂 Premières gelées : <b>${c.gelPremier}</b></span></div></div>`;
 }
@@ -5572,28 +5700,49 @@ function choisirClimatSetup(k) {
   document.getElementById('su-clim').innerHTML = blocClimatSetup();
   if (setupCercle && CLIMATS[k]) setupCercle.setStyle({ color: CLIMATS[k].couleur, fillColor: CLIMATS[k].couleur });
 }
-async function chercherVilleSetup() {
+var _suTimer = null, _suReq = 0;
+function saisieVilleSetup() {
+  clearTimeout(_suTimer);
+  const q = document.getElementById('su-ville').value.trim();
+  if (q.length >= 3) _suTimer = setTimeout(() => chercherVilleSetup(true), 500);
+}
+function majListeVillesSetup(choisie) {
+  const res = document.getElementById('su-res'); if (!res) return;
+  const autres = (window._suVilles || []).slice(0, 6).map((x, i) => [x, i]).filter(([x]) => x !== choisie);
+  res.innerHTML = autres.length ? `<span class="su-res-t">Ce n'est pas la bonne ville ?</span>` + autres.map(([x, i]) =>
+    `<button type="button" onclick="placerSetup(_suVilles[${i}])">${escSetup(x.name)}<span style="color:var(--text-muted);font-size:12px"> · ${escSetup(x.admin2 || x.admin1 || '')} ${escSetup(x.country_code || '')}</span></button>`).join('') : '';
+}
+async function chercherVilleSetup(auto) {
   const q = document.getElementById('su-ville').value.trim();
   const res = document.getElementById('su-res');
   if (!q) return;
+  clearTimeout(_suTimer);
+  const num = ++_suReq;
   res.innerHTML = '<span style="font-size:13px;color:var(--text-muted)">Recherche…</span>';
   try {
     const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=fr&format=json`);
     const d = await r.json();
+    if (num !== _suReq) return; // une recherche plus récente est en cours
     const l = (d.results || []).filter(x => !setupEtat.pays || x.country_code === setupEtat.pays);
     const liste = l.length ? l : (d.results || []);
     if (!liste.length) { res.innerHTML = '<span class="su-err">Aucune ville trouvée.</span>'; return; }
     window._suVilles = liste;
-    res.innerHTML = liste.slice(0, 6).map((x, i) => `<button type="button" onclick="placerSetup(_suVilles[${i}])">${escSetup(x.name)}<span style="color:var(--text-muted);font-size:12px"> · ${escSetup(x.admin1 || '')} ${escSetup(x.country_code || '')}</span></button>`).join('');
-  } catch (e) { res.innerHTML = '<span class="su-err">Recherche impossible. Vérifiez votre connexion, ou choisissez votre climat dans la liste.</span>'; }
+    // La meilleure correspondance est appliquée tout de suite : le climat est rempli automatiquement
+    placerSetup(liste[0], true);
+  } catch (e) { if (num !== _suReq) return; res.innerHTML = '<span class="su-err">Recherche impossible. Vérifiez votre connexion, ou choisissez votre climat dans la liste.</span>'; }
 }
-function placerSetup(v) {
+function placerSetup(v, garderListe) {
   setupEtat.ville = v.name; setupEtat.lat = v.latitude; setupEtat.lon = v.longitude;
   setupEtat.altitude = v.elevation ?? null;
   if (v.country_code && PAYS_SETUP.some(p => p[0] === v.country_code)) setupEtat.pays = v.country_code;
-  setupEtat.climat = detecterClimat(v.latitude, v.longitude, v.elevation, v.country_code || setupEtat.pays);
-  document.getElementById('su-res').innerHTML = '';
-  document.getElementById('su-ville').value = v.name;
+  const cc = v.country_code || setupEtat.pays;
+  const dept = cc === 'FR' ? trouverDepartement(v) : null;
+  setupEtat.climat = detecterClimat(v.latitude, v.longitude, v.elevation, cc, dept);
+  setupEtat.region = dept ? `${dept[1]} (${dept[0]})` : (v.admin1 || '');
+  setupEtat.climatAuto = true;
+  if (!garderListe) document.getElementById('su-res').innerHTML = '';
+  else majListeVillesSetup(v);
+  const inp = document.getElementById('su-ville'); if (inp && document.activeElement !== inp) inp.value = v.name;
   document.getElementById('su-clim-sel').value = setupEtat.climat;
   document.getElementById('su-clim').innerHTML = blocClimatSetup();
   majCarteSetup(true);
@@ -5620,9 +5769,10 @@ async function initCarteSetup() {
     const { lat, lng } = e.latlng;
     let alt = null, cc = '';
     try { const r = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lng}`); const d = await r.json(); alt = d.elevation?.[0] ?? null; } catch (_) {}
-    let nom = `${lat.toFixed(2)}, ${lng.toFixed(2)}`;
-    try { const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=fr&zoom=10`); const d = await r.json(); nom = d.address?.city || d.address?.town || d.address?.village || d.address?.municipality || nom; cc = (d.address?.country_code || '').toUpperCase(); } catch (_) {}
-    placerSetup({ name: nom, latitude: lat, longitude: lng, elevation: alt, country_code: cc || setupEtat.pays });
+    let nom = `${lat.toFixed(2)}, ${lng.toFixed(2)}`, ad = {};
+    try { const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=fr&zoom=10`); const d = await r.json(); ad = d.address || {}; nom = ad.city || ad.town || ad.village || ad.municipality || nom; cc = (ad.country_code || '').toUpperCase(); } catch (_) {}
+    placerSetup({ name: nom, latitude: lat, longitude: lng, elevation: alt, country_code: cc || setupEtat.pays,
+      county: ad.county, admin1: ad.state, iso: ad['ISO3166-2-lvl6'], postcodes: ad.postcode ? [ad.postcode] : [] });
   });
   majCarteSetup(false);
 }
