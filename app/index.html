@@ -573,15 +573,15 @@
   .ra-tete h3 { font-family:'DM Serif Display',Georgia,serif; font-size:22px; font-weight:400; margin-bottom:4px; }
   .ra-tete p { font-size:13px; color:var(--text-muted); }
   .ra-tete p b { color:var(--accent); font-weight:600; }
-  .ra-scroll { overflow-x:auto; }
-  .ra-grille { display:grid; grid-template-columns:minmax(120px,170px) repeat(12,minmax(26px,1fr)); gap:5px 4px; align-items:center; min-width:520px; }
+  .ra-scroll { overflow-x:auto; padding:3px 4px 3px 2px; }
+  .ra-grille { display:grid; grid-template-columns:minmax(110px,150px) repeat(12,minmax(22px,1fr)); gap:3px 3px; align-items:center; min-width:480px; width:100%; box-sizing:border-box; }
   .ra-m { text-align:center; font-size:11px; color:var(--text-muted); font-weight:500; }
   .ra-m.now { color:var(--text); font-weight:700; }
-  .ra-p { display:flex; align-items:center; gap:8px; background:none; border:none; padding:0 6px 0 0; font:inherit; font-size:14px; color:var(--text); cursor:pointer; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ra-p { display:flex; align-items:center; gap:6px; background:none; border:none; padding:0 6px 0 0; font:inherit; font-size:13px; line-height:1.2; color:var(--text); cursor:pointer; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ra-p:hover { color:var(--accent); }
-  .ra-c { height:22px; border:none; padding:0; border-radius:5px; background:var(--surface2,#f0ede6); display:flex; overflow:hidden; cursor:pointer; }
+  .ra-c { height:15px; min-width:0; border:none; padding:0; border-radius:4px; background:var(--surface2,#f0ede6); display:flex; overflow:hidden; cursor:pointer; }
   .ra-c i { flex:1; }
-  .ra-c.now { box-shadow:0 0 0 1.5px var(--text); }
+  .ra-c.now { box-shadow:0 0 0 2px var(--text); }
   .ra-c:hover { filter:brightness(.93); }
   .ra-aide { font-size:12px; color:var(--text-muted); margin-top:8px; }
   .cal-legende i.cal-leg-jardin { background:var(--accent-pale); border:1px solid var(--accent-light); height:10px; }
@@ -6443,11 +6443,11 @@ async function profilChangerMotDePasse(e) {
 // CALENDRIER — vues Jour / Semaine / Mois / Année
 // ═══════════════════════════════════════════════════════
 var CAL_TYPES = {
-  abri:    { label: 'Semis sous abri',       court: 'Semis abri', ico: '🪴', coul: '#7ec8e3' },
-  ext:     { label: 'Semis en pleine terre', court: 'Semis',      ico: '🌱', coul: '#5a9456' },
-  plant:   { label: 'Plantation',            court: 'Plantation', ico: '🌿', coul: '#3d6b3a' },
-  taille:  { label: 'Taille / pinçage',      court: 'Taille',     ico: '✂️', coul: '#9b59b6' },
-  recolte: { label: 'Récolte',               court: 'Récolte',    ico: '🧺', coul: '#c47a2b' },
+  abri:    { label: 'Semis sous abri',       court: 'Semis abri', ico: '🪴', coul: '#3fa3f0' },
+  ext:     { label: 'Semis en pleine terre', court: 'Semis',      ico: '🌱', coul: '#8fca2f' },
+  plant:   { label: 'Plantation',            court: 'Plantation', ico: '🌿', coul: '#16794a' },
+  taille:  { label: 'Taille / pinçage',      court: 'Taille',     ico: '✂️', coul: '#b35de0' },
+  recolte: { label: 'Récolte',               court: 'Récolte',    ico: '🧺', coul: '#f2811d' },
 };
 var CAL_ORDRE = ['abri', 'ext', 'plant', 'taille', 'recolte'];
 var CAL_VUES = [['jour', 'Jour'], ['semaine', 'Semaine'], ['mois', 'Mois'], ['annee', 'Année']];
