@@ -5275,7 +5275,9 @@ function escSetup(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '
 var setupEtat = null;       // brouillon en cours d'édition
 var setupEtape = 0;
 var setupCarte = null, setupMarqueur = null, setupCercle = null;
-var ETAPES_SETUP = ['Plantes', 'Climat', 'Mon potager', 'Quand je jardine', 'Récapitulatif'];
+var ETAPES_SETUP = ['Abonnement', 'Plantes', 'Climat', 'Mon potager', 'Quand je jardine', 'Récapitulatif'];
+var ETAPE_FIN = ETAPES_SETUP.length - 1;
+var setupDebut = 0; // 0 : l'étape Abonnement est proposée (premier parcours, plan gratuit) ; 1 : on commence aux plantes
 
 function injecterStyleSetup() {
   if (document.getElementById('setup-style')) return;
@@ -5308,6 +5310,25 @@ function injecterStyleSetup() {
   .su-plant .e{font-size:24px}
   .su-plant.on{border-color:var(--accent);background:var(--accent-pale)}
   .su-plant.su-lock{opacity:.5;border-style:dashed}
+  .su-per{display:inline-flex;background:var(--surface2);border-radius:8px;padding:3px;margin-bottom:14px}
+  .su-per button{border:none;background:none;padding:7px 16px;border-radius:6px;font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;color:var(--text-muted)}
+  .su-per button.on{background:#fff;color:var(--accent);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+  .su-per span{color:#27ae60;font-size:11px}
+  .su-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .su-planc{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:18px 16px 14px;border:2px solid var(--border);border-radius:12px;background:var(--surface);cursor:pointer;font-family:'DM Sans',sans-serif;color:var(--text)}
+  .su-planc:hover{border-color:var(--accent-light)}
+  .su-planc.on{border-color:var(--accent);background:var(--accent-pale)}
+  .su-planc.on::after{content:'✓';position:absolute;top:10px;right:12px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .su-pbadge{position:absolute;top:-10px;left:14px;background:var(--accent);color:#fff;font-size:10.5px;font-weight:600;padding:2px 9px;border-radius:99px}
+  .su-pico{font-size:24px}
+  .su-pnom{font-weight:600;font-size:15px}
+  .su-pprix{font-family:'DM Serif Display',serif;font-size:24px}
+  .su-pprix small{font-family:'DM Sans',sans-serif;font-size:12px;color:var(--text-muted);margin-left:2px}
+  .su-pdesc{font-size:12px;color:var(--text-muted);margin-bottom:4px}
+  .su-planc ul{list-style:none;padding:0;margin:0;font-size:12.5px;line-height:1.7}
+  .su-planc li::before{content:'✓ ';color:var(--accent);font-weight:600}
+  .su-note{font-size:12.5px;color:var(--text-muted);margin-top:14px}
+  @media(max-width:700px){.su-plans{grid-template-columns:1fr}}
   .su-plant.su-lock:hover{opacity:.75}
   .su-cad{position:absolute;top:4px;right:6px;font-size:11px}
   .su-plant.on::after{content:'✓';position:absolute;top:4px;right:7px;color:var(--accent);font-weight:700}
@@ -5366,7 +5387,10 @@ function ouvrirSetupPotager() {
     surface: '', personnes: '', serre: false, jours: [6, 0], ...potagerConfig,
   }));
   if (!setupEtat.plantes.length && !potagerConfig.done) setupEtat.plantes = POPULAIRES_SETUP.filter(n => BIBLIO_DATA[n]).slice(0, 6);
-  setupEtape = 0;
+  delete setupEtat.abo; delete setupEtat.periode;
+  setupDebut = (!potagerConfig.done && typeof currentUser !== 'undefined' && currentUser && currentPlan === 'free') ? 0 : 1;
+  if (!setupDebut) { setupEtat.abo = 'free'; setupEtat.periode = 'monthly'; }
+  setupEtape = setupDebut;
   setupFiltre = { cat: 'légume', q: '' };
   let ov = document.getElementById('setup-ov');
   if (!ov) {
@@ -5390,44 +5414,86 @@ function fermerSetupPotager() {
 var setupFiltre = { cat: 'légume', q: '' };
 
 function rendreSetup() {
-  document.getElementById('su-steps').innerHTML = ETAPES_SETUP.map((t, i) =>
-    `<div class="su-step ${i < setupEtape ? 'done' : i === setupEtape ? 'on' : ''}"><div class="su-dot">${i < setupEtape ? '✓' : i + 1}</div>${t}</div>`).join('');
-  document.getElementById('su-prev').style.visibility = setupEtape ? 'visible' : 'hidden';
-  document.getElementById('su-next').textContent = setupEtape === 4 ? '🌱 Créer mon calendrier' : 'Suivant →';
-  if (setupCarte && setupEtape !== 1) { setupCarte.remove(); setupCarte = null; }
+  const st = document.getElementById('su-steps');
+  st.style.gridTemplateColumns = `repeat(${ETAPES_SETUP.length - setupDebut},minmax(0,1fr))`;
+  st.innerHTML = ETAPES_SETUP.map((t, i) => i < setupDebut ? '' :
+    `<div class="su-step ${i < setupEtape ? 'done' : i === setupEtape ? 'on' : ''}"><div class="su-dot">${i < setupEtape ? '✓' : i + 1 - setupDebut}</div>${t}</div>`).join('');
+  document.getElementById('su-prev').style.visibility = setupEtape > setupDebut ? 'visible' : 'hidden';
+  document.getElementById('su-next').textContent = setupEtape === ETAPE_FIN
+    ? (setupAboPayant() ? '🌱 Créer mon calendrier et payer' : '🌱 Créer mon calendrier') : 'Suivant →';
+  if (setupCarte && setupEtape !== 2) { setupCarte.remove(); setupCarte = null; }
   const b = document.getElementById('su-body');
-  b.innerHTML = [etapePlantes, etapeClimat, etapePotager, etapeJours, etapeRecap][setupEtape]();
-  if (setupEtape === 1) initCarteSetup();
+  b.innerHTML = [etapeAbonnement, etapePlantes, etapeClimat, etapePotager, etapeJours, etapeRecap][setupEtape]();
+  if (setupEtape === 2) initCarteSetup();
   majInfoSetup();
   b.scrollTop = 0;
 }
 function majInfoSetup() {
   const info = document.getElementById('su-info');
-  if (setupEtape === 0) info.textContent = `${setupEtat.plantes.length} plante${setupEtat.plantes.length > 1 ? 's' : ''} sélectionnée${setupEtat.plantes.length > 1 ? 's' : ''}`;
-  else info.textContent = `Étape ${setupEtape + 1} sur 5`;
+  if (setupEtape === 1) info.textContent = `${setupEtat.plantes.length} plante${setupEtat.plantes.length > 1 ? 's' : ''} sélectionnée${setupEtat.plantes.length > 1 ? 's' : ''}`;
+  else info.textContent = `Étape ${setupEtape + 1 - setupDebut} sur ${ETAPES_SETUP.length - setupDebut}`;
 }
 function etapeSetup(dir) {
   if (dir > 0) {
     const err = validerEtape();
     if (err) { const b = document.getElementById('su-body'); b.querySelector('.su-err')?.remove(); b.insertAdjacentHTML('beforeend', `<p class="su-err" role="alert">${escSetup(err)}</p>`); return; }
-    if (setupEtape === 4) return terminerSetup();
+    if (setupEtape === ETAPE_FIN) return terminerSetup();
   }
-  setupEtape = Math.max(0, Math.min(4, setupEtape + dir));
+  setupEtape = Math.max(setupDebut, Math.min(ETAPE_FIN, setupEtape + dir));
   rendreSetup();
 }
 function validerEtape() {
-  if (setupEtape === 0 && !setupEtat.plantes.length) return 'Choisissez au moins une plante.';
-  if (setupEtape === 1 && !CLIMATS[setupEtat.climat]) return 'Recherchez votre ville, cliquez sur la carte ou choisissez votre climat dans la liste.';
-  if (setupEtape === 3 && !setupEtat.jours.length) return 'Choisissez au moins un jour.';
+  if (setupEtape === 1 && !setupEtat.plantes.length) return 'Choisissez au moins une plante.';
+  if (setupEtape === 2 && !CLIMATS[setupEtat.climat]) return 'Recherchez votre ville, cliquez sur la carte ou choisissez votre climat dans la liste.';
+  if (setupEtape === 4 && !setupEtat.jours.length) return 'Choisissez au moins un jour.';
   return '';
 }
 
-// Étape 1 — plantes
+// Étape 1 — abonnement souhaité
+var SETUP_PLANS = [
+  { k: 'free',    ico: '🌱', nom: 'Débutant',  prix: { monthly: '0 €', yearly: '0 €' }, per: { monthly: '', yearly: '' },
+    desc: 'Pour découvrir', feats: ['20 fiches de culture', 'Calendrier adapté à votre climat', '5 plantations, 10 graines'] },
+  { k: 'premium', ico: '🌿', nom: 'Passionné', prix: { monthly: '4,99 €', yearly: '39 €' }, per: { monthly: '/mois', yearly: '/an' }, badge: 'Populaire',
+    desc: 'Pour le jardinier sérieux', feats: ['Les 199 fiches de culture', 'Plantations et graines illimitées', 'Plan de potager complet'] },
+  { k: 'family',  ico: '🏡', nom: 'Famille',   prix: { monthly: '9,99 €', yearly: '79 €' }, per: { monthly: '/mois', yearly: '/an' },
+    desc: 'Pour partager le potager', feats: ['Tout le plan Passionné', "Jusqu'à 5 membres", 'Plan et tâches partagés'] },
+];
+function setupAboPayant() { return setupDebut === 0 && setupEtat && (setupEtat.abo === 'premium' || setupEtat.abo === 'family'); }
+function accesSetup(nom) { return setupAboPayant() || ficheAccessible(nom); }
+function etapeAbonnement() {
+  const per = setupEtat.periode || 'monthly';
+  return `<h3>Quelle formule te convient ?</h3>
+    <p class="su-sub">Tu peux commencer gratuitement et changer d'avis à tout moment depuis « Mon profil ».</p>
+    <div class="su-per" role="group" aria-label="Facturation">
+      <button class="${per === 'monthly' ? 'on' : ''}" onclick="setupEtat.periode='monthly';rendreSetup()">Mensuel</button>
+      <button class="${per === 'yearly' ? 'on' : ''}" onclick="setupEtat.periode='yearly';rendreSetup()">Annuel <span>-35 %</span></button>
+    </div>
+    <div class="su-plans">${SETUP_PLANS.map(pl => `
+      <button class="su-planc ${setupEtat.abo === pl.k ? 'on' : ''}" onclick="choisirAboSetup('${pl.k}')" aria-pressed="${setupEtat.abo === pl.k}">
+        ${pl.badge ? `<span class="su-pbadge">⭐ ${pl.badge}</span>` : ''}
+        <span class="su-pico">${pl.ico}</span>
+        <span class="su-pnom">${pl.nom}</span>
+        <span class="su-pprix">${pl.prix[per]}<small>${pl.per[per] || (pl.k === 'free' ? ' pour toujours' : '')}</small></span>
+        <span class="su-pdesc">${pl.desc}</span>
+        <ul>${pl.feats.map(f => `<li>${f}</li>`).join('')}</ul>
+      </button>`).join('')}</div>
+    <p class="su-note">${setupAboPayant()
+      ? '🔒 Le paiement sécurisé (Stripe) te sera proposé à la fin de la configuration. Sans engagement, résiliable à tout moment.'
+      : 'Aucune carte bancaire demandée.'}</p>`;
+}
+function choisirAboSetup(k) {
+  setupEtat.abo = k;
+  // Retour au gratuit : on retire les plantes réservées aux plans payants
+  if (!setupAboPayant()) setupEtat.plantes = setupEtat.plantes.filter(n => ficheAccessible(n));
+  rendreSetup();
+}
+
+// Étape 2 — plantes
 function etapePlantes() {
   const q = setupFiltre.q.trim().toLowerCase();
   const liste = ALL_PLANTS.filter(p => BIBLIO_DATA[p.name] && (q ? p.name.toLowerCase().includes(q) : p.cat === setupFiltre.cat));
   return `<h3>Quelles plantes veux-tu cultiver ?</h3>
-    <p class="su-sub">Elles seront ajoutées à ton calendrier. Tu pourras en ajouter ou en retirer plus tard.${toutesFichesAccessibles() ? '' : ` Avec le plan gratuit, tu as accès aux ${FICHES_GRATUITES.length} plantes les plus courantes ; les autres (🔒) sont dans le plan Passionné.`}</p>
+    <p class="su-sub">Elles seront ajoutées à ton calendrier. Tu pourras en ajouter ou en retirer plus tard.${toutesFichesAccessibles() || setupAboPayant() ? '' : ` Avec le plan gratuit, tu as accès aux ${FICHES_GRATUITES.length} plantes les plus courantes ; les autres (🔒) sont dans le plan Passionné.`}</p>
     <input class="su-input" id="su-q" type="search" placeholder="Rechercher une plante…" value="${escSetup(setupFiltre.q)}" oninput="setupFiltre.q=this.value;rafraichirPlantesSetup()" aria-label="Rechercher une plante">
     <div class="su-cats">${CATS_SETUP.map(([k, t]) => `<button class="su-chip ${!q && setupFiltre.cat === k ? 'on' : ''}" onclick="setupFiltre.cat='${k}';setupFiltre.q='';rendreSetup()">${t}</button>`).join('')}
       <button class="su-chip" onclick="setupEtat.plantes=[];rendreSetup()">Tout désélectionner</button></div>
@@ -5435,8 +5501,8 @@ function etapePlantes() {
 }
 function grillePlantesSetup(liste) {
   if (!liste.length) return `<p style="color:var(--text-muted);font-style:italic">Aucune plante trouvée.</p>`;
-  if (!toutesFichesAccessibles()) liste = [...liste].sort((a, b) => ficheAccessible(b.name) - ficheAccessible(a.name));
-  return liste.map(p => ficheAccessible(p.name)
+  if (!toutesFichesAccessibles() && !setupAboPayant()) liste = [...liste].sort((a, b) => ficheAccessible(b.name) - ficheAccessible(a.name));
+  return liste.map(p => accesSetup(p.name)
     ? `<button class="su-plant ${setupEtat.plantes.includes(p.name) ? 'on' : ''}" data-n="${escSetup(p.name)}" onclick="basculerPlanteSetup(this)" aria-pressed="${setupEtat.plantes.includes(p.name)}"><span class="e">${p.emoji}</span>${escSetup(p.name)}</button>`
     : `<button class="su-plant su-lock" data-n="${escSetup(p.name)}" onclick="ficheVerrouillee()" title="Réservé au plan Passionné"><span class="e">${p.emoji}</span>${escSetup(p.name)}<span class="su-cad" aria-label="réservé au plan Passionné">🔒</span></button>`).join('');
 }
@@ -5529,7 +5595,7 @@ async function initCarteSetup() {
     const m = document.getElementById('su-map'); if (m) m.textContent = "La carte n'a pas pu être chargée. Recherchez votre ville ou choisissez votre climat dans la liste.";
     return;
   }
-  const el = document.getElementById('su-map'); if (!el || setupEtape !== 1) return;
+  const el = document.getElementById('su-map'); if (!el || setupEtape !== 2) return;
   el.textContent = '';
   setupCarte = L.map(el, { scrollWheelZoom: false }).setView([46.6, 2.4], 5);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, attribution: '© OpenStreetMap' }).addTo(setupCarte);
@@ -5630,6 +5696,8 @@ function etapeRecap() {
       <div><div class="k">Climat</div><div class="v" style="color:${c.couleur}">${c.nom}${setupEtat.ville ? ` <span style="color:var(--text-muted);font-weight:400">· ${escSetup(setupEtat.ville)}</span>` : ''}</div></div>
       <div><div class="k">Potager</div><div class="v">${setupEtat.surface ? escSetup(setupEtat.surface) + ' m²' : 'Surface non renseignée'}${setupEtat.personnes ? ` · ${escSetup(setupEtat.personnes)} pers.` : ''}${setupEtat.serre ? ' · serre' : ''}</div></div>
       <div><div class="k">Jours de jardinage</div><div class="v">${escSetup(jours)}</div></div>
+      ${setupDebut === 0 ? (() => { const pl = SETUP_PLANS.find(x => x.k === setupEtat.abo) || SETUP_PLANS[0], per = setupEtat.periode || 'monthly';
+        return `<div><div class="k">Formule</div><div class="v">${pl.ico} ${pl.nom} · ${pl.prix[per]}${pl.per[per]}</div></div>`; })() : ''}
     </div>
     <div class="su-clim" style="margin-top:14px"><h4>En ${MOIS[mo - 1]}, pour ton potager</h4>
       ${Object.entries(ceMois).filter(([, v]) => v.length).map(([k, v]) => `<p style="margin-top:6px"><b>${L[k]}</b> : ${v.map(escSetup).join(', ')}</p>`).join('') || '<p>Pas de semis ni de récolte ce mois-ci pour tes plantes : c\'est le moment de préparer le sol et de commander tes graines.</p>'}
@@ -5637,7 +5705,9 @@ function etapeRecap() {
 }
 
 function terminerSetup() {
+  const abo = setupAboPayant() ? setupEtat.abo : null, periode = setupEtat.periode || 'monthly';
   potagerConfig = { ...setupEtat, done: true, reporte: false, date: new Date().toISOString() };
+  delete potagerConfig.abo; delete potagerConfig.periode;
   potagerConfig.surface = potagerConfig.surface ? Number(potagerConfig.surface) : '';
   potagerConfig.personnes = potagerConfig.personnes ? Number(potagerConfig.personnes) : '';
   ecrireConfigPotager();
@@ -5646,6 +5716,14 @@ function terminerSetup() {
   const ov = document.getElementById('setup-ov'); if (ov) ov.style.display = 'none';
   if (setupCarte) { setupCarte.remove(); setupCarte = null; }
   appliquerConfigPotager();
+  if (abo) {
+    // Formule payante choisie : on enchaîne sur le paiement Stripe
+    showPage('pricing', document.getElementById('nav-pricing-btn'));
+    if (typeof setPricingPeriod === 'function') setPricingPeriod(periode);
+    aboMessage('Ton potager est configuré 🌱 Redirection vers le paiement sécurisé…', 'ok');
+    appelStripe({ action: 'checkout', plan: abo, period: periode }, document.getElementById(abo === 'family' ? 'btn-family' : 'btn-premium'));
+    return;
+  }
   showPage('calendar', document.querySelectorAll('.nav-item')[2]);
 }
 
