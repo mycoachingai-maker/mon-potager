@@ -5050,6 +5050,7 @@ async function doLogout() {
   plants = []; seeds = []; canvasObjects = [];
   try { localStorage.removeItem('potager_plan_canvas'); } catch (e) {}
   oublierConfigPotager();
+  oublierBrouillonSetup();
   { const ov = document.getElementById('setup-ov'); if (ov) ov.style.display = 'none'; }
   currentPlan = 'free'; currentPlanExpires = null; applyPlanRestrictions();
   renderNavUser();
@@ -5058,6 +5059,7 @@ async function doLogout() {
 
 function showAuthScreen() {
   document.getElementById('auth-screen').classList.add('visible');
+  { const ov = document.getElementById('setup-ov'); if (ov) ov.style.display = 'none'; }
   if (/[?&]inscription\b/.test(location.search)) switchAuthTab('register');
 }
 
@@ -5264,6 +5266,7 @@ async function initAuth() {
   // Toujours lancer l'app d'abord — ne jamais bloquer sur Supabase
   renderAll();
   initWeather();
+  try { ouvrirSetupDepuisBrouillon(); } catch (e) {}
 
   const sessionPromise = _sb.auth.getSession();
   try {
@@ -5680,6 +5683,15 @@ loadUserData = async function () {
   await chargerConfigDistante();
   appliquerConfigPotager();
   const nouveau = window._nouveauCompte; window._nouveauCompte = false;
+  const b = window._setupDepuisBrouillon; window._setupDepuisBrouillon = null;
+  const ov = document.getElementById('setup-ov'), ouvert = ov && ov.style.display !== 'none';
+  if (b && ouvert) {
+    // Assistant rouvert depuis le brouillon : on le garde, sauf si un autre compte
+    // est connecté ou si le potager a déjà été configuré (ailleurs) avant le paiement.
+    const autre = b.uid && currentUser && b.uid !== currentUser.id;
+    if (autre || (potagerConfig.done && b.etape <= ETAPE_FIN)) { oublierBrouillonSetup(); ov.style.display = 'none'; }
+    else { rendreSetup(); return; }
+  }
   if (currentUser && !potagerConfig.done && (nouveau || !potagerConfig.reporte)) ouvrirSetupPotager();
 };
 var _continueAsGuestOrig = continueAsGuest;
@@ -5830,7 +5842,37 @@ function injecterStyleSetup() {
   document.head.appendChild(st);
 }
 
-function ouvrirSetupPotager() {
+// Brouillon de l'assistant : au rechargement de la page, on le rouvre
+// tout de suite à la même étape, sans attendre la réponse du serveur.
+var CLE_BROUILLON_SETUP = 'potager_setup_brouillon';
+function sauverBrouillonSetup() {
+  try {
+    const ov = document.getElementById('setup-ov');
+    if (!setupEtat || !ov || ov.style.display === 'none') return;
+    const uid = (typeof currentUser !== 'undefined' && currentUser && currentUser.id) || localStorage.getItem('potager_config_owner') || '';
+    sessionStorage.setItem(CLE_BROUILLON_SETUP, JSON.stringify({ uid, etat: setupEtat, etape: setupEtape, debut: setupDebut, t: Date.now() }));
+  } catch (e) {}
+}
+function lireBrouillonSetup() {
+  try { const b = JSON.parse(sessionStorage.getItem(CLE_BROUILLON_SETUP) || 'null'); return b && b.etat ? b : null; } catch (e) { return null; }
+}
+function oublierBrouillonSetup() { try { sessionStorage.removeItem(CLE_BROUILLON_SETUP); } catch (e) {} }
+function sessionLocalePresente() {
+  try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch (e) { return false; }
+}
+// Au démarrage, avant la réponse de Supabase : rouvre l'assistant s'il était ouvert
+function ouvrirSetupDepuisBrouillon() {
+  const b = lireBrouillonSetup();
+  if (!b || !sessionLocalePresente()) return false;
+  const proprio = (function () { try { return localStorage.getItem('potager_config_owner') || ''; } catch (e) { return ''; } })();
+  if (b.uid && proprio && b.uid !== proprio) { oublierBrouillonSetup(); return false; }
+  ouvrirSetupPotager(b);
+  window._setupDepuisBrouillon = b;
+  return true;
+}
+window.addEventListener('pagehide', sauverBrouillonSetup);
+
+function ouvrirSetupPotager(brouillon) {
   injecterStyleSetup();
   setupEtat = JSON.parse(JSON.stringify({
     plantes: [], pays: 'FR', ville: '', lat: null, lon: null, altitude: null, climat: '', nom: 'Mon potager',
@@ -5841,6 +5883,11 @@ function ouvrirSetupPotager() {
   setupDebut = (!potagerConfig.done && typeof currentUser !== 'undefined' && currentUser && currentPlan === 'free') ? 0 : 1;
   if (!setupDebut) { setupEtat.abo = 'free'; setupEtat.periode = 'monthly'; }
   setupEtape = setupDebut;
+  if (brouillon && brouillon.etat) {
+    setupEtat = brouillon.etat;
+    setupDebut = brouillon.debut === 0 ? 0 : 1;
+    setupEtape = Math.max(setupDebut, Math.min(brouillon.etape | 0, ETAPE_VALIDATION));
+  }
   setupFiltre = { cat: 'légume', q: '' };
   let ov = document.getElementById('setup-ov');
   if (!ov) {
@@ -5857,6 +5904,7 @@ function ouvrirSetupPotager() {
   rendreSetup();
 }
 function fermerSetupPotager() {
+  oublierBrouillonSetup();
   const ov = document.getElementById('setup-ov'); if (ov) ov.style.display = 'none';
   if (!potagerConfig.done) { potagerConfig.reporte = true; ecrireConfigPotager(); }
   if (setupCarte) { setupCarte.remove(); setupCarte = null; }
@@ -5864,6 +5912,7 @@ function fermerSetupPotager() {
 var setupFiltre = { cat: 'légume', q: '' };
 
 function rendreSetup() {
+  setTimeout(sauverBrouillonSetup, 0);
   const st = document.getElementById('su-steps');
   const liste = etapesListe();
   st.style.gridTemplateColumns = `repeat(${liste.length - setupDebut},minmax(0,1fr))`;
@@ -6290,6 +6339,7 @@ async function verifierPaiementSetup() {
   if (document.getElementById('setup-ov')?.style.display !== 'none') rendreSetup();
 }
 function terminerApresPaiement() {
+  oublierBrouillonSetup();
   const ov = document.getElementById('setup-ov'); if (ov) ov.style.display = 'none';
   paiementEtat = null;
   if (typeof renderAll === 'function') try { renderAll(); } catch (e) {}
@@ -6316,6 +6366,7 @@ function terminerSetup() {
     if (typeof syncPlan === 'function') syncPlan(); else savePlanToStorage();
   }
   if (potagerConfig.lat != null && typeof selectWeatherCity === 'function') { try { selectWeatherCity(potagerConfig.lat, potagerConfig.lon, potagerConfig.ville); } catch (e) {} }
+  oublierBrouillonSetup();
   const ov = document.getElementById('setup-ov'); if (ov) ov.style.display = 'none';
   if (setupCarte) { setupCarte.remove(); setupCarte = null; }
   appliquerConfigPotager();
