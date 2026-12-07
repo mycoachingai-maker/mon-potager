@@ -4880,7 +4880,14 @@ async function appelStripe(payload, btn) {
         r = await fetch(PAIEMENT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + jeton }, body: JSON.stringify(corps) });
       } catch (e) { throw new Error('Le service de paiement est injoignable. Vérifiez votre connexion et réessayez.'); }
       try { data = await r.json(); } catch (e) { data = null; }
-      if (!r.ok) throw new Error((data && data.error) || 'Le service de paiement a répondu une erreur (' + r.status + ').');
+      if (!r.ok) {
+        const brut = (data && data.error) || '';
+        console.warn('Paiement :', r.status, brut);
+        // Erreurs de configuration (clé Stripe, prix…) : message neutre pour l'utilisateur, détail dans la console
+        if (/api key|secret key|no such price|price_A_REMPLACER|non configur/i.test(brut))
+          throw new Error('Le paiement est momentanément indisponible. Réessayez un peu plus tard ou contactez-nous.');
+        throw new Error(brut || 'Le service de paiement a répondu une erreur (' + r.status + ').');
+      }
     } else {
       ({ data, error } = await _sb.functions.invoke('stripe-abonnement', { body: corps }));
     }
