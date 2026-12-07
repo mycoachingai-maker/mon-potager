@@ -296,6 +296,13 @@
   .ps-surfaces { font-size:12px; margin:12px 14px 4px; background:var(--accent-pale); border-radius:8px; padding:8px 10px; }
   .ps-surfaces > div:not(.ps-surf-titre) { display:flex; justify-content:space-between; gap:8px; padding:2px 0; }
   .ps-surf-titre { font-weight:600; color:var(--accent); margin-bottom:4px; }
+  .ps-prop-taille { margin:8px 0; font-size:12px; }
+  .ps-prop-taille label { display:flex; justify-content:space-between; font-weight:500; margin-bottom:4px; }
+  .ps-taille-ctrl { display:flex; align-items:center; gap:6px; }
+  .ps-taille-ctrl input { flex:1; accent-color:var(--accent); }
+  .ps-taille-ctrl button { width:28px; height:28px; border:1px solid var(--border); border-radius:6px; background:var(--surface); cursor:pointer; font-size:15px; line-height:1; }
+  .ps-taille-tous { margin-top:6px; width:100%; padding:6px; border:1px solid var(--border); border-radius:6px; background:var(--surface); cursor:pointer; font-family:'DM Sans',sans-serif; font-size:11.5px; color:var(--accent); }
+  .ps-taille-aide { color:var(--text-muted); font-size:11px; margin-top:4px; }
   .ps-prop-surface { font-size:12.5px; margin-top:8px; color:var(--text); }
   .ps-prop-surface span { color:var(--text-muted); }
   .plan-coords { position: absolute; bottom: 8px; right: 12px; font-size: 10px; color: rgba(0,0,0,.35); pointer-events: none; font-family: monospace; }
@@ -2171,7 +2178,7 @@ function drawObject(ctx, obj, selected) {
       drawResizeHandles(ctx, x, y, w, h);
     }
   } else if (obj.type === 'plant') {
-    const R = 20 / planScale;
+    const R = 20 * echelleIcone(obj) / planScale;
 
     // ── Always-on proximity highlights ──────────────────────
     // Check all other plants on the canvas for proximity
@@ -2239,7 +2246,7 @@ function drawObject(ctx, obj, selected) {
     ctx.stroke();
 
     if (obj.emoji) {
-      ctx.font = `${18/planScale}px serif`;
+      ctx.font = `${18*echelleIcone(obj)/planScale}px serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(obj.emoji, obj.x, obj.y + 1/planScale);
     }
@@ -2253,6 +2260,7 @@ function drawObject(ctx, obj, selected) {
       ctx.beginPath(); ctx.arc(obj.x, obj.y, R + 4/planScale, 0, Math.PI*2);
       ctx.strokeStyle = '#1a6b50'; ctx.lineWidth = 1.5/planScale;
       ctx.setLineDash([4/planScale, 3/planScale]); ctx.stroke(); ctx.setLineDash([]);
+      dessinerPoigneeTaille(ctx, obj);
     }
   }
 
@@ -2294,7 +2302,7 @@ function drawResizeHandles(ctx, x, y, w, h) {
 
 function drawDecorObject(ctx, obj, selected) {
   const { x, y, size, draw, emoji, label } = obj;
-  const s = (size || 40) / planScale;
+  const s = (size || 40) * echelleIcone(obj) / planScale;
   ctx.save();
 
   // Selection ring
@@ -2302,6 +2310,7 @@ function drawDecorObject(ctx, obj, selected) {
     ctx.beginPath(); ctx.arc(x, y, s * 0.62, 0, Math.PI*2);
     ctx.strokeStyle = '#1a6b50'; ctx.lineWidth = 2/planScale;
     ctx.setLineDash([4/planScale,3/planScale]); ctx.stroke(); ctx.setLineDash([]);
+    dessinerPoigneeTaille(ctx, obj);
   }
 
   const drawType = draw || '';
@@ -2560,7 +2569,76 @@ function canvasPos(e) {
   return { x: e.clientX - r.left, y: e.clientY - r.top };
 }
 
+// ── Taille des icônes (plantes et décorations) ─────────────
+const ECHELLE_MIN = 0.4, ECHELLE_MAX = 4;
+function echelleIcone(o) { return Math.min(ECHELLE_MAX, Math.max(ECHELLE_MIN, Number(o && o.echelle) || 1)); }
+function rayonSelection(o) {
+  return o.type === 'plant' ? (20 * echelleIcone(o) + 4) / planScale : (o.size || 40) * echelleIcone(o) / planScale * 0.62;
+}
+function poigneeTaille(o) { const r = rayonSelection(o) * Math.SQRT1_2; return { hx: o.x + r, hy: o.y + r }; }
+function dessinerPoigneeTaille(ctx, o) {
+  const { hx, hy } = poigneeTaille(o), r = 6 / planScale;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#1a6b50'; ctx.lineWidth = 1.5 / planScale; ctx.stroke();
+  ctx.strokeStyle = '#1a6b50'; ctx.lineWidth = 1.2 / planScale; ctx.beginPath();
+  ctx.moveTo(hx - r * 0.45, hy - r * 0.45); ctx.lineTo(hx + r * 0.45, hy + r * 0.45);
+  ctx.moveTo(hx + r * 0.45, hy + r * 0.05); ctx.lineTo(hx + r * 0.45, hy + r * 0.45); ctx.lineTo(hx + r * 0.05, hy + r * 0.45);
+  ctx.stroke(); ctx.restore();
+}
+function changerEchelle(o, v) {
+  o.echelle = Math.round(Math.min(ECHELLE_MAX, Math.max(ECHELLE_MIN, v)) * 100) / 100;
+  if (o.echelle === 1) delete o.echelle;
+}
+function ajusterTailleSelection(delta) {
+  const o = canvasObjects.find(x => x.id === selectedObjId);
+  if (!o || (o.type !== 'plant' && o.type !== 'decor')) return;
+  pushUndo(); changerEchelle(o, echelleIcone(o) + delta);
+  savePlanToStorage(); renderPlanCanvas(); majTailleProps(o);
+}
+function regleTailleSelection(pct) {
+  const o = canvasObjects.find(x => x.id === selectedObjId);
+  if (!o) return;
+  changerEchelle(o, pct / 100); savePlanToStorage(); renderPlanCanvas(); majTailleProps(o, true);
+}
+function appliquerTailleATous() {
+  const o = canvasObjects.find(x => x.id === selectedObjId);
+  if (!o) return;
+  pushUndo();
+  const memes = canvasObjects.filter(x => x.type === o.type && (o.type === 'plant' ? x.plantKey === o.plantKey : x.decorKey === o.decorKey));
+  memes.forEach(x => changerEchelle(x, echelleIcone(o)));
+  savePlanToStorage(); renderPlanCanvas();
+}
+function majTailleProps(o, depuisCurseur) {
+  let row = document.getElementById('prop-taille-row');
+  const props = document.getElementById('ps-props'); if (!props) return;
+  if (!row) {
+    row = document.createElement('div'); row.id = 'prop-taille-row'; row.className = 'ps-prop-taille';
+    const nameRow = document.getElementById('prop-name')?.closest('.ps-prop-row');
+    if (nameRow && nameRow.nextSibling) props.insertBefore(row, nameRow.nextSibling); else props.appendChild(row);
+  }
+  const icone = o && (o.type === 'plant' || o.type === 'decor');
+  row.style.display = icone ? '' : 'none';
+  if (!icone) return;
+  const pct = Math.round(echelleIcone(o) * 100);
+  if (depuisCurseur && document.getElementById('prop-taille')) { document.getElementById('prop-taille-val').textContent = pct + ' %'; return; }
+  const nb = canvasObjects.filter(x => x.type === o.type && (o.type === 'plant' ? x.plantKey === o.plantKey : x.decorKey === o.decorKey)).length;
+  row.innerHTML = `<label for="prop-taille">Taille de l'icône <span id="prop-taille-val">${pct} %</span></label>
+    <div class="ps-taille-ctrl">
+      <button type="button" onclick="ajusterTailleSelection(-0.1)" aria-label="Réduire">−</button>
+      <input type="range" id="prop-taille" min="${ECHELLE_MIN * 100}" max="${ECHELLE_MAX * 100}" step="5" value="${pct}"
+        onpointerdown="pushUndo()" oninput="regleTailleSelection(this.value)">
+      <button type="button" onclick="ajusterTailleSelection(0.1)" aria-label="Agrandir">+</button>
+    </div>
+    ${nb > 1 ? `<button type="button" class="ps-taille-tous" onclick="appliquerTailleATous()">Appliquer à ${o.type === 'plant' ? 'tous les plants de ' + escSetup(o.plantKey || o.label || '') : 'toutes les décorations « ' + escSetup(o.label || '') + ' »'} (${nb})</button>` : ''}
+    <p class="ps-taille-aide">Astuce : tirez la poignée ↘ de l'icône, ou utilisez les touches + et −.</p>`;
+}
+
 function getResizeHandle(obj, wx, wy) {
+  if (obj.type === 'plant' || obj.type === 'decor') {
+    const { hx, hy } = poigneeTaille(obj);
+    return Math.hypot(wx - hx, wy - hy) < 9 / planScale ? { name: 'taille', hx, hy } : null;
+  }
   if (obj.type !== 'parcel' && obj.type !== 'allee') return null;
   const {x, y, w, h} = obj;
   const hs = 6/planScale;
@@ -2576,10 +2654,10 @@ function hitTest(wx, wy) {
   for (let i = canvasObjects.length-1; i >= 0; i--) {
     const obj = canvasObjects[i];
     if (obj.type === 'plant') {
-      const R = 20/planScale;
+      const R = 20*echelleIcone(obj)/planScale;
       if (Math.hypot(wx-obj.x, wy-obj.y) <= R+2/planScale) return obj;
     } else if (obj.type === 'decor') {
-      const R = (obj.size||40) / planScale * 0.55;
+      const R = (obj.size||40) * echelleIcone(obj) / planScale * 0.55;
       if (Math.hypot(wx-obj.x, wy-obj.y) <= R) return obj;
     } else {
       if (wx >= obj.x && wx <= obj.x+obj.w && wy >= obj.y && wy <= obj.y+obj.h) return obj;
@@ -2613,7 +2691,8 @@ function onPlanMouseDown(e) {
       const h = getResizeHandle(sel, wp.x, wp.y);
       if (h) {
         isResizing = true; resizeHandle = h;
-        dragStart = {wx:wp.x, wy:wp.y, ox:sel.x, oy:sel.y, ow:sel.w, oh:sel.h};
+        if (h.name === 'taille') pushUndo();
+        dragStart = {wx:wp.x, wy:wp.y, ox:sel.x, oy:sel.y, ow:sel.w, oh:sel.h, oe: echelleIcone(sel), d0: Math.max(1e-6, Math.hypot(wp.x-sel.x, wp.y-sel.y))};
         return;
       }
     }
@@ -2699,7 +2778,7 @@ function onPlanMouseUp(e) {
   const cp = canvasPos(e);
   const wp = toWorld(cp.x, cp.y);
 
-  if (isDragging && planTool !== 'move') {
+  if ((isDragging && planTool !== 'move') || isResizing) {
     savePlanToStorage();
   }
   if (isDrawing && drawStart && drawStart.cur) {
@@ -2728,6 +2807,11 @@ function onPlanMouseUp(e) {
 
 function applyResize(obj, wp) {
   const {name} = resizeHandle;
+  if (name === 'taille') {
+    changerEchelle(obj, dragStart.oe * Math.hypot(wp.x - obj.x, wp.y - obj.y) / dragStart.d0);
+    majTailleProps(obj, true); const r = document.getElementById('prop-taille'); if (r) r.value = Math.round(echelleIcone(obj) * 100);
+    return;
+  }
   const {ox,oy,ow,oh,wx:sx,wy:sy} = dragStart;
   const dx = wp.x-sx, dy = wp.y-sy;
   if (name==='br') { obj.w=Math.max(20,ow+dx); obj.h=Math.max(20,oh+dy); }
@@ -2773,6 +2857,8 @@ function onPlanKey(e) {
   if (e.key==='a') setPlanTool('allee');
   if (e.key==='l') setPlanTool('plant');
   if (e.key==='d'&&!e.ctrlKey&&!e.metaKey) setPlanTool('erase');
+  if (e.key==='+'||e.key==='=') ajusterTailleSelection(0.1);
+  if (e.key==='-'||e.key==='_') ajusterTailleSelection(-0.1);
   if (e.key==='Escape') { selectedObjId=null; hidePropsPanel(); updateDuplicateBtn(); renderPlanCanvas(); }
 }
 
@@ -2897,6 +2983,7 @@ function showPropsPanel(obj) {
   const colorRow = colorIn?.closest('.ps-prop-row');
   if (colorRow) colorRow.style.display = obj.type === 'decor' ? 'none' : '';
   if (colorIn && obj.type !== 'decor') colorIn.value = obj.color || '#8bc4a8';
+  majTailleProps(obj);
 }
 
 function updateSelectedProp(prop, val) {
