@@ -4697,6 +4697,8 @@ async function doRegister() {
       // Sans validation par e-mail : le compte est utilisable tout de suite
       try { await _sb.from('profiles').upsert({ id: data.user.id, email, nom }); } catch (e) {}
       showAuthMsg('auth-register-msg', 'Compte créé ! Bienvenue 🌱', 'success');
+      // Nouveau compte : on repart de zéro et l'assistant de configuration s'ouvre toujours
+      oublierConfigPotager(); window._nouveauCompte = true;
       if (!currentUser) await onLogin(data.user);
       return;
     }
@@ -4737,6 +4739,8 @@ async function doLogout() {
   isGuest = false;
   // Clear local data
   plants = []; seeds = []; canvasObjects = [];
+  oublierConfigPotager();
+  { const ov = document.getElementById('setup-ov'); if (ov) ov.style.display = 'none'; }
   currentPlan = 'free'; currentPlanExpires = null; applyPlanRestrictions();
   renderNavUser();
   showAuthScreen();
@@ -5035,7 +5039,17 @@ function lireConfigPotager() {
   try { return JSON.parse(localStorage.getItem('potager_config') || 'null') || {}; } catch (e) { return {}; }
 }
 var potagerConfig = lireConfigPotager();
-function ecrireConfigPotager() { try { localStorage.setItem('potager_config', JSON.stringify(potagerConfig)); } catch (e) {} }
+function ecrireConfigPotager() {
+  try {
+    localStorage.setItem('potager_config', JSON.stringify(potagerConfig));
+    // La configuration locale appartient au compte connecté (évite qu'un nouveau compte hérite de celle d'un autre)
+    if (typeof currentUser !== 'undefined' && currentUser) localStorage.setItem('potager_config_owner', currentUser.id);
+  } catch (e) {}
+}
+function oublierConfigPotager() {
+  potagerConfig = {};
+  try { localStorage.removeItem('potager_config'); localStorage.removeItem('potager_config_owner'); } catch (e) {}
+}
 
 // ── Climat : détection à partir de la position ─────────────
 function detecterClimat(lat, lon, alt, cc) {
@@ -5233,10 +5247,13 @@ async function sauverConfigDistante() {
 async function chargerConfigDistante() {
   if (!currentUser) return;
   try {
+    let proprio = null; try { proprio = localStorage.getItem('potager_config_owner'); } catch (e) {}
+    const aMoi = proprio === currentUser.id;
     const { data, error } = await _sb.from('profiles').select('garden_config').eq('id', currentUser.id).single();
-    if (error) return;
+    if (error) { if (!aMoi) oublierConfigPotager(); return; }
     if (data && data.garden_config && data.garden_config.done) { potagerConfig = data.garden_config; ecrireConfigPotager(); }
-    else if (potagerConfig.done) sauverConfigDistante();
+    else if (potagerConfig.done && aMoi) sauverConfigDistante();
+    else oublierConfigPotager(); // compte sans configuration : l'assistant s'ouvrira
   } catch (e) {}
 }
 var _loadUserDataOrig = loadUserData;
@@ -5244,7 +5261,8 @@ loadUserData = async function () {
   await _loadUserDataOrig();
   await chargerConfigDistante();
   appliquerConfigPotager();
-  if (currentUser && !potagerConfig.done && !potagerConfig.reporte) ouvrirSetupPotager();
+  const nouveau = window._nouveauCompte; window._nouveauCompte = false;
+  if (currentUser && !potagerConfig.done && (nouveau || !potagerConfig.reporte)) ouvrirSetupPotager();
 };
 var _continueAsGuestOrig = continueAsGuest;
 continueAsGuest = function () {
