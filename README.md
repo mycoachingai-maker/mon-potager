@@ -84,13 +84,18 @@ Dans l'onglet **Gérer mon abonnement** :
 ### Mise en place (une fois)
 
 1. **Supabase → SQL Editor** : exécuter `supabase/05-stripe.sql` (après 02).
-2. **Stripe → Catalogue de produits** : créer « Passionné » (4,99 €/mois et 39 €/an) et « Famille » (9,99 €/mois et 79 €/an). Noter les 4 identifiants `price_…`.
-3. **Stripe → Paramètres → Billing → Portail client** : activer l'annulation (à la fin de la période), le changement d'abonnement avec les 2 produits et leurs 4 prix, les factures et le moyen de paiement. Enregistrer.
-4. **Stripe → Développeurs → Webhooks → Ajouter une destination** : URL `https://n8n.srv1268389.hstgr.cloud/webhook/mon-potager-stripe`, événements `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`.
+2. ✅ **Stripe (mode test) — déjà créé** :
+   | Formule | Produit | Mensuel | Annuel |
+   |---|---|---|---|
+   | Passionné | `prod_VlZ7tYQtuMj20b` | 4,99 € — `price_1Uk1zZP8Wf9j8CPxBAwnrh9z` | 39 € — `price_1Uk1ziP8Wf9j8CPxCWX1FyxI` |
+   | Famille | `prod_VlZ7f5d0NfmWHq` | 9,99 € — `price_1Uk1zkP8Wf9j8CPxCTot9OIy` | 79 € — `price_1Uk1zmP8Wf9j8CPxncLEnLLQ` |
+3. ✅ **Portail client** : configuration « Mon Potager » `bpc_1Uk2RZP8Wf9j8CPxoLNvVeIe` (résiliation en fin de période, changement de formule entre les 4 prix, factures, carte), utilisée explicitement par n8n.
+4. ✅ **Webhook Stripe** : `we_1Uk2RQP8Wf9j8CPxDRE7vp6w` → `https://n8n.srv1268389.hstgr.cloud/webhook/mon-potager-stripe` (`checkout.session.completed`, `customer.subscription.created/updated/deleted`).
 5. **n8n → Credentials** :
    - « Mon Potager — Stripe » : coller la clé secrète `sk_test_…` (puis `sk_live_…` en production) ;
    - « Mon Potager — Supabase » : coller la clé **service_role** (Supabase → Project Settings → API Keys).
-6. **n8n → les 2 workflows** : dans le nœud de code « Vérifier la demande » (workflow Abonnement) et « Calculer le plan » (workflow Webhook), remplacer les 4 `price_A_REMPLACER` par vos identifiants de prix. Enregistrer.
+6. ✅ **n8n → les 2 workflows** : les 4 identifiants de prix sont renseignés dans « Vérifier la demande » et « Calculer le plan ».
+   En production (mode live), il faudra recréer produits, prix, portail et webhook côté live et remplacer ces identifiants.
 7. Tester en mode test Stripe avec la carte `4242 4242 4242 4242`.
 
 ### Variante sans n8n
