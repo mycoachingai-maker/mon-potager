@@ -4857,7 +4857,7 @@ function selectFreePlan() {} // no-op, already free
 
 // ── Stripe : souscription et portail client ──────────
 function aboMessage(texte, type) {
-  const el = document.getElementById('pf-msg-abo');
+  const el = document.getElementById(window._aboCible || 'pf-msg-abo');
   if (!el) { if (texte) alert(texte); return; }
   el.innerHTML = texte ? `<div class="pf-msg ${type || 'err'}" role="status"></div>` : '';
   if (texte) el.firstChild.textContent = texte;
@@ -4914,7 +4914,11 @@ function gererAbonnement(flow, btn) {
 async function handleStripeReturn() {
   const params = new URLSearchParams(window.location.search);
   const succes = params.get('plan_success');
-  if (params.has('plan_success') || params.has('plan_cancel')) window.history.replaceState({}, '', window.location.pathname);
+  const annule = params.has('plan_cancel');
+  if (params.has('plan_success') || annule) window.history.replaceState({}, '', window.location.pathname);
+  let info = null;
+  try { info = JSON.parse(sessionStorage.getItem('potager_setup_paiement') || 'null'); sessionStorage.removeItem('potager_setup_paiement'); } catch (e) {}
+  if (info && currentUser && (succes || annule) && Date.now() - (info.t || 0) < 3 * 3600e3) return reprendrePaiementSetup(info, !!succes);
   if (!succes || !currentUser) return;
   const avant = currentPlan;
   for (let i = 0; i < 6 && currentPlan === avant; i++) {
@@ -5688,7 +5692,13 @@ var setupEtat = null;       // brouillon en cours d'édition
 var setupEtape = 0;
 var setupCarte = null, setupMarqueur = null, setupCercle = null;
 var ETAPES_SETUP = ['Abonnement', 'Plantes', 'Climat', 'Mon potager', 'Quand je jardine', 'Récapitulatif'];
-var ETAPE_FIN = ETAPES_SETUP.length - 1;
+var ETAPE_FIN = ETAPES_SETUP.length - 1;   // Récapitulatif
+var ETAPE_PAIEMENT = ETAPE_FIN + 1, ETAPE_VALIDATION = ETAPE_FIN + 2;
+// Avec une formule payante, deux étapes s'ajoutent : Paiement puis Validation du paiement
+function etapesListe() { return setupAboPayant() ? [...ETAPES_SETUP, 'Paiement', 'Validation'] : ETAPES_SETUP; }
+function etapeDerniere() { return etapesListe().length - 1; }
+var STRIPE_MODE_TEST = true;   // passer à false une fois Stripe en mode live
+var paiementEtat = null;       // null | 'annule' | 'attente' | 'ok' | 'lent'
 var setupDebut = 0; // 0 : l'étape Abonnement est proposée (premier parcours, plan gratuit) ; 1 : on commence aux plantes
 
 function injecterStyleSetup() {
@@ -5752,6 +5762,29 @@ function injecterStyleSetup() {
   .su-res{display:flex;flex-direction:column;gap:4px;margin-top:8px}
   .su-res button{text-align:left;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px}
   .su-res button:hover{background:var(--accent-pale)}
+  .su-pay{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;align-items:start}
+  .su-pay-cmd{border:1px solid var(--border);border-radius:12px;padding:16px 18px;background:var(--surface)}
+  .su-pay-titre{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px}
+  .su-pay-ligne{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14px}
+  .su-pay-gris{color:var(--text-muted);font-size:13px}
+  .su-pay-feats{list-style:none;margin:6px 0 8px;padding:8px 0;border-top:1px dashed var(--border);border-bottom:1px dashed var(--border);font-size:13px;line-height:1.7}
+  .su-pay-feats li::before{content:'✓ ';color:var(--accent);font-weight:600}
+  .su-pay-total{font-weight:700;font-size:16px}
+  .su-pay-total small{font-weight:400;font-size:11px;color:var(--text-muted)}
+  .su-pay-renouv{font-size:12px;color:var(--text-muted);margin-top:6px;line-height:1.5}
+  .su-pay-info{font-size:13px;line-height:1.55;display:flex;flex-direction:column;gap:10px}
+  .su-pay-secu{background:var(--accent-pale);color:var(--accent);border-radius:8px;padding:10px 12px}
+  .su-pay-test{background:#fff8e1;border:1px solid #f2d27a;border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.7}
+  .su-pay-test code{background:#fff;border-radius:4px;padding:1px 5px;font-size:12.5px}
+  .su-pay-alerte{background:#fdecea;color:#a33;border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+  .su-pay-gratuit{background:none;border:none;color:var(--text-muted);text-decoration:underline;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:12.5px;align-self:flex-start;padding:0}
+  .su-valid{text-align:center;padding:18px 0 8px}
+  .su-valid h3{margin-top:10px}
+  .su-valid-ico{width:64px;height:64px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:30px;background:var(--surface2)}
+  .su-valid-ico.ok{background:var(--accent);color:#fff;font-weight:700}
+  .su-spin{width:52px;height:52px;margin:6px auto 0;border-radius:50%;border:5px solid var(--accent-pale);border-top-color:var(--accent);animation:su-tourne 1s linear infinite}
+  @keyframes su-tourne{to{transform:rotate(360deg)}}
+  @media(max-width:700px){.su-pay{grid-template-columns:1fr}}
   .su-plan-info{font-size:13px;color:var(--text-muted);margin:10px 0 0}
   .su-res-t{font-size:12px;color:var(--text-muted);margin-top:2px}
   .su-auto-clim{font-size:13px;color:var(--accent);background:var(--accent-pale);border-radius:8px;padding:6px 10px;margin:4px 0 8px}
@@ -5830,15 +5863,21 @@ var setupFiltre = { cat: 'légume', q: '' };
 
 function rendreSetup() {
   const st = document.getElementById('su-steps');
-  st.style.gridTemplateColumns = `repeat(${ETAPES_SETUP.length - setupDebut},minmax(0,1fr))`;
-  st.innerHTML = ETAPES_SETUP.map((t, i) => i < setupDebut ? '' :
+  const liste = etapesListe();
+  st.style.gridTemplateColumns = `repeat(${liste.length - setupDebut},minmax(0,1fr))`;
+  st.innerHTML = liste.map((t, i) => i < setupDebut ? '' :
     `<div class="su-step ${i < setupEtape ? 'done' : i === setupEtape ? 'on' : ''}"><div class="su-dot">${i < setupEtape ? '✓' : i + 1 - setupDebut}</div>${t}</div>`).join('');
-  document.getElementById('su-prev').style.visibility = setupEtape > setupDebut ? 'visible' : 'hidden';
-  document.getElementById('su-next').textContent = setupEtape === ETAPE_FIN
-    ? (setupAboPayant() ? '🌱 Créer mon calendrier et payer' : '🌱 Créer mon calendrier') : 'Suivant →';
+  document.getElementById('su-prev').style.visibility = setupEtape > setupDebut && setupEtape !== ETAPE_VALIDATION ? 'visible' : 'hidden';
+  const nx = document.getElementById('su-next');
+  nx.disabled = setupEtape === ETAPE_VALIDATION && paiementEtat === 'attente';
+  nx.style.visibility = '';
+  nx.textContent = setupEtape === ETAPE_FIN ? (setupAboPayant() ? 'Continuer vers le paiement →' : '🌱 Créer mon calendrier')
+    : setupEtape === ETAPE_PAIEMENT ? `🔒 Payer ${prixSetup().prix}`
+    : setupEtape === ETAPE_VALIDATION ? (paiementEtat === 'attente' ? 'Validation…' : '🌱 Voir mon calendrier')
+    : 'Suivant →';
   if (setupCarte && setupEtape !== 2) { setupCarte.remove(); setupCarte = null; }
   const b = document.getElementById('su-body');
-  b.innerHTML = [etapeAbonnement, etapePlantes, etapeClimat, etapePotager, etapeJours, etapeRecap][setupEtape]();
+  b.innerHTML = [etapeAbonnement, etapePlantes, etapeClimat, etapePotager, etapeJours, etapeRecap, etapePaiement, etapeValidation][setupEtape]();
   if (setupEtape === 2) {
     initCarteSetup();
     // Pas encore de climat : on part de la ville choisie pour la météo, si l'utilisateur en a choisi une
@@ -5851,7 +5890,7 @@ function rendreSetup() {
 function majInfoSetup() {
   const info = document.getElementById('su-info');
   if (setupEtape === 1) info.textContent = `${setupEtat.plantes.length} plante${setupEtat.plantes.length > 1 ? 's' : ''} sélectionnée${setupEtat.plantes.length > 1 ? 's' : ''}`;
-  else info.textContent = `Étape ${setupEtape + 1 - setupDebut} sur ${ETAPES_SETUP.length - setupDebut}`;
+  else info.textContent = `Étape ${setupEtape + 1 - setupDebut} sur ${etapesListe().length - setupDebut}`;
 }
 async function etapeSetup(dir) {
   if (dir > 0 && setupEtape === 2 && !CLIMATS[setupEtat.climat]) {
@@ -5860,9 +5899,12 @@ async function etapeSetup(dir) {
   if (dir > 0) {
     const err = validerEtape();
     if (err) { const b = document.getElementById('su-body'); b.querySelector('.su-err')?.remove(); b.insertAdjacentHTML('beforeend', `<p class="su-err" role="alert">${escSetup(err)}</p>`); return; }
-    if (setupEtape === ETAPE_FIN) return terminerSetup();
+    if (setupEtape === ETAPE_FIN && !setupAboPayant()) return terminerSetup();
+    if (setupEtape === ETAPE_FIN) { enregistrerConfigSetup(); paiementEtat = null; }   // potager enregistré avant le paiement
+    if (setupEtape === ETAPE_PAIEMENT) return lancerPaiementSetup();
+    if (setupEtape === ETAPE_VALIDATION) return terminerApresPaiement();
   }
-  setupEtape = Math.max(setupDebut, Math.min(ETAPE_FIN, setupEtape + dir));
+  setupEtape = Math.max(setupDebut, Math.min(etapeDerniere(), setupEtape + dir));
   rendreSetup();
 }
 function validerEtape() {
@@ -6149,6 +6191,116 @@ function etapeRecap() {
     <div class="su-clim" style="margin-top:14px"><h4>En ${MOIS[mo - 1]}, pour ton potager</h4>
       ${Object.entries(ceMois).filter(([, v]) => v.length).map(([k, v]) => `<p style="margin-top:6px"><b>${L[k]}</b> : ${v.map(escSetup).join(', ')}</p>`).join('') || '<p>Pas de semis ni de récolte ce mois-ci pour tes plantes : c\'est le moment de préparer le sol et de commander tes graines.</p>'}
       <p style="margin-top:10px;color:var(--text-muted);font-size:13px">💡 ${c.conseil}</p></div>`;
+}
+
+function enregistrerConfigSetup() {
+  potagerConfig = { ...setupEtat, done: true, reporte: false, date: new Date().toISOString() };
+  delete potagerConfig.abo; delete potagerConfig.periode;
+  potagerConfig.surface = potagerConfig.surface ? Number(potagerConfig.surface) : '';
+  potagerConfig.personnes = potagerConfig.personnes ? Number(potagerConfig.personnes) : '';
+  ecrireConfigPotager();
+  sauverConfigDistante();
+  if (potagerConfig.surface && creerPerimetrePotager(potagerConfig.nom, potagerConfig.surface)) {
+    if (typeof syncPlan === 'function') syncPlan(); else savePlanToStorage();
+  }
+  if (potagerConfig.lat != null && typeof selectWeatherCity === 'function') { try { selectWeatherCity(potagerConfig.lat, potagerConfig.lon, potagerConfig.ville); } catch (e) {} }
+  appliquerConfigPotager();
+}
+
+// ── Étape Paiement ─────────────────────────────────────
+function prixSetup() {
+  const pl = SETUP_PLANS.find(x => x.k === setupEtat.abo) || SETUP_PLANS[1], per = setupEtat.periode || 'monthly';
+  return { pl, per, prix: pl.prix[per], suffixe: pl.per[per], periodeTxt: per === 'yearly' ? 'Annuel' : 'Mensuel' };
+}
+function etapePaiement() {
+  const { pl, per, prix, suffixe, periodeTxt } = prixSetup();
+  const renouv = per === 'yearly' ? 'chaque année' : 'chaque mois';
+  return `<h3>Paiement sécurisé</h3>
+    <p class="su-sub">Ton potager est enregistré 🌱 Il ne reste plus qu'à activer ta formule.</p>
+    ${paiementEtat === 'annule' ? `<div class="su-pay-alerte">Le paiement a été annulé : aucun montant n'a été débité. Tu peux réessayer ou continuer avec la formule gratuite.</div>` : ''}
+    <div class="su-pay">
+      <div class="su-pay-cmd">
+        <div class="su-pay-titre">Ta commande</div>
+        <div class="su-pay-ligne"><span>${pl.ico} Formule <b>${pl.nom}</b></span><span>${prix}${suffixe}</span></div>
+        <div class="su-pay-ligne su-pay-gris"><span>Facturation</span><span>${periodeTxt}</span></div>
+        <ul class="su-pay-feats">${pl.feats.map(f => `<li>${f}</li>`).join('')}</ul>
+        <div class="su-pay-ligne su-pay-total"><span>À payer aujourd'hui</span><span>${prix} <small>TTC</small></span></div>
+        <p class="su-pay-renouv">Renouvellement automatique ${renouv}. Sans engagement : résiliable à tout moment depuis « Mon profil ».</p>
+      </div>
+      <div class="su-pay-info">
+        <div class="su-pay-secu">🔒 Paiement géré par <b>Stripe</b>. Mon Potager ne voit jamais ton numéro de carte.</div>
+        <p>En cliquant sur <b>« Payer ${prix} »</b>, tu es redirigé vers la page de paiement sécurisée de Stripe, puis ramené ici pour la validation.</p>
+        ${STRIPE_MODE_TEST ? `<div class="su-pay-test"><b>🧪 Mode test</b> — aucun débit réel.<br>Carte : <code>4242 4242 4242 4242</code><br>Date : n'importe quelle date future · CVC : <code>123</code></div>` : ''}
+        <div id="su-pay-msg"></div>
+        <button type="button" class="su-pay-gratuit" onclick="continuerGratuitSetup()">Continuer avec la formule gratuite</button>
+      </div>
+    </div>`;
+}
+async function lancerPaiementSetup() {
+  const { pl, per } = prixSetup();
+  try { sessionStorage.setItem('potager_setup_paiement', JSON.stringify({ plan: pl.k, periode: per, t: Date.now() })); } catch (e) {}
+  window._aboCible = 'su-pay-msg';
+  pricingPeriod = per;
+  await appelStripe({ action: 'checkout', plan: pl.k, period: per }, document.getElementById('su-next'));
+  window._aboCible = null;
+  // En cas d'erreur, appelStripe affiche le message et on reste sur cette étape
+  if (document.getElementById('su-pay-msg')?.textContent) { try { sessionStorage.removeItem('potager_setup_paiement'); } catch (e) {} }
+}
+function continuerGratuitSetup() {
+  try { sessionStorage.removeItem('potager_setup_paiement'); } catch (e) {}
+  setupEtat.plantes = setupEtat.plantes.filter(n => ficheAccessible(n));
+  setupEtat.abo = 'free';
+  terminerSetup();
+}
+
+// ── Étape Validation du paiement ───────────────────────
+function etapeValidation() {
+  const { pl, prix, suffixe, periodeTxt } = prixSetup();
+  if (paiementEtat === 'attente') return `<div class="su-valid">
+      <div class="su-spin" aria-hidden="true"></div>
+      <h3>Validation de ton paiement…</h3>
+      <p class="su-sub">Stripe confirme le paiement et active ta formule ${pl.nom}. Cela prend quelques secondes.</p></div>`;
+  if (paiementEtat === 'lent') return `<div class="su-valid">
+      <div class="su-valid-ico">⏳</div>
+      <h3>Paiement reçu, activation en cours</h3>
+      <p class="su-sub">Ton paiement a bien été accepté par Stripe, mais l'activation de la formule ${pl.nom} prend plus de temps que prévu.</p>
+      <button type="button" class="btn btn-ghost" onclick="verifierPaiementSetup()">🔄 Vérifier à nouveau</button>
+      <p class="su-pay-renouv" style="margin-top:12px">Tu peux aussi fermer cette fenêtre : la formule s'activera automatiquement dans quelques minutes.</p></div>`;
+  return `<div class="su-valid">
+      <div class="su-valid-ico ok">✓</div>
+      <h3>Paiement validé, bienvenue dans la formule ${pl.nom} ! 🎉</h3>
+      <p class="su-sub">Ton abonnement est actif et ton potager est prêt.</p>
+      <div class="su-pay-cmd" style="text-align:left;max-width:420px;margin:16px auto 0">
+        <div class="su-pay-ligne"><span>${pl.ico} Formule <b>${pl.nom}</b></span><span>${prix}${suffixe}</span></div>
+        <div class="su-pay-ligne su-pay-gris"><span>Facturation</span><span>${periodeTxt}</span></div>
+        <ul class="su-pay-feats">${pl.feats.map(f => `<li>${f}</li>`).join('')}</ul>
+      </div>
+      <p class="su-pay-renouv" style="margin-top:12px">Factures, carte bancaire et résiliation : « Mon profil » → « Gérer mon abonnement ».</p></div>`;
+}
+async function verifierPaiementSetup() {
+  const voulu = setupEtat.abo;
+  paiementEtat = 'attente'; rendreSetup();
+  for (let i = 0; i < 10 && currentPlan !== voulu; i++) {
+    await new Promise(r => setTimeout(r, 1500));
+    try { await loadUserPlan(); } catch (e) {}
+  }
+  paiementEtat = currentPlan === voulu ? 'ok' : 'lent';
+  if (paiementEtat === 'ok') { applyPlanRestrictions && applyPlanRestrictions(); }
+  if (document.getElementById('setup-ov')?.style.display !== 'none') rendreSetup();
+}
+function terminerApresPaiement() {
+  const ov = document.getElementById('setup-ov'); if (ov) ov.style.display = 'none';
+  paiementEtat = null;
+  if (typeof renderAll === 'function') try { renderAll(); } catch (e) {}
+  showPage('calendar', document.querySelectorAll('.nav-item')[2]);
+}
+// Retour de Stripe pendant la configuration : on rouvre l'assistant à la bonne étape
+function reprendrePaiementSetup(info, succes) {
+  ouvrirSetupPotager();
+  setupDebut = 0;
+  setupEtat.abo = info.plan; setupEtat.periode = info.periode;
+  if (succes) { setupEtape = ETAPE_VALIDATION; verifierPaiementSetup(); }
+  else { setupEtape = ETAPE_PAIEMENT; paiementEtat = 'annule'; rendreSetup(); }
 }
 
 function terminerSetup() {
