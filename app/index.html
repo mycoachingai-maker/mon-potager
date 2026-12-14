@@ -6407,7 +6407,7 @@ function profilOnglet(o) {
     if (sec) sec.style.display = k === o ? '' : 'none';
     if (tab) { tab.classList.toggle('active', k === o); tab.setAttribute('aria-selected', k === o); }
   });
-  if (o === 'abonnement') renderPricingPage();
+  if (o === 'abonnement') { renderPricingPage(); if (Date.now() - _planDerniereVerif > 10000) rafraichirPlan(); }
 }
 
 function profilMessage(id, texte, type) {
@@ -6821,6 +6821,39 @@ var _renderProfilPageConn = renderProfilPage;
 renderProfilPage = function () { _renderProfilPageConn(); renderAppareilsProfil(); };
 
 function renderAll(){ renderDashboard(); renderPlants(); renderCalendar(); renderDashboardMonthly(); renderSeeds(); }
+// ── Formule toujours à jour ─────────────────────────────
+// Si l'abonnement change chez Stripe (résiliation, suppression, changement de
+// formule), le webhook met à jour le profil ; l'application relit la formule
+// régulièrement et au retour sur l'onglet, sans avoir à se reconnecter.
+var _planVerifEnCours = false, _planDerniereVerif = 0;
+async function rafraichirPlan() {
+  if (!currentUser || _planVerifEnCours) return;
+  _planVerifEnCours = true; _planDerniereVerif = Date.now();
+  const avant = currentPlan, avantExp = currentPlanExpires;
+  try { await loadUserPlan(); } catch (e) {} finally { _planVerifEnCours = false; }
+  if (currentPlan === avant && currentPlanExpires === avantExp) return;
+  try { renderPricingPage(); } catch (e) {}
+  try { if (typeof renderAppareilsProfil === 'function') renderAppareilsProfil(); } catch (e) {}
+  try { renderAll(); } catch (e) {}
+  const page = document.querySelector('.page.active');
+  if (page && page.id === 'page-plan' && !userCanAccess('plan')) showPage('plan', document.querySelectorAll('.nav-item')[3]);
+  const noms = { free: 'Débutant (gratuit)', premium: 'Passionné', family: 'Famille' };
+  if (currentPlan !== avant) avisPlan(currentPlan === 'free'
+    ? 'Ton abonnement a pris fin : ton compte est repassé en formule Débutant.'
+    : '🎉 Ta formule est maintenant : ' + noms[currentPlan] + '.');
+}
+function avisPlan(texte) {
+  const el = document.createElement('div');
+  el.setAttribute('role', 'status');
+  el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2d4a2b;color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;z-index:9500;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:90vw;text-align:center';
+  el.textContent = texte;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 6000);
+}
+setInterval(() => { if (!document.hidden) rafraichirPlan(); }, 5 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - _planDerniereVerif > 30000) rafraichirPlan(); });
+window.addEventListener('focus', () => { if (Date.now() - _planDerniereVerif > 30000) rafraichirPlan(); });
+
 initAuth();
 
 // ── Carte Saison : date du jour et saison ─────────────
