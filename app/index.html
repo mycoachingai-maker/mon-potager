@@ -5043,6 +5043,8 @@ function showAuthMsg(id, msg, type) {
 }
 
 async function doLogout() {
+  // Envoie d'abord une éventuelle modification du plan encore en attente
+  if (typeof _planSyncTimer !== 'undefined' && _planSyncTimer) { clearTimeout(_planSyncTimer); _planSyncTimer = null; try { await syncPlan(); } catch (e) {} }
   await _sb.auth.signOut();
   currentUser = null;
   isGuest = false;
