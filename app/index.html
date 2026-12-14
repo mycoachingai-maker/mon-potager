@@ -1086,13 +1086,14 @@
           <ul class="pricing-features">
             <li class="feat-ok">20 fiches cultures</li>
             <li class="feat-ok">5 plantations max</li>
-            <li class="feat-ok">Calendrier de base</li>
+            <li class="feat-ok">Calendrier adapté à votre climat</li>
             <li class="feat-ok">Stock de graines (10 max)</li>
             <li class="feat-ok">Météo locale</li>
+            <li class="feat-ok">Données sauvegardées dans votre compte</li>
             <li class="feat-ok">1 connexion à la fois</li>
             <li class="feat-no">Plan de potager</li>
             <li class="feat-no">Bibliothèque complète</li>
-            <li class="feat-no">Synchronisation cloud</li>
+            <li class="feat-no">Impression du calendrier</li>
           </ul>
           <button class="pricing-btn pricing-btn-ghost" onclick="selectFreePlan()">Plan actuel</button>
         </div>
@@ -1114,7 +1115,6 @@
             <li class="feat-ok">Stock de graines illimité</li>
             <li class="feat-ok">Plan de potager complet</li>
             <li class="feat-ok">Associations de plantes visuelles</li>
-            <li class="feat-ok">Synchronisation cloud</li>
             <li class="feat-ok">Impression du calendrier</li>
             <li class="feat-ok">Support par email</li>
             <li class="feat-ok">1 connexion à la fois</li>
@@ -1136,9 +1136,8 @@
           <ul class="pricing-features">
             <li class="feat-ok">Tout le plan Passionné</li>
             <li class="feat-ok">5 connexions simultanées</li>
-            <li class="feat-ok">Plan partagé en temps réel</li>
-            <li class="feat-ok">Notes et tâches partagées</li>
-            <li class="feat-ok">Historique des récoltes</li>
+            <li class="feat-ok">Le même potager sur tous les appareils de la famille</li>
+            <li class="feat-ok">Plan, plantations et graines communs</li>
             <li class="feat-ok">Support prioritaire</li>
           </ul>
           <button class="pricing-btn pricing-btn-outline" id="btn-family" onclick="subscribePlan('family')">Choisir Famille →</button>
@@ -4206,6 +4205,7 @@ document.addEventListener('keydown', e => {
 // ═══════════════════════════════════════════════════════
 
 function printCalendar() {
+  if (currentUser && !userCanAccess('print')) { showUpgradeModal('', 0, "L'impression du calendrier est réservée aux formules Passionné et Famille."); return; }
   const existing = document.getElementById('print-calendar-zone');
   if (existing) existing.remove();
 
@@ -4748,15 +4748,15 @@ window.openSeedModal = function(id) {
   _origOpenSeedModal(id);
 };
 
-function showUpgradeModal(type, limit) {
+function showUpgradeModal(type, limit, texte) {
   const el = document.createElement('div');
   el.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9000;display:flex;align-items:center;justify-content:center';
   el.innerHTML = `<div style="background:white;border-radius:16px;padding:32px;max-width:380px;width:90%;text-align:center">
     <div style="font-size:48px;margin-bottom:12px">🌿</div>
-    <h3 style="font-family:'DM Serif Display',serif;font-size:22px;color:#3d6b3a;margin:0 0 10px">Limite atteinte</h3>
+    <h3 style="font-family:'DM Serif Display',serif;font-size:22px;color:#3d6b3a;margin:0 0 10px">${texte ? 'Formule Passionné' : 'Limite atteinte'}</h3>
     <p style="font-size:13px;color:#6b6860;line-height:1.6;margin-bottom:20px">
-      Vous avez atteint la limite de <strong>${limit} ${type}</strong> du plan gratuit.<br>
-      Passez au plan <strong>Passionné</strong> pour un accès illimité.
+      ${texte ? texte + '<br>' : `Vous avez atteint la limite de <strong>${limit} ${type}</strong> du plan gratuit.<br>`}
+      Passez au plan <strong>Passionné</strong> pour ${texte ? 'en profiter' : 'un accès illimité'}.
     </p>
     <button onclick="this.closest('div[style]').remove();showPage('pricing',document.getElementById('nav-pricing-btn'))"
       style="width:100%;padding:13px;background:#3d6b3a;color:white;border:none;border-radius:10px;font-family:'DM Serif Display',serif;font-size:16px;cursor:pointer;margin-bottom:8px">
@@ -5981,7 +5981,7 @@ var SETUP_PLANS = [
   { k: 'premium', ico: '🌿', nom: 'Passionné', prix: { monthly: '4,99 €', yearly: '39 €' }, per: { monthly: '/mois', yearly: '/an' }, badge: 'Populaire',
     desc: 'Pour le jardinier sérieux', feats: ['Les 199 fiches de culture', 'Plantations et graines illimitées', 'Plan de potager complet', '1 connexion à la fois'] },
   { k: 'family',  ico: '🏡', nom: 'Famille',   prix: { monthly: '9,99 €', yearly: '79 €' }, per: { monthly: '/mois', yearly: '/an' },
-    desc: 'Pour partager le potager', feats: ['Tout le plan Passionné', '5 connexions simultanées', 'Plan et tâches partagés'] },
+    desc: 'Pour partager le potager', feats: ['Tout le plan Passionné', '5 connexions simultanées', 'Le même potager sur tous vos appareils'] },
 ];
 function setupAboPayant() { return setupDebut === 0 && setupEtat && (setupEtat.abo === 'premium' || setupEtat.abo === 'family'); }
 function accesSetup(nom) { return setupAboPayant() || ficheAccessible(nom); }
