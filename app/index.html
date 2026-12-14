@@ -83,6 +83,9 @@
   .btn-star:hover { transform: scale(1.2); opacity: .7; }
   .btn-star.active { opacity: 1; filter: none; transform: scale(1.1); }
   .plant-card { position: relative; }
+  .plant-prevue { border-style:dashed; background:var(--surface2,#faf8f3); }
+  .plant-prevue .btn-fiche { white-space:nowrap; }
+  .status-prevue { background:#fff3e0; color:#b26a00; }
   .cal-section { margin-top: 28px; }
   .cal-section-title { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 12px; padding: 8px 12px; background: var(--surface2); border-radius: 6px; }
   .cal-empty { color: var(--text-muted); font-size: 13px; padding: 20px 0; text-align: center; font-style: italic; }
@@ -830,7 +833,7 @@
       <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px">
         <div>
           <h1 class="page-title">Calendrier de semis, plantation et récoltes</h1>
-          <p class="page-subtitle">Basé sur la configuration de votre potager (modifiable depuis le tableau de bord) et vos plantations ⭐ favorites</p>
+          <p class="page-subtitle">Basé sur la configuration de votre potager (modifiable depuis le tableau de bord) et vos plantations</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn btn-primary" onclick="printCalendar()">🖨 Imprimer le calendrier</button></div>
       </div>
@@ -1576,9 +1579,55 @@ function renderPlants() {
         <button class="btn-del" onclick="deletePlant(${p.id})">🗑</button>
       </div>
     </div>`;
-  }).join('')+`<button class="add-plant-btn" onclick="openModal()"><span class="plus">+</span><span>Ajouter une culture</span></button>`;
+  }).join('')+cartesPrevues()+`<button class="add-plant-btn" onclick="openModal()"><span class="plus">+</span><span>Ajouter une culture</span></button>`;
 }
-function deletePlant(id){ plants=plants.filter(p=>p.id!==id); save(); renderAll(); }
+// Plantes choisies pour le potager (assistant ou calendrier) mais pas encore semées :
+// elles apparaissent ici pour que « Mes plantations » et le calendrier restent alignés.
+function clePlante(n) { return nomSansEmoji(n).toLowerCase(); }
+function memePlante(a, b) { const x = clePlante(a), y = clePlante(b); return x === y || x.split(' ')[0] === y || y.split(' ')[0] === x; }
+function plantesPrevues() {
+  return (typeof potagerConfigPlants === 'function' ? potagerConfigPlants() : []).filter(n => !plants.some(p => memePlante(p.name, n)));
+}
+function jsChaine(v) { return String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+function cartesPrevues() {
+  return plantesPrevues().map(n => {
+    const ap = (typeof ALL_PLANTS !== 'undefined' ? ALL_PLANTS : []).find(x => x.name === n);
+    const js = jsChaine(n);
+    const nomH = String(n).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    return `<div class="plant-card plant-prevue">
+      <div class="plant-emoji">${ap ? ap.emoji : '🌱'}</div>
+      <div class="plant-name">${nomH}</div>
+      <div class="plant-variety">Prévue dans mon calendrier</div>
+      <div><span class="plant-status status-prevue">À semer</span></div>
+      <div class="plant-actions">
+        <button class="btn-fiche" onclick="semerPrevue('${js}')" title="Je l'ai semé ou planté : l'ajouter à mes plantations">🌱 Semé</button>
+        <button class="btn-fiche" onclick="calFiche('${js}')">📋 Fiche</button>
+        <button class="btn-del" onclick="retirerPrevue('${js}')" title="Retirer du calendrier">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function semerPrevue(n) {
+  if (plants.length >= getPlanLimit('plants')) { showUpgradeModal('plantations', getPlanLimit('plants')); return; }
+  const ap = ALL_PLANTS.find(x => x.name === n);
+  plants.push({ id: Date.now(), name: n + (ap && ap.emoji ? ' ' + ap.emoji : ''), variety: '', date: new Date().toISOString().split('T')[0], status: 'planted', lastWater: 0 });
+  save(); renderAll();
+}
+function retirerPrevue(n) {
+  if (!confirm('Retirer « ' + n + ' » de votre calendrier ?')) return;
+  potagerConfig.plantes = potagerConfigPlants().filter(x => x !== n);
+  ecrireConfigPotager(); sauverConfigDistante(); appliquerConfigPotager();
+}
+// Supprimer une plantation la retire aussi du calendrier (sauf s'il en reste une de la même plante)
+function deletePlant(id){
+  const p = plants.find(x => x.id === id);
+  plants = plants.filter(x => x.id !== id);
+  if (p && typeof potagerConfigPlants === 'function' && !plants.some(x => memePlante(x.name, p.name))) {
+    const avant = potagerConfigPlants(), apres = avant.filter(n => !memePlante(n, p.name));
+    if (apres.length !== avant.length) { potagerConfig.plantes = apres; ecrireConfigPotager(); sauverConfigDistante(); }
+  }
+  save(); if (typeof appliquerConfigPotager === 'function') appliquerConfigPotager(); else renderAll();
+}
 function toggleFav(id){
   const p=plants.find(x=>x.id===id); if(!p) return;
   p.fav=!p.fav; save(); renderAll();
@@ -4232,7 +4281,7 @@ function printCalendar() {
   document.body.appendChild(zone);
   zone.style.display = 'block';
 
-  // ── Filtre : uniquement les plantes ⭐ favorites ──────
+  // ── Filtre : les plantes du potager et les plantations ──────
   const favNames = calendarPlantNames(true);
   const favData  = MONTH_ACTIONS_DATA.filter(p => favNames.has(p.name.toLowerCase()));
 
@@ -4240,11 +4289,11 @@ function printCalendar() {
   const nowMo = now.getMonth() + 1;
 
   const CAL_ROWS = [
-    {key:'abri',    label:'Semis sous abri',  color:'#7ec8e3'},
-    {key:'ext',     label:'Semis extérieur',  color:'#5a9456'},
-    {key:'plant',   label:'Plantation',       color:'#3d6b3a'},
-    {key:'recolte', label:'Récolte',          color:'#c47a2b'},
-    {key:'taille',  label:'Taille/Pinçage',   color:'#9b59b6'},
+    {key:'abri',    label:'Semis sous abri',  color:CAL_TYPES.abri.coul},
+    {key:'ext',     label:'Semis extérieur',  color:CAL_TYPES.ext.coul},
+    {key:'plant',   label:'Plantation',       color:CAL_TYPES.plant.coul},
+    {key:'recolte', label:'Récolte',          color:CAL_TYPES.recolte.coul},
+    {key:'taille',  label:'Taille/Pinçage',   color:CAL_TYPES.taille.coul},
   ];
 
   // Message si aucun favori
@@ -5129,8 +5178,9 @@ async function loadUserData() {
 
 // ── Save helpers ──────────────────────────────────────
 async function syncPlants() {
-  if (!currentUser) { save(); return; }
-  save(); // keep localStorage
+  // Copie locale avec la fonction d'origine : appeler save() ici relancerait syncPlants sans fin
+  if (!currentUser) { _origSave(); return; }
+  _origSave();
   setSyncState('syncing');
   try {
     const uid = currentUser.id;
@@ -5144,7 +5194,7 @@ async function syncPlants() {
     if (rows.length === 0) {
       await _sb.from('plants').delete().eq('user_id', uid);
     } else {
-      await _sb.from('plants').delete().eq('user_id', uid).not('id', 'in', `(${rows.map(r=>`'${r.id}'`).join(',')})`);
+      await _sb.from('plants').delete().eq('user_id', uid).not('id', 'in', `(${rows.map(r=>'"' + String(r.id).replace(/"/g, '') + '"').join(',')})`);
       await _sb.from('plants').upsert(rows);
     }
     setSyncState('ok');
@@ -5152,8 +5202,8 @@ async function syncPlants() {
 }
 
 async function syncSeeds() {
-  if (!currentUser) { saveSeeds(); return; }
-  saveSeeds();
+  if (!currentUser) { _origSaveSeeds(); return; }
+  _origSaveSeeds();
   setSyncState('syncing');
   try {
     const uid = currentUser.id;
@@ -5165,7 +5215,7 @@ async function syncSeeds() {
     if (rows.length === 0) {
       await _sb.from('seeds').delete().eq('user_id', uid);
     } else {
-      await _sb.from('seeds').delete().eq('user_id', uid).not('id', 'in', `(${rows.map(r=>`'${r.id}'`).join(',')})`);
+      await _sb.from('seeds').delete().eq('user_id', uid).not('id', 'in', `(${rows.map(r=>'"' + String(r.id).replace(/"/g, '') + '"').join(',')})`);
       await _sb.from('seeds').upsert(rows);
     }
     setSyncState('ok');
@@ -5173,8 +5223,8 @@ async function syncSeeds() {
 }
 
 async function syncPlan() {
-  if (!currentUser) { savePlanToStorage(); return; }
-  savePlanToStorage();
+  if (!currentUser) { _origSavePlan(); return; }
+  _origSavePlan();
   setSyncState('syncing');
   try {
     await _sb.from('garden_plans').upsert({ user_id: currentUser.id, objects: canvasObjects, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
@@ -5588,7 +5638,7 @@ function renderCalendar() {
   if (!list) return;
   const noms = [];
   potagerConfigPlants().forEach(n => { if (!noms.includes(n)) noms.push(n); });
-  plants.filter(p => p.fav).forEach(p => {
+  plants.forEach(p => {
     const n = nomSansEmoji(p.name); const cle = BIBLIO_DATA[n] ? n : (BIBLIO_DATA[n.split(' ')[0]] ? n.split(' ')[0] : n);
     if (!noms.some(x => x.toLowerCase() === cle.toLowerCase())) noms.push(cle);
   });
