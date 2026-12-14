@@ -5677,6 +5677,10 @@ async function chargerConfigDistante() {
     else oublierConfigPotager(); // compte sans configuration : l'assistant s'ouvrira
   } catch (e) {}
 }
+function premiereConnexion(u) {
+  const t = Date.parse(u && (u.email_confirmed_at || u.confirmed_at || u.created_at) || '');
+  return !isNaN(t) && Date.now() - t < 15 * 60 * 1000;
+}
 var _loadUserDataOrig = loadUserData;
 loadUserData = async function () {
   await _loadUserDataOrig();
@@ -5692,7 +5696,10 @@ loadUserData = async function () {
     if (autre || (potagerConfig.done && b.etape <= ETAPE_FIN)) { oublierBrouillonSetup(); ov.style.display = 'none'; }
     else { rendreSetup(); return; }
   }
-  if (currentUser && !potagerConfig.done && (nouveau || !potagerConfig.reporte)) ouvrirSetupPotager();
+  // L'assistant ne s'ouvre tout seul qu'à la création du compte (ou à la première
+  // connexion après la confirmation de l'e-mail). Un compte existant arrive
+  // directement dans l'application : « Configurer mon potager » reste disponible.
+  if (currentUser && !potagerConfig.done && (nouveau || premiereConnexion(currentUser))) ouvrirSetupPotager();
 };
 var _continueAsGuestOrig = continueAsGuest;
 continueAsGuest = function () {
