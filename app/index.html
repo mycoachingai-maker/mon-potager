@@ -422,6 +422,9 @@
   .biblio-fiche-val { font-size: 13px; color: var(--text); line-height: 1.5; }
   .biblio-add-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; padding: 9px 18px; background: var(--accent); color: white; border: none; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: background .15s; }
   .biblio-add-btn:hover { background: var(--accent-light); }
+  .bp-actions { flex-shrink:0; align-self:flex-start; margin-top:2px; }
+  .bp-actions .biblio-add-btn { margin-top:0; white-space:nowrap; }
+  .bp-actions .bp-ajoute { background:var(--accent-pale); color:var(--accent); }
   /* ═══ STOCK DE GRAINES ═══ */
   .seeds-stats { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
   .seed-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 20px; box-shadow: var(--shadow); flex: 1; min-width: 120px; }
@@ -1255,6 +1258,7 @@
         <div class="fiche-header-sci" id="bp-cat"></div>
         <div class="fiche-header-desc" id="bp-desc" style="margin-top:6px"></div>
       </div>
+      <div class="bp-actions" id="bp-actions"></div>
       <button class="fiche-close" onclick="closeBiblio()">✕</button>
     </div>
     <div class="fiche-body" id="biblio-body">
@@ -3745,6 +3749,7 @@ async function openBiblioFiche(name, emoji, cat) {
   document.getElementById('bp-cat').textContent = cat.charAt(0).toUpperCase()+cat.slice(1);
   document.getElementById('bp-desc').textContent = '';
   document.getElementById('biblio-loading').style.display = 'flex';
+  { const z = document.getElementById('bp-actions'); if (z) z.innerHTML = ''; }
   document.getElementById('biblio-body').querySelector('.biblio-fiche-content')?.remove();
 
   // 1. Use runtime cache first (already loaded)
@@ -3895,15 +3900,22 @@ function renderBiblioFiche(name, emoji, f) {
     </div></div>`;
   }).join('');
 
-  const addBtn = `<button class="biblio-add-btn" onclick="addFromBiblio('${name.replace(/'/g,"\\'")}','${emoji}')">+ Ajouter à mes plantations</button>`;
+  // Bouton « Ajouter » en haut à droite de la fiche, à côté de la fermeture
+  const dejaLa = plants.some(p => memePlante(p.name, name));
+  const addBtn = dejaLa
+    ? `<button class="biblio-add-btn bp-ajoute" onclick="closeBiblio();switchPlantTab('mine')" title="Voir mes plantations">✓ Dans mes plantations</button>`
+    : `<button class="biblio-add-btn" onclick="addFromBiblio('${name.replace(/'/g,"\\'")}','${emoji}')">+ Ajouter</button>`;
+  const zoneAjout = document.getElementById('bp-actions');
+  if (zoneAjout) zoneAjout.innerHTML = addBtn;
 
   const content = document.createElement('div');
   content.className = 'biblio-fiche-content';
-  content.innerHTML = calHtml + sectHtml + assocHtml + `<div style="padding:8px 0">${addBtn}</div>`;
+  content.innerHTML = calHtml + sectHtml + assocHtml;
   document.getElementById('biblio-body').appendChild(content);
 }
 
 function addFromBiblio(name, emoji) {
+  if (plants.length >= getPlanLimit('plants')) { showUpgradeModal('plantations', getPlanLimit('plants')); return; }
   const status = 'planted';
   const date = new Date().toISOString().split('T')[0];
   plants.push({ id:Date.now(), name:`${name} ${emoji}`, variety:'', date, status, lastWater:0 });
