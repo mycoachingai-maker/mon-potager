@@ -6335,7 +6335,7 @@ var ETAPE_PAIEMENT = ETAPE_FIN + 1, ETAPE_VALIDATION = ETAPE_FIN + 2;
 // Avec une formule payante, deux étapes s'ajoutent : Paiement puis Validation du paiement
 function etapesListe() { return setupAboPayant() ? [...ETAPES_SETUP, 'Paiement', 'Validation'] : ETAPES_SETUP; }
 function etapeDerniere() { return etapesListe().length - 1; }
-var STRIPE_MODE_TEST = true;   // passer à false une fois Stripe en mode live
+var STRIPE_MODE_TEST = false;   // Stripe est en mode réel
 var paiementEtat = null;       // null | 'annule' | 'attente' | 'ok' | 'lent'
 var setupDebut = 0; // 0 : l'étape Abonnement est proposée (premier parcours, plan gratuit) ; 1 : on commence aux plantes
 
