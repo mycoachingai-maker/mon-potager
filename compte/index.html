@@ -451,6 +451,7 @@ const obs = new IntersectionObserver(entrees => {
 document.querySelectorAll('#account section.card').forEach(s => obs.observe(s));
 
 // ── Démarrage ──────────────────────────────────────────────────
+if (new URLSearchParams(location.search).has('oubli')) $('#l-toggle').click();
 if (sb) {
   sb.auth.onAuthStateChange((event, session) => {
     if (event === 'PASSWORD_RECOVERY' && session) {

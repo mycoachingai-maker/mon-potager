@@ -555,6 +555,11 @@
   .conn-liste small { color:var(--text-muted); white-space:nowrap; font-size:12px; }
   .conn-btn { width:100%; min-height:44px; margin-top:8px; justify-content:center; }
   .conn-aide { font-size:12px !important; color:var(--text-muted); margin:6px 0 4px; }
+  .pf-stats { display:flex; gap:24px; margin:4px 0 18px; }
+  .pf-stats b { display:block; font-family:'DM Serif Display',serif; font-weight:400; font-size:26px; }
+  .pf-stats span { font-size:12px; color:var(--text-muted); }
+  .pf-boutons { display:flex; gap:10px; flex-wrap:wrap; }
+  .pf-boutons .btn:disabled { opacity:.5; cursor:not-allowed; }
   .pf-msg { font-size:13px; padding:10px 12px; border-radius:8px; margin-bottom:14px; }
   .pf-msg.ok { background:var(--accent-pale); color:var(--accent); }
   .pf-msg.err { background:#fdecea; color:#a33; }
@@ -708,6 +713,7 @@
       <div class="auth-field"><label>Mot de passe</label><input type="password" id="auth-password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></div>
       <button class="auth-btn" id="auth-login-btn" onclick="doLogin()">Se connecter</button>
       <div id="auth-login-msg" class="auth-msg"></div>
+      <p style="text-align:center;margin:14px 0 0;font-size:12px"><a href="../compte/?oubli" style="color:var(--text-muted)">Mot de passe oublié ?</a></p>
     </div>
     <div id="auth-register-form" style="display:none">
       <div class="auth-field"><label>Prénom / Nom</label><input type="text" id="auth-nom" placeholder="Jean Dupont" autocomplete="name"></div>
@@ -1029,13 +1035,14 @@
       <div class="page-header">
         <div>
           <h1 class="page-title">Mon profil</h1>
-          <p class="page-subtitle">Vos informations, votre mot de passe et votre abonnement</p>
+          <p class="page-subtitle">Vos informations, votre abonnement et vos données</p>
         </div>
       </div>
 
       <div class="pf-tabs" role="tablist">
         <button class="pf-tab active" id="pf-tab-compte" onclick="profilOnglet('compte')">👤 Mon compte</button>
         <button class="pf-tab" id="pf-tab-abonnement" onclick="profilOnglet('abonnement')">⭐ Gérer mon abonnement</button>
+        <button class="pf-tab" id="pf-tab-donnees" onclick="profilOnglet('donnees')">📦 Mes données</button>
         <button class="pf-tab pf-logout" type="button" onclick="doLogout()">⎋ Déconnexion</button>
       </div>
 
@@ -1071,7 +1078,40 @@
             <div id="pf-appareils"><p class="pf-aide">Chargement…</p></div>
           </div>
         </div>
-        <p class="pf-aide" style="margin-top:16px">Export de vos données ou suppression du compte : <a href="../compte/" style="color:var(--accent)">options avancées</a>.</p>
+      </section>
+
+      <section id="pf-donnees" style="display:none">
+        <div id="pf-donnees-invite" class="card" style="display:none;text-align:center;padding:36px 24px">
+          <p style="font-weight:500;margin-bottom:12px">Connectez-vous pour retrouver vos données.</p>
+          <button class="btn btn-primary" onclick="showAuthScreen()">Se connecter</button>
+        </div>
+        <div id="pf-donnees-connecte" class="pf-grid">
+          <div class="card">
+            <div class="card-title">Mes données</div>
+            <p class="pf-aide" style="margin-top:0">Ce que vous avez enregistré. Vous pouvez en télécharger une copie à tout moment.</p>
+            <div id="pf-stats" class="pf-stats"></div>
+            <div class="pf-boutons">
+              <button class="btn btn-ghost" type="button" onclick="profilExporter('json',this)">⬇ Tout télécharger (JSON)</button>
+              <button class="btn btn-ghost" type="button" onclick="profilExporter('plantes',this)">⬇ Plantations (CSV)</button>
+              <button class="btn btn-ghost" type="button" onclick="profilExporter('graines',this)">⬇ Graines (CSV)</button>
+            </div>
+            <div id="pf-msg-donnees" style="margin-top:14px"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Supprimer mon compte</div>
+            <p class="pf-aide" style="margin-top:0">Votre compte, vos plantations, vos graines et votre plan de potager seront effacés définitivement. Pensez à télécharger vos données avant.</p>
+            <div id="pf-suppr-abo" class="pf-msg err" style="display:none">Votre abonnement n'est pas résilié : supprimer le compte n'arrête pas les prélèvements. <a href="#" style="color:inherit" onclick="profilOnglet('abonnement');return false">Résiliez-le d'abord</a>.</div>
+            <button class="btn btn-ghost" type="button" id="pf-suppr-ouvrir" style="color:#a33" onclick="profilSuppression(true)">Supprimer mon compte…</button>
+            <div id="pf-suppr-zone" style="display:none">
+              <div class="field"><label for="pf-suppr-txt">Pour confirmer, tapez SUPPRIMER</label><input id="pf-suppr-txt" autocomplete="off" oninput="document.getElementById('pf-suppr-go').disabled = this.value.trim().toUpperCase() !== 'SUPPRIMER'"></div>
+              <div class="pf-boutons">
+                <button class="btn" type="button" id="pf-suppr-go" style="background:#a33;color:#fff" disabled onclick="profilSupprimerCompte()">Supprimer définitivement</button>
+                <button class="btn btn-ghost" type="button" onclick="profilSuppression(false)">Annuler</button>
+              </div>
+              <div id="pf-msg-suppr" style="margin-top:14px"></div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section id="pf-abonnement" style="display:none">
@@ -6464,12 +6504,13 @@ appliquerConfigPotager();
 // MON PROFIL — compte et abonnement
 // ═══════════════════════════════════════════════════════
 function profilOnglet(o) {
-  ['compte', 'abonnement'].forEach(k => {
+  ['compte', 'abonnement', 'donnees'].forEach(k => {
     const sec = document.getElementById('pf-' + k), tab = document.getElementById('pf-tab-' + k);
     if (sec) sec.style.display = k === o ? '' : 'none';
     if (tab) { tab.classList.toggle('active', k === o); tab.setAttribute('aria-selected', k === o); }
   });
   if (o === 'abonnement') { renderPricingPage(); if (Date.now() - _planDerniereVerif > 10000) rafraichirPlan(); }
+  if (o === 'donnees') renderDonneesProfil();
 }
 
 function profilMessage(id, texte, type) {
@@ -6857,6 +6898,78 @@ loadUserData = async function () {
 };
 var _doLogoutConn = doLogout;
 doLogout = async function () { await fermerConnexion(); return _doLogoutConn(); };
+
+// Mon profil : mes données (export) et suppression du compte
+async function profilLireDonnees() {
+  const uid = currentUser.id;
+  const [pr, pl, se, ga] = await Promise.all([
+    _sb.from('profiles').select('*').eq('id', uid).maybeSingle(),
+    _sb.from('plants').select('*').eq('user_id', uid),
+    _sb.from('seeds').select('*').eq('user_id', uid),
+    _sb.from('garden_plans').select('objects, updated_at').eq('user_id', uid).maybeSingle(),
+  ]);
+  const ko = [pr, pl, se, ga].find(x => x.error); if (ko) throw ko.error;
+  return { profil: pr.data || {}, plantes: pl.data || [], graines: se.data || [], plan: ga.data || null };
+}
+async function renderDonneesProfil() {
+  const ok = !!currentUser;
+  document.getElementById('pf-donnees-invite').style.display = ok ? 'none' : '';
+  document.getElementById('pf-donnees-connecte').style.display = ok ? '' : 'none';
+  profilSuppression(false); profilMessage('pf-msg-donnees', '');
+  if (!ok) return;
+  document.getElementById('pf-suppr-abo').style.display = currentPlan !== 'free' && !currentPlanExpires ? '' : 'none';
+  const zone = document.getElementById('pf-stats'); zone.innerHTML = '<span>Chargement…</span>';
+  try {
+    const d = await profilLireDonnees();
+    zone.innerHTML = [[d.plantes.length, 'plantations'], [d.graines.length, 'graines'], [((d.plan && d.plan.objects) || []).length, 'éléments du plan']]
+      .map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+  } catch (e) { zone.innerHTML = ''; profilMessage('pf-msg-donnees', profilErreur(e)); }
+}
+function profilTelecharger(nom, contenu, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([contenu], { type })); a.download = nom;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function profilCsv(lignes, cols) {
+  // Une valeur qui commence par = + - @ serait lue comme une formule par Excel
+  const c = v => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s) && isNaN(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+  return '\uFEFF' + [cols.map(x => c(x[0])).join(';'), ...lignes.map(l => cols.map(x => c(x[1](l))).join(';'))].join('\n');
+}
+async function profilExporter(quoi, btn) {
+  if (!currentUser) return showAuthScreen();
+  if (btn) btn.disabled = true;
+  profilMessage('pf-msg-donnees', '');
+  try {
+    const d = await profilLireDonnees(), jour = new Date().toISOString().slice(0, 10), type = 'text/csv;charset=utf-8';
+    if (quoi === 'plantes') profilTelecharger(`mes-plantations-${jour}.csv`, profilCsv(d.plantes, [['Plante', l => l.name], ['Variété', l => l.variety], ['Statut', l => ({ growing: 'En croissance', planted: 'Planté', harvest: 'À récolter' })[l.status] || l.status], ['Date', l => l.date], ['Favori', l => l.fav ? 'oui' : '']]), type);
+    else if (quoi === 'graines') profilTelecharger(`mes-graines-${jour}.csv`, profilCsv(d.graines, [['Graine', l => l.name], ['Variété', l => l.variety], ['Quantité', l => l.qty], ['Unité', l => l.unit], ['Ajoutée le', l => l.added], ['Péremption', l => l.expires]]), type);
+    else profilTelecharger(`mon-potager-${jour}.json`, JSON.stringify({ exporte_le: new Date().toISOString(),
+      compte: { nom: d.profil.nom, email: currentUser.email, formule: { free: 'Débutant', premium: 'Passionné', family: 'Famille' }[currentPlan], inscrit_le: d.profil.created_at || currentUser.created_at, configuration: d.profil.garden_config || null },
+      plantations: d.plantes, graines: d.graines, plan_du_potager: d.plan }, null, 2), 'application/json');
+    profilMessage('pf-msg-donnees', 'Téléchargement lancé.', 'ok');
+  } catch (e) { profilMessage('pf-msg-donnees', profilErreur(e)); }
+  if (btn) btn.disabled = false;
+}
+function profilSuppression(ouvrir) {
+  document.getElementById('pf-suppr-zone').style.display = ouvrir ? '' : 'none';
+  document.getElementById('pf-suppr-ouvrir').style.display = ouvrir ? 'none' : '';
+  document.getElementById('pf-suppr-txt').value = ''; document.getElementById('pf-suppr-go').disabled = true;
+  profilMessage('pf-msg-suppr', '');
+  if (ouvrir) document.getElementById('pf-suppr-txt').focus();
+}
+async function profilSupprimerCompte() {
+  const btn = document.getElementById('pf-suppr-go');
+  if (!currentUser || document.getElementById('pf-suppr-txt').value.trim().toUpperCase() !== 'SUPPRIMER') return;
+  btn.disabled = true; profilMessage('pf-msg-suppr', '');
+  try {
+    const { error } = await _sb.rpc('supprimer_mon_compte');
+    if (error) throw error;
+  } catch (e) { profilMessage('pf-msg-suppr', profilErreur(e)); btn.disabled = false; return; }
+  try { await _sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+  try { localStorage.clear(); } catch (e) {}
+  alert('Votre compte et toutes vos données ont été supprimés.');
+  location.href = '../';
+}
 
 // Mon profil : appareils connectés
 async function renderAppareilsProfil() {
