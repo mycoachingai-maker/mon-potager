@@ -145,6 +145,31 @@
   .mini-item .grow { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--text); color:#fff; padding:10px 18px; border-radius:8px; font-size:13px; z-index:100; }
 
+  /* Blog */
+  .bl-l { display:flex; gap:14px; align-items:center; padding:14px 18px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+  .bl-l:last-child { border-bottom:none; }
+  .bl-l .ic { font-size:26px; width:52px; height:44px; border-radius:8px; background:var(--accent-pale); display:flex; align-items:center; justify-content:center; overflow:hidden; flex:none; }
+  .bl-l .ic img { width:100%; height:100%; object-fit:cover; }
+  .bl-l .t { flex:1 1 220px; } .bl-l .t b { font-size:15px; font-weight:600; overflow-wrap:anywhere; }
+  .bl-l a.btn, .head-actions a.btn { text-decoration:none; color:var(--text); }
+  .bl-etapes a { color:var(--accent); }
+  .bl-ed { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:20px; align-items:start; }
+  .bl-ed textarea { width:100%; border:1px solid var(--border); border-radius:8px; background:var(--bg); outline:none; font:inherit; font-size:15px; line-height:1.6; padding:12px 14px; resize:vertical; color:inherit; }
+  .bl-ed textarea:focus { border-color:var(--accent); }
+  #bl-contenu { min-height:520px; }
+  .bl-outils { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .bl-cote { display:flex; flex-direction:column; gap:16px; }
+  .bl-cote .card { padding:18px; }
+  .bl-aide { font-size:12px; color:var(--muted); margin-top:5px; line-height:1.45; }
+  .bl-aide.trop { color:var(--warn); }
+  .bl-url { display:flex; align-items:center; font-size:13px; color:var(--muted); overflow-wrap:anywhere; }
+  .bl-apercu { width:100%; height:75vh; border:1px solid var(--border); border-radius:12px; background:#fff; display:block; }
+  .bl-couv img { width:100%; height:130px; object-fit:cover; border-radius:8px; display:block; margin-bottom:8px; }
+  .bl-etapes { margin:12px 0 18px 20px; line-height:1.7; }
+  .bl-etapes li { margin-bottom:8px; }
+  .btn:disabled { opacity:.55; cursor:default; }
+  @media (max-width:1100px) { .bl-ed { grid-template-columns:1fr; } #bl-contenu { min-height:360px; } }
+
   @media (max-width:820px) {
     .app { grid-template-columns:1fr; }
     .side { position:static; height:auto; flex-direction:row; flex-wrap:wrap; padding:12px; gap:4px; }
@@ -181,6 +206,7 @@
     <button class="nav" data-view="users">👥 Utilisateurs <span class="count" id="c-users"></span></button>
     <button class="nav" data-view="plants">🌿 Plantations <span class="count" id="c-plants"></span></button>
     <button class="nav" data-view="seeds">🌾 Graines <span class="count" id="c-seeds"></span></button>
+    <button class="nav" data-view="blog">✍️ Blog <span class="count" id="c-blog"></span></button>
     <div class="side-foot">
       <div class="who" id="who"></div>
       <div style="margin:8px 0"><a href="../app/">← Retour au site</a></div>
@@ -250,7 +276,7 @@ async function charger() {
   $('#c-users').textContent = D.profiles.length;
   $('#c-plants').textContent = D.plants.length;
   $('#c-seeds').textContent = D.seeds.length;
-  rendre();
+  rendre(); chargerArticles();
 }
 
 // ── Connexion ──────────────────────────────────────────────────
@@ -290,7 +316,7 @@ document.querySelectorAll('.nav').forEach(b => b.addEventListener('click', () =>
   document.querySelectorAll('.nav').forEach(x => x.classList.toggle('active', x === b));
   rendre(); window.scrollTo(0, 0);
 }));
-function rendre() { $('#view').innerHTML = VUES[vue](); }
+function rendre() { $('#view').innerHTML = VUES[vue](); if (vue === 'blog') majCompteurs(); }
 
 // ── Vue d'ensemble ─────────────────────────────────────────────
 function vueEnsemble() {
@@ -438,7 +464,7 @@ function vueGraines() {
       filtres: { tous: 'Tous les états', options: Object.entries(ETAT_GRAINE), test: (r, f) => etatGraine(r) === f } })}`;
 }
 
-const VUES = { overview: vueEnsemble, users: vueUtilisateurs, plants: vuePlantations, seeds: vueGraines };
+const VUES = { overview: vueEnsemble, users: vueUtilisateurs, plants: vuePlantations, seeds: vueGraines, blog: vueBlog };
 
 // ── Fiche utilisateur ──────────────────────────────────────────
 let ficheId = null;
@@ -554,6 +580,217 @@ document.addEventListener('change', e => {
   etatTable[cle].filtre = e.target.value; etatTable[cle].page = 0; rendre();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ficheId) fermerFiche(); });
+
+// ── Blog ───────────────────────────────────────────────────────
+// Les articles sont dans la table blog_articles ; le site les met en page (dossier blog/).
+let articles = null, blogEtat = 'charge', blogMsg = '', edition = null, blogOccupe = false;
+const BROUILLON = 'potager_admin_article';
+const CHAMPS_ARTICLE = ['titre', 'slug', 'titre_seo', 'description', 'emoji', 'image', 'contenu'];
+const adresseDe = t => String(t || '').replace(/œ/gi, 'oe').replace(/æ/gi, 'ae').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 80).replace(/^-+|-+$/g, '');
+async function chargerArticles() {
+  const { data, error } = await sb.from('blog_articles').select('*').order('created_at', { ascending: false });
+  if (error) {
+    const absent = error.code === 'PGRST205' || error.code === '42P01';
+    blogEtat = absent ? 'activer' : 'erreur'; blogMsg = error.message;
+  } else {
+    articles = data.sort((a, b) => String(b.publie_le || '9' + b.created_at).localeCompare(String(a.publie_le || '9' + a.created_at)));
+    blogEtat = 'pret'; $('#c-blog').textContent = articles.length;
+  }
+  if (vue === 'blog' && !edition) rendre();
+}
+function vueBlog() {
+  if (edition) return vueEditeur();
+  const tete = b => `<div class="head"><div><h2>Blog</h2><p>Écrivez vos articles et publiez-les sur le site.</p></div>${b || ''}</div>`;
+  if (blogEtat === 'charge') { return tete() + '<p class="empty">Chargement des articles…</p>'; }
+  if (blogEtat === 'activer') return tete() + `<div class="card"><h3>Dernière étape : activer l'éditeur</h3>
+    <p>Il faut créer l'espace de stockage des articles dans Supabase. C'est à faire une seule fois.</p>
+    <ol class="bl-etapes"><li><button class="btn btn-primary btn-sm" data-bl="copier-sql">Copier le script</button></li>
+      <li>Ouvrez <a href="https://supabase.com/dashboard/project/eqlfwyjiivmluqawftyk/sql/new" target="_blank" rel="noopener">l'éditeur SQL de Supabase</a>.</li>
+      <li>Collez le script, puis cliquez sur <b>Run</b>. Le résultat doit afficher <b>4</b> articles.</li>
+      <li>Revenez ici et cliquez sur <button class="btn btn-ghost btn-sm" data-bl="recharger">C'est fait</button></li></ol>
+    <p class="sub">Tant que ce n'est pas fait, le blog du site continue d'afficher les articles déjà en ligne.</p></div>`;
+  if (blogEtat === 'erreur') return tete() + `<div class="msg err">Impossible de lire les articles : ${esc(blogMsg)}</div><p style="margin-top:12px"><button class="btn btn-ghost" data-bl="recharger">Réessayer</button></p>`;
+  const b = lireBrouillon();
+  return tete(`<div class="head-actions"><a class="btn btn-ghost" href="../blog/" target="_blank" rel="noopener">Voir le blog</a><button class="btn btn-primary" data-bl="nouveau">+ Nouvel article</button></div>`)
+    + (b ? `<div class="card" style="margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 220px">Des modifications n'ont pas été enregistrées : <b>${esc(b.titre || 'article sans titre')}</b></span><button class="btn btn-primary btn-sm" data-bl="reprendre">Reprendre</button><button class="btn btn-ghost btn-sm" data-bl="oublier">Abandonner</button></div>` : '')
+    + (articles.length ? `<div class="card" style="padding:0">${articles.map(a => `<div class="bl-l"><span class="ic">${a.image ? `<img src="${esc(a.image)}" alt="">` : esc(a.emoji || '🌱')}</span>
+      <div class="t"><b>${esc(a.titre)}</b><div class="sub">${a.publie ? 'Publié le ' + fmtD(a.publie_le) : 'Brouillon · modifié le ' + fmtD(a.maj_le)}</div></div>
+      <span class="badge ${a.publie ? 'b-ok' : 'b-soon'}">${a.publie ? 'En ligne' : 'Brouillon'}</span>
+      <button class="btn btn-ghost btn-sm" data-bl="modifier:${esc(a.id)}">Modifier</button>
+      ${a.publie ? `<a class="btn btn-ghost btn-sm" href="../blog/${esc(a.slug)}/" target="_blank" rel="noopener">Voir</a>` : ''}</div>`).join('')}</div>`
+      : '<div class="card"><p class="empty">Aucun article pour le moment.</p></div>');
+}
+function lireBrouillon() { try { const b = JSON.parse(localStorage.getItem(BROUILLON) || 'null'); return b && b.qui === me.id ? b.article : null; } catch (e) { return null; } }
+function garderBrouillon() { try { if (edition && edition.modifie) localStorage.setItem(BROUILLON, JSON.stringify({ qui: me.id, article: edition })); else localStorage.removeItem(BROUILLON); } catch (e) {} }
+function ouvrirEditeur(a) {
+  edition = a ? { ...a, slugLibre: false, modifie: false, apercu: false }
+    : { id: null, titre: '', slug: '', titre_seo: '', description: '', emoji: '🌱', image: '', contenu: '', publie: false, publie_le: null, slugLibre: true, modifie: false, apercu: false };
+  rendre(); window.scrollTo(0, 0);
+}
+function vueEditeur() {
+  const a = edition, fixe = !!a.publie_le;
+  return `<div class="head"><div><h2>${a.id ? 'Modifier l’article' : 'Nouvel article'}</h2><p id="bl-etat">${etatEdition()}</p></div>
+    <div class="head-actions"><button class="btn btn-ghost" data-bl="fermer">← Articles</button><button class="btn btn-ghost" data-bl="apercu">${a.apercu ? 'Revenir au texte' : 'Aperçu'}</button>
+    <button class="btn btn-ghost" data-bl="${a.publie ? 'depublier' : 'brouillon'}">${a.publie ? 'Retirer du site' : 'Enregistrer le brouillon'}</button>
+    <button class="btn btn-primary" data-bl="publier">${a.publie ? 'Mettre à jour' : 'Publier'}</button></div></div>
+  <div id="bl-msg" role="alert"></div>
+  <div class="${a.apercu ? '' : 'hidden'}"><iframe class="bl-apercu" id="bl-iframe" title="Aperçu de l'article" sandbox=""></iframe></div>
+  <div class="bl-ed ${a.apercu ? 'hidden' : ''}"><div class="card">
+    <div class="field"><label for="bl-titre">Titre de l'article</label><input id="bl-titre" data-ch="titre" maxlength="200" value="${esc(a.titre)}"></div>
+    <label class="sub" for="bl-contenu" style="display:block;margin-bottom:6px">Texte</label>
+    <div class="bl-outils">${[['h2', 'Titre'], ['h3', 'Sous-titre'], ['gras', 'Gras'], ['liste', 'Liste'], ['num', '1. 2. 3.'], ['cases', '☑ Checklist'], ['tableau', 'Tableau'], ['lien', 'Lien'], ['photo', '📷 Photo']].map(([k, t]) => `<button type="button" class="btn btn-ghost btn-sm" data-outil="${k}">${t}</button>`).join('')}</div>
+    <textarea id="bl-contenu" data-ch="contenu" spellcheck="true" placeholder="Écrivez ici, ou collez un texte venu d'un autre logiciel : les titres, listes et tableaux sont repris.">${'\n' + esc(a.contenu)}</textarea>
+    <p class="bl-aide">« ## » = titre, « ### » = sous-titre, « - » = liste, « [ ] » = case à cocher. Sous un titre qui commence par « FAQ », chaque sous-titre est une question signalée à Google.</p>
+  </div><div class="bl-cote">
+    <div class="card"><h3>Adresse</h3><div class="field" style="margin:0"><label for="bl-slug">monpotagerfacile.fr/blog/…</label><input id="bl-slug" data-ch="slug" maxlength="80" value="${esc(a.slug)}" ${fixe ? 'disabled' : ''}></div>
+      <p class="bl-aide">${fixe ? 'L’adresse ne change plus après la publication, pour ne pas casser les liens et le référencement.' : 'Remplie d’après le titre. Des mots simples séparés par des tirets.'}</p></div>
+    <div class="card"><h3>Dans Google</h3>
+      <div class="field"><label for="bl-seo">Titre SEO (facultatif)</label><input id="bl-seo" data-ch="titre_seo" maxlength="200" value="${esc(a.titre_seo)}"><p class="bl-aide" id="n-seo"></p></div>
+      <div class="field" style="margin:0"><label for="bl-desc">Description</label><textarea id="bl-desc" data-ch="description" rows="4" maxlength="400">${'\n' + esc(a.description)}</textarea><p class="bl-aide" id="n-desc"></p></div></div>
+    <div class="card"><h3>Vignette</h3><div class="bl-couv">${a.image ? `<img src="${esc(a.image)}" alt=""><button type="button" class="btn btn-ghost btn-sm" data-bl="sans-photo">Retirer la photo</button> ` : ''}<button type="button" class="btn btn-ghost btn-sm" data-bl="couverture">${a.image ? 'Changer' : '📷 Choisir une photo'}</button></div>
+      ${a.image ? '' : `<div class="field" style="margin:12px 0 0"><label for="bl-emoji">ou un emoji</label><input id="bl-emoji" data-ch="emoji" maxlength="12" value="${esc(a.emoji)}" style="width:90px"></div>`}
+      <p class="bl-aide">Utilisez vos propres photos ou des images libres de droits.</p></div>
+    ${a.id ? '<button type="button" class="btn btn-danger" data-bl="supprimer">Supprimer l’article</button>' : ''}
+  </div></div>`;
+}
+function etatEdition() { const a = edition; return (a.publie ? 'En ligne' : a.id ? 'Brouillon' : 'Pas encore enregistré') + (a.modifie ? ' · modifications non enregistrées' : a.id ? ' · enregistré' : ''); }
+function majCompteurs() {
+  const n = (id, l, max, vide) => { const e = $(id); if (!e) return; e.textContent = l ? `${l} caractères${l > max ? ` : Google risque de couper après ${max}` : ''}` : vide; e.classList.toggle('trop', l > max); };
+  if (!edition) return;
+  n('#n-seo', edition.titre_seo.length, 60, 'Vide : le titre de l’article est utilisé.'); n('#n-desc', edition.description.length, 160, 'Vide : le début de l’article est utilisé.');
+}
+function noterModif() { edition.modifie = true; const e = $('#bl-etat'); if (e) e.textContent = etatEdition(); garderBrouillon(); majCompteurs(); }
+function msgBlog(t, type = 'err') { const e = $('#bl-msg'); if (e) { e.innerHTML = t ? `<div class="msg ${type}" style="margin:0 0 16px">${esc(t)}</div>` : ''; if (t && type === 'err') e.scrollIntoView({ block: 'center' }); } }
+async function enregistrerArticle(publie) {
+  if (blogOccupe) return; const a = edition;
+  a.titre = a.titre.trim(); a.slug = adresseDe(a.slug || a.titre);
+  if (!a.titre) return msgBlog('Donnez un titre à l’article.');
+  if (!a.slug) return msgBlog('L’adresse doit contenir des lettres ou des chiffres.');
+  if (publie && a.contenu.trim().length < 30) return msgBlog('Le texte est vide ou trop court pour être publié.');
+  const maintenant = new Date().toISOString(), l = {}; CHAMPS_ARTICLE.forEach(k => { l[k] = String(a[k] || '').trim(); });
+  Object.assign(l, { publie, maj_le: maintenant, publie_le: a.publie_le || (publie ? maintenant : null) });
+  blogOccupe = true; document.querySelectorAll('.head-actions .btn').forEach(b => { b.disabled = true; });
+  let data, error;
+  try { ({ data, error } = await (a.id ? sb.from('blog_articles').update(l).eq('id', a.id) : sb.from('blog_articles').insert(l)).select().single()); } catch (e) { error = e; }
+  blogOccupe = false;
+  if (edition !== a) return chargerArticles();
+  if (error) {
+    document.querySelectorAll('.head-actions .btn').forEach(b => { b.disabled = false; });
+    return msgBlog(error.code === '23505' ? 'Cette adresse est déjà utilisée par un autre article : modifiez-la.' : 'Enregistrement impossible, votre texte est conservé ici. ' + (error.message || ''));
+  }
+  // Ce qui a été tapé pendant l'enregistrement est gardé
+  const change = CHAMPS_ARTICLE.some(k => String(a[k] || '').trim() !== l[k]);
+  Object.assign(a, change ? { id: data.id, publie: data.publie, publie_le: data.publie_le } : data, { modifie: change, slugLibre: false });
+  garderBrouillon(); await chargerArticles(); if (edition !== a) return;
+  const y = scrollY; rendre(); window.scrollTo(0, y); if (a.apercu) montrerApercu();
+  toast(publie ? 'Publié : visible sur le site dans la minute' : a.publie_le && !publie ? 'Retiré du site dans la minute' : 'Brouillon enregistré');
+}
+async function montrerApercu() {
+  const f = $('#bl-iframe'), a = edition; if (!f) return;
+  try {
+    const r = await fetch('../blog/apercu.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...Object.fromEntries(CHAMPS_ARTICLE.map(k => [k, a[k] || ''])), titre: a.titre || 'Sans titre', slug: a.slug || 'apercu', publie_le: a.publie_le || '', maj_le: '' }) });
+    if (!r.ok) throw new Error(r.status);
+    f.srcdoc = (await r.text()).replace('<head>', `<head><base href="${esc(new URL('../blog/apercu/', location.href).href)}">`);
+  } catch (e) { msgBlog('L’aperçu n’a pas pu être chargé. Vérifiez votre connexion et réessayez.'); }
+}
+// Insertion dans le texte en gardant « Annuler » (Ctrl+Z)
+function inserer(t) { const z = $('#bl-contenu'); z.focus(); let ok = false; try { ok = document.execCommand('insertText', false, t); } catch (e) {} if (!ok) { z.setRangeText(t, z.selectionStart, z.selectionEnd, 'end'); z.dispatchEvent(new Event('input', { bubbles: true })); } }
+function outil(k) {
+  const z = $('#bl-contenu'), v = z.value; let d = z.selectionStart, f = z.selectionEnd; const sel = v.slice(d, f);
+  if (k === 'gras') { inserer('**' + (sel.trim() || 'texte en gras') + '**' + (/\s$/.test(sel) ? sel.match(/\s+$/)[0] : '')); return; }
+  if (k === 'lien') { inserer(`[${sel.trim() || 'texte du lien'}](https://)`); z.selectionStart = z.selectionEnd = z.selectionEnd - 1; return; }
+  if (k === 'photo') return choisirPhoto(u => { inserer(`${z.selectionStart ? '\n\n' : ''}![](${u})\n\n`); toast('Photo ajoutée : écrivez sa description entre les crochets'); });
+  if (k === 'tableau') { const av = v.slice(0, d); inserer((av && !av.endsWith('\n') ? '\n\n' : '') + '| Légume | Semis | Récolte |\n| Radis | Mars | Avril |\n'); return; }
+  d = v.lastIndexOf('\n', d - 1) + 1; const fin = v.indexOf('\n', f); f = fin < 0 ? v.length : fin; // lignes entières
+  const p = { h2: '## ', h3: '### ', liste: '- ', num: '', cases: '[ ] ' }[k]; let n = 0;
+  const net = x => x.replace(/^(#{1,6}\s+|([-*•]\s+)?\[[ xX]?\]\s+|[-*•]\s+|\d{1,2}[.)]\s+)/, '');
+  const L = v.slice(d, f).split('\n'), deja = k !== 'num' && L.filter(x => x.trim()).length && L.every(x => !x.trim() || x.startsWith(p));
+  const t = L.map(x => !x.trim() && L.length > 1 ? x : deja ? net(x) : (k === 'num' ? `${++n}. ` : p) + net(x)).join('\n');
+  z.setSelectionRange(d, f); inserer(t); if (L.length > 1) z.setSelectionRange(d, d + t.length);
+}
+function choisirPhoto(suite) {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+  i.onchange = async () => {
+    const f = i.files[0]; if (!f) return; const a = edition; toast('Envoi de la photo…');
+    try {
+      // Photo réduite à 1600 px : page plus rapide, et position GPS éventuelle retirée
+      const img = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      const b = await new Promise(o => c.toBlob(o, 'image/jpeg', .84)), nom = `${adresseDe(a.slug || a.titre) || 'article'}-${Date.now().toString(36)}.jpg`;
+      const { error } = await sb.storage.from('blog').upload(nom, b, { contentType: 'image/jpeg', cacheControl: '31536000' });
+      if (error) throw error;
+      if (edition === a) suite(sb.storage.from('blog').getPublicUrl(nom).data.publicUrl);
+    } catch (e) { toast(''); document.querySelectorAll('.toast').forEach(t => t.remove()); msgBlog('La photo n’a pas pu être envoyée. Essayez une image JPG ou PNG. ' + (e.message || '')); }
+  };
+  i.click();
+}
+// Texte collé depuis Word, Google Docs, ChatGPT… : la mise en forme devient ## titres, - listes, | tableaux |
+function texteDepuisHtml(h) {
+  const doc = new DOMParser().parseFromString(h, 'text/html'), net = t => t.replace(/[\s\u00a0]+/g, ' ');
+  const ligne = n => { let r = ''; n.childNodes.forEach(c => {
+    if (c.nodeType === 3) { r += net(c.data); return; } if (c.nodeType !== 1 || /^(SCRIPT|STYLE|BUTTON|SVG|IMG|INPUT|UL|OL|TABLE)$/i.test(c.tagName)) return;
+    if (c.tagName === 'BR') { r += '\n'; return; }
+    const t = ligne(c), g = /^(B|STRONG)$/.test(c.tagName) ? !/^(normal|400)$/.test(c.style.fontWeight) : /^(bold|[6-9]00)$/.test(c.style.fontWeight);
+    if (c.tagName === 'A' && /^https?:/.test(c.getAttribute('href') || '') && t.trim()) r += `[${t.trim()}](${c.getAttribute('href').replace(/[()\s]/g, encodeURIComponent)})`;
+    else r += g && t.trim() && !t.includes('**') && !t.includes('\n') ? t.replace(/^(\s*)(.*?)(\s*)$/, '$1**$2**$3') : t; }); return r; };
+  const out = [], bloc = /^(P|DIV|SECTION|ARTICLE|MAIN|HEADER|FOOTER|UL|OL|LI|TABLE|H[1-6]|BLOCKQUOTE|FIGURE|PRE|HR)$/;
+  const pousse = t => { t = t.split('\n').map(x => x.trim()).filter(Boolean).join('\n\n'); if (t) out.push(t); };
+  const va = n => { let suite = document.createElement('p'); const vide = () => { if (suite.childNodes.length) pousse(ligne(suite)); suite = document.createElement('p'); };
+    [...n.childNodes].forEach(c => {
+      if (c.nodeType === 8) return;
+      const dedans = c.nodeType === 1 && (bloc.test(c.tagName) || c.querySelector('p,div,ul,ol,table,h1,h2,h3,h4,li'));
+      if (!dedans) { suite.appendChild(c.cloneNode(true)); return; }
+      vide(); const T = c.tagName;
+      if (/^H[1-6]$/.test(T)) { const t = ligne(c).replace(/\*\*/g, '').replace(/\s+/g, ' ').trim(); if (t) out.push((T < 'H3' ? '## ' : '### ') + t); }
+      else if (T === 'UL' || T === 'OL') { let k = 0; const L = []; c.querySelectorAll('li').forEach(li => { const x = li.cloneNode(true); x.querySelectorAll('ul,ol').forEach(y => y.remove()); const t = ligne(x).replace(/\s+/g, ' ').trim(); if (t) L.push((li.querySelector('input[type=checkbox]') ? '[ ] ' : T === 'OL' ? `${++k}. ` : '- ') + t); }); if (L.length) out.push(L.join('\n')); }
+      else if (T === 'TABLE') { const L = [...c.querySelectorAll('tr')].map(tr => '| ' + [...tr.children].map(td => ligne(td).replace(/\*\*/g, '').replace(/\s+/g, ' ').replace(/\|/g, '/').trim()).join(' | ') + ' |'); if (L.length) out.push(L.join('\n')); }
+      else if (T === 'BLOCKQUOTE') { const t = ligne(c).replace(/\s+/g, ' ').trim(); if (t) out.push('> ' + t); }
+      else va(c);
+    }); vide(); };
+  va(doc.body); return out.join('\n\n');
+}
+async function actionBlog(bt) {
+  const [act, id] = bt.dataset.bl.split(':');
+  if (act === 'copier-sql') { try { const r = await fetch('blog.sql'); if (!r.ok) throw 0; await navigator.clipboard.writeText(await r.text()); bt.textContent = 'Copié ✓'; } catch (e) { window.open('blog.sql', '_blank'); toast('Copie automatique impossible : copiez tout le texte de la page ouverte'); } return; }
+  if (act === 'recharger') { blogEtat = 'charge'; rendre(); return chargerArticles(); }
+  if (act === 'nouveau') return ouvrirEditeur(null);
+  if (act === 'modifier') return ouvrirEditeur(articles.find(a => a.id === id));
+  if (act === 'reprendre') { edition = { ...lireBrouillon(), apercu: false }; return rendre(); }
+  if (act === 'oublier') { try { localStorage.removeItem(BROUILLON); } catch (e) {} return rendre(); }
+  if (act === 'fermer') { garderBrouillon(); edition = null; return rendre(); } // une modification non enregistrée reste proposée dans la liste
+  if (act === 'apercu') { edition.apercu = !edition.apercu; rendre(); if (edition.apercu) montrerApercu(); return; }
+  if (act === 'brouillon' || act === 'depublier') return enregistrerArticle(false);
+  if (act === 'publier') return enregistrerArticle(true);
+  if (act === 'sans-photo') { edition.image = ''; noterModif(); return rendre(); }
+  if (act === 'couverture') return choisirPhoto(u => { edition.image = u; noterModif(); rendre(); toast('Photo ajoutée'); });
+  if (act === 'supprimer') {
+    if (bt.dataset.sur !== '1') { bt.dataset.sur = '1'; bt.textContent = 'Confirmer la suppression définitive'; setTimeout(() => { bt.dataset.sur = ''; bt.textContent = 'Supprimer l’article'; }, 4000); return; }
+    const { error } = await sb.from('blog_articles').delete().eq('id', edition.id);
+    if (error) return msgBlog('Suppression impossible : ' + error.message);
+    edition.modifie = false; garderBrouillon(); edition = null; toast('Article supprimé'); return chargerArticles();
+  }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-bl],[data-outil]'); if (!b || b.disabled) return;
+  if (b.dataset.outil) outil(b.dataset.outil); else actionBlog(b);
+});
+document.addEventListener('input', e => {
+  const k = e.target.dataset.ch; if (!k || !edition) return;
+  edition[k] = e.target.value;
+  if (k === 'slug') edition.slugLibre = !e.target.value;
+  if (k === 'titre' && edition.slugLibre) { edition.slug = adresseDe(e.target.value); $('#bl-slug').value = edition.slug; }
+  if ($('#bl-msg').innerHTML) msgBlog('');
+  noterModif();
+});
+document.addEventListener('focusout', e => { if (e.target.id === 'bl-slug' && edition) e.target.value = edition.slug = adresseDe(e.target.value); });
+document.addEventListener('paste', e => {
+  if (e.target.id !== 'bl-contenu') return;
+  const h = e.clipboardData.getData('text/html'); if (!/<(h[1-6]|li|table|strong|b|a|p)\b/i.test(h)) return;
+  const t = texteDepuisHtml(h); if (!t) return;
+  e.preventDefault(); inserer(t);
+});
+addEventListener('beforeunload', e => { if (edition && edition.modifie) e.preventDefault(); });
 
 // ── Démarrage ──────────────────────────────────────────────────
 if (sb) sb.auth.getSession().then(({ data }) => { if (data.session) entrer(data.session.user); });
