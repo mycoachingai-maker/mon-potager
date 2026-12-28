@@ -31,7 +31,6 @@
   .msg { font-size:13px; padding:9px 12px; border-radius:8px; margin-top:12px; }
   .msg.err { background:var(--red-pale); color:var(--red); }
   .msg.ok { background:var(--accent-pale); color:var(--accent); }
-  .link-btn { background:none; border:none; color:var(--muted); text-decoration:underline; cursor:pointer; font-size:13px; display:block; margin:16px auto 0; }
 
   .btn { padding:9px 18px; border-radius:8px; border:1px solid transparent; cursor:pointer; font-weight:500; transition:.15s; }
   .btn-primary { background:var(--accent); color:#fff; }
@@ -55,7 +54,6 @@
   .side-foot { margin-top:auto; border-top:1px solid var(--border); padding:14px 10px 0; font-size:12px; color:var(--muted); }
   .side-foot .who { color:var(--text); font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .side-foot a { color:var(--accent); }
-  .demo-flag { background:var(--warn-pale); color:var(--warn); border-radius:6px; padding:6px 10px; font-size:12px; margin:10px 0; }
   main { padding:36px 44px 60px; }
   .head { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:24px; flex-wrap:wrap; }
   .head h2 { font-family:'DM Serif Display',serif; font-weight:400; font-size:32px; line-height:1.05; }
@@ -169,7 +167,6 @@
       <button class="btn btn-primary btn-block" id="l-btn" type="submit">Se connecter</button>
     </form>
     <div id="l-msg"></div>
-    <button class="link-btn" id="demo-btn" type="button">Voir avec des données de démonstration</button>
   </div>
 </section>
 
@@ -182,7 +179,6 @@
     <button class="nav" data-view="plants">🌿 Plantations <span class="count" id="c-plants"></span></button>
     <button class="nav" data-view="seeds">🌾 Graines <span class="count" id="c-seeds"></span></button>
     <div class="side-foot">
-      <div id="demo-flag" class="demo-flag hidden">Mode démonstration : données fictives</div>
       <div class="who" id="who"></div>
       <div style="margin:8px 0"><a href="../app/">← Retour au site</a></div>
       <button class="btn btn-ghost btn-sm" id="logout">Se déconnecter</button>
@@ -206,7 +202,6 @@ const STATUTS = { growing: 'En croissance', planted: 'Planté', harvest: 'À ré
 const MOIS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
 
 const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-let demo = false;
 let me = null;
 const D = { profiles: [], plants: [], seeds: [], gardens: [] };
 let vue = 'overview';
@@ -244,14 +239,11 @@ async function toutLire(table, cols) {
 }
 async function charger() {
   $('#view').innerHTML = `<p class="empty">Chargement des données…</p>`;
-  if (demo) { Object.assign(D, donneesDemo()); }
-  else {
-    const [profiles, plants, seeds, gardens] = await Promise.all([
-      toutLire('profiles', '*'), toutLire('plants', '*'), toutLire('seeds', '*'),
-      toutLire('garden_plans', 'user_id, updated_at, objects'),
-    ]);
-    Object.assign(D, { profiles, plants, seeds, gardens });
-  }
+  const [profiles, plants, seeds, gardens] = await Promise.all([
+    toutLire('profiles', '*'), toutLire('plants', '*'), toutLire('seeds', '*'),
+    toutLire('garden_plans', 'user_id, updated_at, objects'),
+  ]);
+  Object.assign(D, { profiles, plants, seeds, gardens });
   $('#c-users').textContent = D.profiles.length;
   $('#c-plants').textContent = D.plants.length;
   $('#c-seeds').textContent = D.seeds.length;
@@ -272,8 +264,7 @@ async function entrer(user) {
 }
 function ouvrirApp() {
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
-  $('#who').textContent = demo ? 'admin@demo' : (me.nom || me.email);
-  $('#demo-flag').classList.toggle('hidden', !demo);
+  $('#who').textContent = me.nom || me.email;
   charger().catch(e => { $('#view').innerHTML = `<div class="msg err">Erreur de chargement : ${esc(e.message)}</div>`; });
 }
 $('#login-form').addEventListener('submit', async e => {
@@ -285,9 +276,8 @@ $('#login-form').addEventListener('submit', async e => {
   if (error) return message('Email ou mot de passe incorrect.');
   entrer(data.user);
 });
-$('#demo-btn').addEventListener('click', () => { demo = true; me = { nom: 'Admin démo' }; ouvrirApp(); });
 $('#logout').addEventListener('click', async () => {
-  if (!demo && sb) await sb.auth.signOut();
+  if (sb) await sb.auth.signOut();
   location.reload();
 });
 
@@ -503,10 +493,8 @@ async function enregistrerPlan() {
   const plan = $('#f-plan').value;
   const d = $('#f-exp').value;
   const maj = { plan, plan_expires_at: d ? new Date(d + 'T23:59:59').toISOString() : null };
-  if (!demo) {
-    const { error } = await sb.from('profiles').update(maj).eq('id', p.id);
-    if (error) return toast('Erreur : ' + error.message);
-  }
+  const { error } = await sb.from('profiles').update(maj).eq('id', p.id);
+  if (error) return toast('Erreur : ' + error.message);
   Object.assign(p, maj);
   toast('Abonnement mis à jour'); rendre(); ouvrirFiche(p.id);
 }
@@ -520,10 +508,8 @@ async function supprimer(btn, table, id) {
     return;
   }
   suppressionEnAttente = null;
-  if (!demo) {
-    const { error } = await sb.from(table).delete().eq('id', id);
-    if (error) return toast('Erreur : ' + error.message);
-  }
+  const { error } = await sb.from(table).delete().eq('id', id);
+  if (error) return toast('Erreur : ' + error.message);
   D[table] = D[table].filter(x => String(x.id) !== String(id));
   $('#c-plants').textContent = D.plants.length; $('#c-seeds').textContent = D.seeds.length;
   toast('Supprimé'); rendre(); ouvrirFiche(ficheId);
@@ -566,36 +552,8 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ficheId) fermerFiche(); });
 
-// ── Données de démonstration ───────────────────────────────────
-function donneesDemo() {
-  const prenoms = ['Camille','Louis','Léa','Hugo','Chloé','Jules','Manon','Arthur','Inès','Gabriel','Sarah','Nathan','Emma','Lucas','Jade','Paul','Alice','Tom','Lina','Noé','Rose','Victor','Zoé','Sacha','Anna','Mila','Adam','Clara','Raphaël','Lou','Maël','Juliette'];
-  const noms = ['Martin','Bernard','Dubois','Thomas','Robert','Richard','Petit','Durand','Leroy','Moreau','Simon','Laurent','Lefebvre','Michel','Garcia','David'];
-  const plantes = [['Tomate','🍅',['Cœur de bœuf','Marmande','Cerise']],['Courgette','🥒',['Verte de Milan','Ronde de Nice']],['Laitue','🥬',['Batavia','Feuille de chêne']],['Carotte','🥕',['Nantaise','Chantenay']],['Radis','🌱',['18 jours']],['Haricot','🫛',['Mangetout','Coco']],['Fraisier','🍓',['Gariguette','Mara des bois']],['Basilic','🌿',['Grand vert']],['Poireau','🥬',['Bleu de Solaise']],['Pomme de terre','🥔',['Charlotte','BF15']],['Potiron','🎃',['Rouge vif d\'Étampes']],['Poivron','🫑',['Corno di toro']]];
-  let s = 7; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
-  const pick = a => a[Math.floor(r() * a.length)];
-  const now = new Date(); const profiles = [], plants = [], seeds = [], gardens = [];
-  for (let i = 0; i < 46; i++) {
-    const pre = prenoms[i % prenoms.length], nom = pick(noms);
-    const created = new Date(now - Math.floor(r() * r() * 360) * 864e5);
-    const x = r(); const plan = x < .66 ? 'free' : x < .9 ? 'premium' : 'family';
-    const id = 'demo-' + i;
-    profiles.push({ id, nom: `${pre} ${nom}`, email: `${pre}.${nom}@exemple.fr`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''),
-      plan, plan_expires_at: plan !== 'free' && r() < .5 ? new Date(now.getTime() + Math.floor(r() * 300) * 864e5).toISOString() : null,
-      created_at: created.toISOString(), is_admin: i === 0 });
-    const np = plan === 'free' ? Math.floor(r() * 6) : 2 + Math.floor(r() * 12);
-    for (let j = 0; j < np; j++) { const [n, em, v] = pick(plantes);
-      plants.push({ id: `p${i}-${j}`, user_id: id, name: n, emoji: em, variety: pick(v), status: pick(['growing','growing','planted','harvest']), fav: r() < .2, date: ymd(new Date(now - Math.floor(r() * 120) * 864e5)) }); }
-    const ns = Math.floor(r() * (plan === 'free' ? 8 : 16));
-    for (let j = 0; j < ns; j++) { const [n, em, v] = pick(plantes);
-      seeds.push({ id: `s${i}-${j}`, user_id: id, name: n, emoji: em, variety: pick(v), qty: 1 + Math.floor(r() * 50), unit: pick(['g','graines','sachets']), added: ymd(new Date(now - Math.floor(r() * 400) * 864e5)), expires: r() < .1 ? null : ymd(new Date(now.getTime() + Math.floor(r() * 900 - 200) * 864e5)) }); }
-    if (plan !== 'free' && r() < .8) gardens.push({ user_id: id, updated_at: new Date(now - Math.floor(r() * 30) * 864e5).toISOString(), objects: Array.from({ length: 3 + Math.floor(r() * 25) }) });
-  }
-  return { profiles, plants, seeds, gardens };
-}
-
 // ── Démarrage ──────────────────────────────────────────────────
-if (new URLSearchParams(location.search).has('demo')) { demo = true; me = { nom: 'Admin démo' }; ouvrirApp(); }
-else if (sb) sb.auth.getSession().then(({ data }) => { if (data.session) entrer(data.session.user); });
+if (sb) sb.auth.getSession().then(({ data }) => { if (data.session) entrer(data.session.user); });
 }
 </script>
 </body>
