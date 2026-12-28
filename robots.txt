@@ -1,7 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /app/
-Disallow: /admin/
 Disallow: /compte/
 
 Sitemap: https://monpotagerfacile.fr/sitemap.xml
