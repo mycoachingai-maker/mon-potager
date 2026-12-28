@@ -101,7 +101,6 @@
   .danger-card { border-color:#f1c2bc; }
   .danger-card h2 { color:var(--red); }
   .confirm-box { background:var(--red-pale); border-radius:10px; padding:16px; margin-top:14px; }
-  .demo-flag { background:var(--warn-pale); color:var(--warn); border-radius:8px; padding:8px 12px; font-size:13px; margin-bottom:18px; }
   .toast { position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:var(--text); color:#fff; padding:11px 18px; border-radius:8px; font-size:14px; z-index:100; max-width:90vw; }
 
   @media (max-width:760px) {
@@ -134,7 +133,6 @@
     <div id="l-msg"></div>
     <div class="links">
       <button class="link-btn" id="l-toggle" type="button">Mot de passe oublié ?</button>
-      <button class="link-btn" id="demo-btn" type="button">Voir une démonstration</button>
     </div>
   </div>
 </section>
@@ -149,7 +147,6 @@
     <a href="#supprimer" class="danger">🗑 Supprimer</a>
   </nav>
   <div>
-    <div id="demo-flag" class="demo-flag hidden">Mode démonstration : rien n'est enregistré.</div>
     <div class="hello">
       <div class="avatar" id="h-avatar">?</div>
       <div><h1 id="h-name">Bonjour</h1><p id="h-since"></p></div>
@@ -243,7 +240,7 @@ const AVANTAGES = [
 ];
 
 const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-let demo = false, user = null, profil = {}, mesPlantes = [], mesGraines = [], monPlan = null;
+let user = null, profil = {}, mesPlantes = [], mesGraines = [], monPlan = null;
 let modeOubli = false;
 
 // ── Utilitaires ────────────────────────────────────────────────
@@ -304,34 +301,22 @@ $('#f-login').addEventListener('submit', async e => {
   } catch (err) { msg('#l-msg', traduireErreur(err)); }
   $('#l-btn').disabled = false;
 });
-$('#demo-btn').addEventListener('click', () => { demo = true; ouvrir(null); });
-$('#logout').addEventListener('click', async () => { if (!demo && sb) await sb.auth.signOut(); location.href = '../app/'; });
+$('#logout').addEventListener('click', async () => { if (sb) await sb.auth.signOut(); location.href = '../app/'; });
 
 // ── Chargement du compte ───────────────────────────────────────
 async function ouvrir(u) {
-  if (demo) {
-    user = { id: 'demo', email: 'camille.martin@exemple.fr', created_at: '2026-03-14T10:00:00Z', user_metadata: { nom: 'Camille Martin' } };
-    profil = { nom: 'Camille Martin', email: user.email, plan: 'free', plan_expires_at: null, created_at: user.created_at };
-    mesPlantes = [['Tomate','🍅','Cœur de bœuf','growing'],['Courgette','🥒','Verte de Milan','harvest'],['Laitue','🥬','Batavia','harvest'],['Fraisier','🍓','Gariguette','growing']]
-      .map(([name, emoji, variety, status], i) => ({ id: 'p' + i, name, emoji, variety, status, date: '2026-0' + (4 + i) + '-12', fav: i === 0 }));
-    mesGraines = [['Carotte','🥕','Nantaise',2,'g','2027-12-31'],['Radis','🌱','18 jours',1,'sachets','2026-10-01'],['Haricot','🫛','Coco',40,'graines','2028-03-01'],['Basilic','🌿','Grand vert',1,'sachets',null],['Potiron','🎃','Rouge vif',12,'graines','2027-05-01'],['Poireau','🥬','Bleu de Solaise',1,'g','2027-01-15'],['Pois','🫛','Petit provençal',60,'g','2026-06-30']]
-      .map(([name, emoji, variety, qty, unit, expires], i) => ({ id: 's' + i, name, emoji, variety, qty, unit, expires }));
-    monPlan = { objects: Array.from({ length: 9 }), updated_at: '2026-11-20T09:00:00Z' };
-    $('#demo-flag').classList.remove('hidden');
-  } else {
-    user = u;
-    const uid = u.id;
-    const [pr, pl, se, ga] = await Promise.all([
-      sb.from('profiles').select('*').eq('id', uid).maybeSingle(),
-      sb.from('plants').select('*').eq('user_id', uid),
-      sb.from('seeds').select('*').eq('user_id', uid),
-      sb.from('garden_plans').select('objects, updated_at').eq('user_id', uid).maybeSingle(),
-    ]);
-    profil = pr.data || {};
-    mesPlantes = pl.data || []; mesGraines = se.data || []; monPlan = ga.data || null;
-    // L'email a pu être changé et confirmé depuis : on garde le profil à jour.
-    if (profil.id && profil.email !== u.email) { await sb.from('profiles').update({ email: u.email }).eq('id', uid); profil.email = u.email; }
-  }
+  user = u;
+  const uid = u.id;
+  const [pr, pl, se, ga] = await Promise.all([
+    sb.from('profiles').select('*').eq('id', uid).maybeSingle(),
+    sb.from('plants').select('*').eq('user_id', uid),
+    sb.from('seeds').select('*').eq('user_id', uid),
+    sb.from('garden_plans').select('objects, updated_at').eq('user_id', uid).maybeSingle(),
+  ]);
+  profil = pr.data || {};
+  mesPlantes = pl.data || []; mesGraines = se.data || []; monPlan = ga.data || null;
+  // L'email a pu être changé et confirmé depuis : on garde le profil à jour.
+  if (profil.id && profil.email !== u.email) { await sb.from('profiles').update({ email: u.email }).eq('id', uid); profil.email = u.email; }
   $('#auth').classList.add('hidden');
   $('#account').classList.remove('hidden');
   rendre();
@@ -395,12 +380,10 @@ $('#f-profil').addEventListener('submit', async e => {
   msg('#p-msg', '');
   try {
     const emailChange = email.toLowerCase() !== user.email.toLowerCase();
-    if (!demo) {
-      const { error: e1 } = await sb.auth.updateUser(emailChange ? { email, data: { nom } } : { data: { nom } });
-      if (e1) throw e1;
-      const { error: e2 } = await sb.from('profiles').update({ nom }).eq('id', user.id);
-      if (e2) throw e2;
-    }
+    const { error: e1 } = await sb.auth.updateUser(emailChange ? { email, data: { nom } } : { data: { nom } });
+    if (e1) throw e1;
+    const { error: e2 } = await sb.from('profiles').update({ nom }).eq('id', user.id);
+    if (e2) throw e2;
     profil.nom = nom; user.user_metadata = { ...user.user_metadata, nom };
     rendre();
     if (emailChange) { $('#p-email').value = email; msg('#p-msg', `Nom enregistré. Un lien de confirmation a été envoyé à ${email} : l'adresse changera quand vous l'aurez ouvert.`, 'ok'); }
@@ -416,7 +399,7 @@ $('#f-pass').addEventListener('submit', async e => {
   if (a !== b) return msg('#s-msg', 'Les deux mots de passe ne sont pas identiques.');
   msg('#s-msg', '');
   try {
-    if (!demo) { const { error } = await sb.auth.updateUser({ password: a }); if (error) throw error; }
+    const { error } = await sb.auth.updateUser({ password: a }); if (error) throw error;
     $('#f-pass').reset();
     msg('#s-msg', 'Mot de passe modifié.', 'ok');
   } catch (err) { msg('#s-msg', traduireErreur(err)); }
@@ -452,12 +435,10 @@ $('#del-txt').addEventListener('input', e => { $('#del-go').disabled = e.target.
 $('#del-go').addEventListener('click', async () => {
   $('#del-go').disabled = true; msg('#del-msg', '');
   try {
-    if (!demo) {
-      const { error } = await sb.rpc('supprimer_mon_compte');
-      if (error) throw error;
-      await sb.auth.signOut().catch(() => {});
-      try { localStorage.clear(); } catch (_) {}
-    }
+    const { error } = await sb.rpc('supprimer_mon_compte');
+    if (error) throw error;
+    await sb.auth.signOut().catch(() => {});
+    try { localStorage.clear(); } catch (_) {}
     $('#account').classList.add('hidden'); $('#bye').classList.remove('hidden'); window.scrollTo(0, 0);
   } catch (err) { msg('#del-msg', traduireErreur(err)); $('#del-go').disabled = false; }
 });
@@ -482,7 +463,6 @@ if (sb) {
   });
   sb.auth.getSession().then(({ data }) => { if (data.session && $('#account').classList.contains('hidden')) ouvrir(data.session.user); });
 }
-if (new URLSearchParams(location.search).has('demo')) { demo = true; ouvrir(null); }
 }
 </script>
 </body>
