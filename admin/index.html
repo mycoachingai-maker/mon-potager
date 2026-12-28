@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>Mon Potager Facile — Back-office</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
+<link rel="icon" type="image/png" href="../img/icone.png">
+<link rel="apple-touch-icon" href="../img/icone-telephone.png">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -45,8 +46,10 @@
   /* Layout */
   .app { display:grid; grid-template-columns:220px 1fr; min-height:100vh; }
   .side { background:var(--surface); border-right:1px solid var(--border); padding:28px 16px; position:sticky; top:0; height:100vh; display:flex; flex-direction:column; gap:4px; }
+  .logo img { display:block; width:170px; max-width:100%; height:auto; }
+  .logo-connexion img { display:block; width:min(230px,85%); height:auto; margin:0 auto 6px; }
   .logo { font-family:'DM Serif Display',serif; font-size:21px; color:var(--accent); padding:0 10px; }
-  .logo small { display:block; font-family:'DM Sans',sans-serif; font-size:11px; color:var(--muted); margin:2px 0 26px; }
+  .logo small { display:block; font-family:'DM Sans',sans-serif; font-size:11px; color:var(--muted); margin:8px 0 26px; }
   .nav { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:8px; border:none; background:none; cursor:pointer; color:var(--muted); text-align:left; width:100%; }
   .nav:hover { background:var(--surface2); color:var(--text); }
   .nav.active { background:var(--accent-pale); color:var(--accent); font-weight:500; }
@@ -159,7 +162,7 @@
 <!-- CONNEXION -->
 <section id="login">
   <div class="login-card">
-    <h1>🌱 Mon Potager Facile</h1>
+    <h1 class="logo-connexion"><img src="../img/logo.png" alt="Mon Potager Facile" width="800" height="239"></h1>
     <p class="sub">Back-office administrateur</p>
     <form id="login-form">
       <div class="field"><label for="l-email">Email</label><input id="l-email" type="email" autocomplete="username" required></div>
@@ -173,7 +176,7 @@
 <!-- APPLICATION -->
 <div class="app hidden" id="app">
   <aside class="side">
-    <div class="logo">🌱 Mon Potager Facile<small>Back-office</small></div>
+    <div class="logo"><img src="../img/logo.png" alt="Mon Potager Facile" width="800" height="239"><small>Back-office</small></div>
     <button class="nav active" data-view="overview">📊 Vue d'ensemble</button>
     <button class="nav" data-view="users">👥 Utilisateurs <span class="count" id="c-users"></span></button>
     <button class="nav" data-view="plants">🌿 Plantations <span class="count" id="c-plants"></span></button>
