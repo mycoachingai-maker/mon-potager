@@ -6,4 +6,8 @@
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
+  <url><loc>https://monpotagerfacile.fr/mentions-legales/</loc></url>
+  <url><loc>https://monpotagerfacile.fr/donnees-personnelles/</loc></url>
+  <url><loc>https://monpotagerfacile.fr/cgv/</loc></url>
+  <url><loc>https://monpotagerfacile.fr/contact/</loc></url>
 </urlset>

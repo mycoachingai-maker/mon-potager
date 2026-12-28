@@ -1,0 +1,32 @@
+:root{--bg:#f7f5f0;--surface:#fff;--border:#e2ddd5;--text:#1a1a18;--muted:#6b6860;--accent:#3d6b3a;--pale:#e8f2e7}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:17px;line-height:1.65}
+a{color:var(--accent)}
+.wrap{max-width:820px;margin:0 auto;padding:0 24px}
+.haut{background:var(--surface);border-bottom:1px solid var(--border)}
+.haut .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px}
+.haut img{display:block;height:46px;width:auto}
+main{padding:48px 0 64px}
+h1,h2{font-family:'DM Serif Display',serif;font-weight:400;line-height:1.2}
+h1{font-size:clamp(30px,6vw,42px)}
+h2{font-size:25px;margin:38px 0 10px;scroll-margin-top:16px}
+.maj{color:var(--muted);font-size:14px;margin:6px 0 26px}
+main p{margin-bottom:14px}
+main ul{margin:0 0 14px 22px}
+main li{margin-bottom:6px;overflow-wrap:anywhere}
+.tableau{overflow-x:auto;margin-bottom:16px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:top}
+tr:last-child td{border-bottom:none}
+th{background:var(--pale)}
+.encadre,blockquote{background:var(--surface);border:1px solid var(--accent);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+blockquote{border-color:var(--border);color:var(--muted)}
+.encadre p:last-child{margin:0}
+.btn{display:inline-block;padding:11px 18px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);text-decoration:none;font-weight:500;font-size:15px}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.boutons{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.gros{font-size:22px;font-weight:600;overflow-wrap:anywhere}
+mark{background:#ffe9a8;padding:1px 5px;border-radius:4px}
+footer{border-top:1px solid var(--border);padding:24px 0;font-size:14px;color:var(--muted)}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:8px}
+@media(max-width:480px){body{font-size:16px}.haut img{height:40px}.wrap{padding:0 18px}th,td{padding:9px 10px}}
