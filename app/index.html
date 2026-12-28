@@ -6215,11 +6215,13 @@ async function renommerPlan(id, v) {
       if (i < 0) l.push({ ...p }); else l[i] = { ...l[i], nom: p.nom }; return { ...gc, plans: l }; });
   } catch (e) { p.nom = avant; majBoutonPlans(); rendreMesPlans(ERREUR_PLAN); }
 }
+var _suppressionPlan = false;
 async function supprimerPlan(id) {
-  const p = mesPlans.find(x => x.id === id); if (!p || mesPlans.length < 2) return;
-  if (!confirm('Supprimer définitivement le plan « ' + p.nom + ' » ?')) return;
+  const p = mesPlans.find(x => x.id === id); if (!p || mesPlans.length < 2 || _suppressionPlan) return;
+  _suppressionPlan = true; // un double-clic ne doit pas supprimer deux plans
   try { await majConfigDistante(gc => ({ ...gc, plans: (gc.plans || []).filter(x => x.id !== id) })); }
   catch (e) { return rendreMesPlans(ERREUR_PLAN); }
+  finally { setTimeout(() => { _suppressionPlan = false; }, 400); }
   mesPlans = mesPlans.filter(x => x.id !== id);
   if (id === planActifId) { clearTimeout(_planSyncTimer); _planSyncTimer = null; afficherPlan(mesPlans[0]); }
   rendreMesPlans();
