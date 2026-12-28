@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mon Potager — Mon espace</title>
+<title>Mon Potager Facile — Mon espace</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -696,7 +696,7 @@
   <div class="auth-card">
     <div class="auth-logo">
       <div class="auth-logo-icon">🌿</div>
-      <div class="auth-logo-title">Mon Potager</div>
+      <div class="auth-logo-title">Mon Potager Facile</div>
       <div class="auth-logo-sub">Gérez votre jardin, où que vous soyez</div>
     </div>
     <div class="auth-tabs">
@@ -717,7 +717,7 @@
       <div id="auth-register-msg" class="auth-msg"></div>
     </div>
     <div class="auth-guest">
-      <a href="../">← Découvrir Mon Potager</a>
+      <a href="../">← Découvrir Mon Potager Facile</a>
     </div>
   </div>
 </div>
@@ -725,7 +725,7 @@
 <body>
 <div class="app">
   <nav class="sidebar">
-    <div class="logo">🌿 Mon Potager</div>
+    <div class="logo">🌿 Mon Potager Facile</div>
     <button class="nav-item active" onclick="showPage('dashboard',this)"><span class="nav-icon">⊞</span> Tableau de bord</button>
     <button class="nav-item" onclick="showPage('plants',this)"><span class="nav-icon">🌱</span> Plantations</button>
     <button class="nav-item" onclick="showPage('calendar',this)"><span class="nav-icon">📅</span> Calendrier</button>
@@ -735,7 +735,7 @@
     <div style="flex:1"></div>
     <button class="nav-item" id="nav-pricing-btn" onclick="showPage('profil',this)"><span class="nav-icon">👤</span> Mon profil</button>
     <div id="nav-user-section" class="nav-user"></div>
-    <a class="nav-about" href="../">Découvrir Mon Potager</a>
+    <a class="nav-about" href="../">Découvrir Mon Potager Facile</a>
   </nav>
   <main class="main">
 
@@ -6350,7 +6350,7 @@ function etapePaiement() {
         <p class="su-pay-renouv">Renouvellement automatique ${renouv}. Sans engagement : résiliable à tout moment depuis « Mon profil ».</p>
       </div>
       <div class="su-pay-info">
-        <div class="su-pay-secu">🔒 Paiement géré par <b>Stripe</b>. Mon Potager ne voit jamais ton numéro de carte.</div>
+        <div class="su-pay-secu">🔒 Paiement géré par <b>Stripe</b>. Mon Potager Facile ne voit jamais ton numéro de carte.</div>
         <p>En cliquant sur <b>« Payer ${prix} »</b>, tu es redirigé vers la page de paiement sécurisée de Stripe, puis ramené ici pour la validation.</p>
         ${STRIPE_MODE_TEST ? `<div class="su-pay-test"><b>🧪 Mode test</b> — aucun débit réel.<br>Carte : <code>4242 4242 4242 4242</code><br>Date : n'importe quelle date future · CVC : <code>123</code></div>` : ''}
         <div id="su-pay-msg"></div>
@@ -6814,9 +6814,9 @@ function afficherConnBlocage(r, contexte) {
     <h2 id="conn-titre">${contexte === 'expulse' ? 'Votre compte est utilisé sur un autre appareil' : 'Trop d’appareils connectés'}</h2>
     <p>${famille
       ? `Votre formule Famille permet <b>${lim} connexions en même temps</b>, et elles sont toutes utilisées.`
-      : `Votre formule permet <b>une seule connexion à la fois</b>, et Mon Potager est déjà ouvert sur un autre appareil.`}</p>
+      : `Votre formule permet <b>une seule connexion à la fois</b>, et Mon Potager Facile est déjà ouvert sur un autre appareil.`}</p>
     ${appareils.length ? `<ul class="conn-liste">${appareils.map(a => `<li><span>💻 ${escSetup(a.appareil || 'Appareil inconnu')}</span><small>${ilYA(a.last_seen)}</small></li>`).join('')}</ul>` : ''}
-    <button class="btn btn-primary conn-btn" id="conn-ici" onclick="connUtiliserIci(this)">Utiliser Mon Potager sur cet appareil</button>
+    <button class="btn btn-primary conn-btn" id="conn-ici" onclick="connUtiliserIci(this)">Utiliser Mon Potager Facile sur cet appareil</button>
     <p class="conn-aide">${famille ? `L’appareil le moins récemment utilisé${plusAncien ? ` (${escSetup(plusAncien)})` : ''} sera déconnecté.` : 'L’autre appareil sera déconnecté.'}</p>
     <button class="btn btn-ghost conn-btn" onclick="doLogout()">Se déconnecter</button>
     ${famille ? '' : '<p class="conn-aide" style="margin-top:14px">Besoin de plusieurs écrans ? La formule <b>Famille</b> permet 5 connexions simultanées.</p>'}
@@ -6831,7 +6831,7 @@ async function connUtiliserIci(btn) {
   if (btn) { btn.disabled = true; btn.textContent = 'Connexion…'; }
   const r = await verifierConnexion(true);
   if (r.ok) { masquerConnBlocage(); demarrerBattement(); return; }
-  if (btn) { btn.disabled = false; btn.textContent = 'Utiliser Mon Potager sur cet appareil'; }
+  if (btn) { btn.disabled = false; btn.textContent = 'Utiliser Mon Potager Facile sur cet appareil'; }
 }
 async function fermerConnexion() {
   arreterBattement(); masquerConnBlocage();

@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mon Potager — Calendrier de semis adapté à votre climat, plan et fiches de culture</title>
-<meta name="description" content="Mon Potager est l'application gratuite pour organiser votre jardin potager : calendrier des semis et des récoltes adapté à votre climat, 199 fiches de culture, plan du potager, suivi des plantations et stock de graines.">
+<title>Mon Potager Facile — Calendrier de semis adapté à votre climat, plan et fiches de culture</title>
+<meta name="description" content="Mon Potager Facile est l'application gratuite pour organiser votre jardin potager : calendrier des semis et des récoltes adapté à votre climat, 199 fiches de culture, plan du potager, suivi des plantations et stock de graines.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://monpotagerfacile.fr/">
 <meta name="theme-color" content="#3d6b3a">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
-<meta property="og:site_name" content="Mon Potager">
-<meta property="og:title" content="Mon Potager — le calendrier du potager adapté à votre climat">
-<meta property="og:description" content="Choisissez vos légumes, indiquez où vous jardinez : Mon Potager vous dit quoi semer, planter et récolter, semaine après semaine.">
+<meta property="og:site_name" content="Mon Potager Facile">
+<meta property="og:title" content="Mon Potager Facile — le calendrier du potager adapté à votre climat">
+<meta property="og:description" content="Choisissez vos légumes, indiquez où vous jardinez : Mon Potager Facile vous dit quoi semer, planter et récolter, semaine après semaine.">
 <meta property="og:url" content="https://monpotagerfacile.fr/">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
@@ -26,7 +26,7 @@
   "@graph": [
     {
       "@type": "WebApplication",
-      "name": "Mon Potager",
+      "name": "Mon Potager Facile",
       "url": "https://monpotagerfacile.fr/",
       "applicationCategory": "LifestyleApplication",
       "operatingSystem": "Navigateur web (ordinateur, tablette, mobile)",
@@ -41,14 +41,14 @@
     {
       "@type": "FAQPage",
       "mainEntity": [
-        { "@type": "Question", "name": "Mon Potager est-il gratuit ?",
+        { "@type": "Question", "name": "Mon Potager Facile est-il gratuit ?",
           "acceptedAnswer": { "@type": "Answer", "text": "Oui. Le plan Débutant est gratuit, sans carte bancaire : calendrier adapté à votre climat, météo locale, 5 plantations et 20 fiches de culture. Les plans Passionné (4,99 €/mois ou 39 €/an) et Famille (9,99 €/mois ou 79 €/an) débloquent toute la bibliothèque, le plan du potager et la synchronisation." } },
         { "@type": "Question", "name": "Comment le calendrier s'adapte-t-il à ma région ?",
-          "acceptedAnswer": { "@type": "Answer", "text": "À l'inscription, vous indiquez votre ville. Mon Potager en déduit votre climat parmi six zones (océanique franc, océanique aquitain, océanique dégradé, semi-continental, méditerranéen, montagnard) et décale les dates de semis, de plantation et de récolte en conséquence. Une serre avance aussi les semis et prolonge les récoltes." } },
+          "acceptedAnswer": { "@type": "Answer", "text": "À l'inscription, vous indiquez votre ville. Mon Potager Facile en déduit votre climat parmi six zones (océanique franc, océanique aquitain, océanique dégradé, semi-continental, méditerranéen, montagnard) et décale les dates de semis, de plantation et de récolte en conséquence. Une serre avance aussi les semis et prolonge les récoltes." } },
         { "@type": "Question", "name": "Faut-il installer une application ?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Non. Mon Potager fonctionne dans le navigateur, sur ordinateur, tablette et téléphone. Avec un compte, vos plantations, vos graines et votre plan sont retrouvés sur tous vos appareils." } },
+          "acceptedAnswer": { "@type": "Answer", "text": "Non. Mon Potager Facile fonctionne dans le navigateur, sur ordinateur, tablette et téléphone. Avec un compte, vos plantations, vos graines et votre plan sont retrouvés sur tous vos appareils." } },
         { "@type": "Question", "name": "Quelle surface de potager faut-il pour nourrir une famille ?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Comptez environ 25 m² par personne pour un appoint de légumes frais, 50 m² pour couvrir une bonne partie des besoins et 100 m² pour viser l'autonomie, pommes de terre comprises. Mon Potager affiche ce repère selon le nombre de personnes que vous indiquez." } },
+          "acceptedAnswer": { "@type": "Answer", "text": "Comptez environ 25 m² par personne pour un appoint de légumes frais, 50 m² pour couvrir une bonne partie des besoins et 100 m² pour viser l'autonomie, pommes de terre comprises. Mon Potager Facile affiche ce repère selon le nombre de personnes que vous indiquez." } },
         { "@type": "Question", "name": "Puis-je l'utiliser en Belgique, en Suisse ou au Luxembourg ?",
           "acceptedAnswer": { "@type": "Answer", "text": "Oui. La recherche de ville et la détection du climat fonctionnent pour la France, la Belgique, la Suisse et le Luxembourg. Vous pouvez aussi choisir votre climat à la main." } },
         { "@type": "Question", "name": "Puis-je résilier mon abonnement ?",
@@ -254,6 +254,16 @@
     .float { display: none !important; }
     body { font-size: 16px; }
   }
+  @media (max-width: 1060px) {
+    .top nav { display: none; }
+    .top .actions { margin-left: auto; }
+    .menu-btn { display: block; margin-left: 0; }
+    .top nav.open { display: flex; flex-direction: column; position: absolute; top: 68px; left: 0; right: 0; background: var(--bg); border-bottom: 1px solid var(--border); padding: 12px 24px 18px; gap: 4px; }
+    .top nav.open a { padding: 10px 0; font-size: 17px; }
+  }
+  @media (max-width: 420px) { .brand { font-size: 17px; gap: 5px; } .top .wrap { gap: 8px; padding: 0 12px; } .top .actions .btn { padding: 8px 11px; font-size: 13px; } }
+  @media (max-width: 400px) { .btn-lg { padding-left: 14px; padding-right: 14px; font-size: 15px; white-space: normal; } .hero .wrap > * { min-width: 0; } }
+  @media (max-width: 360px) { .brand { font-size: 15px; } .top .actions .btn { padding: 7px 8px; font-size: 12px; } .top .wrap { gap: 5px; padding: 0 8px; } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
 </style>
 </head>
@@ -262,7 +272,7 @@
 
 <header class="top" id="top">
   <div class="wrap">
-    <a class="brand" href="./" aria-label="Mon Potager, accueil">🌱 Mon Potager</a>
+    <a class="brand" href="./" aria-label="Mon Potager Facile, accueil">🌱 Mon Potager Facile</a>
     <nav id="menu" aria-label="Navigation principale">
       <a href="#fonctionnalites">Fonctionnalités</a>
       <a href="#comment">Comment ça marche</a>
@@ -286,7 +296,7 @@
       <div>
         <p class="eyebrow">🌿 Application de jardinage en français</p>
         <h1 id="titre">Le calendrier du potager, <em>adapté à votre climat</em></h1>
-        <p class="lead">Choisissez vos légumes, indiquez où vous jardinez et quand vous avez du temps. Mon Potager vous dit quoi semer, planter et récolter, semaine après semaine, avec 199 fiches de culture pour vous guider.</p>
+        <p class="lead">Choisissez vos légumes, indiquez où vous jardinez et quand vous avez du temps. Mon Potager Facile vous dit quoi semer, planter et récolter, semaine après semaine, avec 199 fiches de culture pour vous guider.</p>
         <div class="cta">
           <a class="btn btn-primary btn-lg" href="app/?inscription">Créer mon potager gratuitement</a>
           <a class="btn btn-ghost btn-lg" href="#comment">Comment ça marche</a>
@@ -333,7 +343,7 @@
       <div class="head-center">
         <p class="kicker">Fonctionnalités</p>
         <h2 id="t-fonct">Tout votre potager au même endroit</h2>
-        <p class="intro">Fini les carnets éparpillés et les calendriers pensés pour une autre région. Mon Potager réunit ce dont un jardinier a besoin pour s'organiser toute l'année.</p>
+        <p class="intro">Fini les carnets éparpillés et les calendriers pensés pour une autre région. Mon Potager Facile réunit ce dont un jardinier a besoin pour s'organiser toute l'année.</p>
       </div>
       <div class="features">
         <article class="feature">
@@ -395,7 +405,7 @@
         <p class="kicker">Semer au bon moment</p>
         <h2 id="t-climats">Quand semer dans votre région ?</h2>
         <p class="intro">La plupart des calendriers de jardinage sont pensés pour le Bassin parisien. Mais entre Brest, Strasbourg et Nice, la date des dernières gelées varie de plus de deux mois. Semer trop tôt, c'est perdre ses plants ; trop tard, c'est raccourcir la saison.</p>
-        <p class="intro" style="margin-top:14px">Mon Potager distingue six climats. Dans les régions froides, les semis de printemps sont décalés d'environ un mois ; sur le pourtour méditerranéen, ils sont avancés. Avec une serre, vous démarrez plus tôt et récoltez plus longtemps.</p>
+        <p class="intro" style="margin-top:14px">Mon Potager Facile distingue six climats. Dans les régions froides, les semis de printemps sont décalés d'environ un mois ; sur le pourtour méditerranéen, ils sont avancés. Avec une serre, vous démarrez plus tôt et récoltez plus longtemps.</p>
       </div>
       <div>
         <ul class="zones">
@@ -438,7 +448,7 @@
       <div class="head-center">
         <p class="kicker">Bien dimensionner</p>
         <h2 id="t-surface">Quelle surface de potager par personne ?</h2>
-        <p class="intro">C'est la question qu'on se pose en premier. Voici les repères que Mon Potager utilise pour vous conseiller selon le nombre de personnes à nourrir.</p>
+        <p class="intro">C'est la question qu'on se pose en premier. Voici les repères que Mon Potager Facile utilise pour vous conseiller selon le nombre de personnes à nourrir.</p>
       </div>
       <div class="surface">
         <div><strong>25 m²</strong><h3>par personne</h3><p>Un appoint de légumes frais en saison : salades, tomates, courgettes, aromatiques.</p></div>
@@ -513,14 +523,14 @@
         <h2 id="t-faq">Vous vous demandez peut-être…</h2>
       </div>
       <div class="faq">
-        <details><summary>Mon Potager est-il gratuit ?</summary>
+        <details><summary>Mon Potager Facile est-il gratuit ?</summary>
           <p>Oui. Le plan Débutant est gratuit, sans carte bancaire : calendrier adapté à votre climat, météo locale, 5 plantations et 20 fiches de culture. Les plans Passionné (4,99 €/mois ou 39 €/an) et Famille (9,99 €/mois ou 79 €/an) débloquent toute la bibliothèque, le plan du potager et la synchronisation.</p></details>
         <details><summary>Comment le calendrier s'adapte-t-il à ma région ?</summary>
-          <p>À l'inscription, vous indiquez votre ville. Mon Potager en déduit votre climat parmi six zones et décale les dates de semis, de plantation et de récolte en conséquence. Une serre avance aussi les semis et prolonge les récoltes. Vous pouvez changer de climat à tout moment.</p></details>
+          <p>À l'inscription, vous indiquez votre ville. Mon Potager Facile en déduit votre climat parmi six zones et décale les dates de semis, de plantation et de récolte en conséquence. Une serre avance aussi les semis et prolonge les récoltes. Vous pouvez changer de climat à tout moment.</p></details>
         <details><summary>Faut-il installer une application ?</summary>
-          <p>Non. Mon Potager fonctionne dans le navigateur, sur ordinateur, tablette et téléphone. Avec un compte, vos plantations, vos graines et votre plan sont retrouvés sur tous vos appareils.</p></details>
+          <p>Non. Mon Potager Facile fonctionne dans le navigateur, sur ordinateur, tablette et téléphone. Avec un compte, vos plantations, vos graines et votre plan sont retrouvés sur tous vos appareils.</p></details>
         <details><summary>Quelle surface de potager faut-il pour nourrir une famille ?</summary>
-          <p>Comptez environ 25 m² par personne pour un appoint de légumes frais, 50 m² pour couvrir une bonne partie des besoins et 100 m² pour viser l'autonomie, pommes de terre comprises. Mon Potager affiche ce repère selon le nombre de personnes que vous indiquez.</p></details>
+          <p>Comptez environ 25 m² par personne pour un appoint de légumes frais, 50 m² pour couvrir une bonne partie des besoins et 100 m² pour viser l'autonomie, pommes de terre comprises. Mon Potager Facile affiche ce repère selon le nombre de personnes que vous indiquez.</p></details>
         <details><summary>Puis-je l'utiliser en Belgique, en Suisse ou au Luxembourg ?</summary>
           <p>Oui. La recherche de ville et la détection du climat fonctionnent pour la France, la Belgique, la Suisse et le Luxembourg. Vous pouvez aussi choisir votre climat à la main.</p></details>
         <details><summary>Puis-je résilier mon abonnement ?</summary>
@@ -545,7 +555,7 @@
   <div class="wrap">
     <div class="cols">
       <div>
-        <a class="brand" href="./">🌱 Mon Potager</a>
+        <a class="brand" href="./">🌱 Mon Potager Facile</a>
         <p style="margin-top:10px;max-width:26em">L'application pour organiser son potager : calendrier de semis adapté au climat, fiches de culture, plan et suivi des plantations.</p>
       </div>
       <div>
@@ -567,7 +577,7 @@
         </ul>
       </div>
     </div>
-    <p class="legal">© <span id="annee">2026</span> Mon Potager. Les dates de semis sont indicatives et à ajuster selon la météo de l'année.</p>
+    <p class="legal">© <span id="annee">2026</span> Mon Potager Facile. Les dates de semis sont indicatives et à ajuster selon la météo de l'année.</p>
   </div>
 </footer>
 
