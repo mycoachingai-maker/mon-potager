@@ -125,6 +125,25 @@
   .field label { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .06em; }
   .field input, .field select { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 14px; background: var(--bg); color: var(--text); outline: none; transition: border .15s; }
   .field input:focus, .field select:focus { border-color: var(--accent); }
+  .modal.modal-fiche { width:640px; max-height:92vh; max-height:92dvh; overflow-y:auto; }
+  .field textarea { width:100%; padding:10px 14px; border:1px solid var(--border); border-radius:8px; font-family:'DM Sans',sans-serif; font-size:14px; line-height:1.5; background:var(--bg); color:var(--text); outline:none; resize:vertical; min-height:70px; }
+  .field textarea:focus { border-color:var(--accent); }
+  .ff-g { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
+  .ff-g .full { grid-column:1/-1; }
+  .ff { border:1px solid var(--border); border-radius:12px; margin-top:4px; }
+  .ff > summary { cursor:pointer; padding:14px 16px; font-weight:500; font-size:14px; color:var(--accent); background:var(--accent-pale); border-radius:12px; }
+  .ff[open] > summary { border-radius:12px 12px 0 0; }
+  .ff-corps { padding:18px 16px 4px; }
+  .ff-note { font-size:13px; color:var(--text-muted); line-height:1.5; margin-bottom:16px; }
+  .ff-cal { margin-bottom:12px; }
+  .ff-cal > span { display:block; font-size:12px; font-weight:500; margin-bottom:5px; }
+  .ff-mois { display:grid; grid-template-columns:repeat(12,1fr); gap:3px; }
+  .ff-mois button { border:1px solid var(--border); background:var(--bg); color:var(--text-muted); border-radius:5px; height:32px; padding:0; font:500 11px 'DM Sans',sans-serif; cursor:pointer; }
+  .ff-mois button[aria-pressed=true] { background:var(--c); border-color:var(--c); color:#fff; }
+  .ff-mois button.clair[aria-pressed=true] { color:#17323d; }
+  .btn-modif { background:none; border:1px solid var(--border); border-radius:6px; padding:7px 10px; font-size:12px; cursor:pointer; }
+  .btn-modif:hover { background:var(--accent-pale); }
+  @media (max-width:480px) { .ff-g { grid-template-columns:1fr; } .ff-mois { gap:2px; } }
   .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
   .btn { padding: 10px 20px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer; border: none; font-weight: 500; transition: all .15s; }
   .btn-primary { background: var(--accent); color: white; }
@@ -1276,31 +1295,54 @@
 
 <!-- MODAL ADD -->
 <div class="modal-overlay" id="modal">
-  <div class="modal">
-    <div class="modal-title">Nouvelle plantation</div>
+  <div class="modal modal-fiche" role="dialog" aria-modal="true" aria-labelledby="f-titre">
+    <div class="modal-title" id="f-titre">Nouvelle plantation</div>
     <div class="field">
-      <label>Légume / plante</label>
-      <select id="f-name" onchange="fillCustom()">
-        <option value="">Choisir…</option>
-        <option>Tomate 🍅</option><option>Courgette 🥒</option><option>Carotte 🥕</option>
-        <option>Laitue 🥬</option><option>Haricot 🫘</option><option>Poivron 🫑</option>
-        <option>Aubergine 🍆</option><option>Basilic 🌿</option><option>Persil 🌿</option>
-        <option value="Autre">Autre…</option>
-      </select>
+      <label for="f-name">Légume / plante</label>
+      <input type="text" id="f-name" list="f-noms" maxlength="60" autocomplete="off" placeholder="Choisissez ou écrivez un nom : Betterave, Ail…" oninput="fillCustom()">
+      <datalist id="f-noms"></datalist>
     </div>
-    <div class="field" id="custom-field" style="display:none"><label>Nom</label><input type="text" id="f-custom" placeholder="ex: Concombre, Ail…"></div>
-    <div class="field"><label>Variété (optionnel)</label><input type="text" id="f-variety" placeholder="ex: Cœur de bœuf, Nantaise…"></div>
-    <div class="field"><label>Date de semis</label><input type="date" id="f-date"></div>
-    <div class="field"><label>Statut</label>
-      <select id="f-status">
-        <option value="planted">Semé / Planté</option>
-        <option value="growing">En croissance</option>
-        <option value="harvest">Prêt à récolter</option>
-      </select>
+    <div class="ff-g" id="custom-field" style="display:none">
+      <div class="field"><label for="f-emoji">Icône</label><select id="f-emoji"></select></div>
+      <div class="field"><label for="f-cat">Catégorie</label><select id="f-cat">
+        <option value="légume">Légume</option><option value="aromatique">Aromatique</option><option value="fruitier">Fruitier</option><option value="fleur">Fleur</option><option value="arbuste">Arbuste</option><option value="perpétuel">Perpétuel</option><option value="engrais vert">Engrais vert</option><option value="autre">Autre</option>
+      </select></div>
     </div>
+    <div class="ff-g">
+      <div class="field full"><label for="f-variety">Variété (optionnel)</label><input type="text" id="f-variety" maxlength="80" placeholder="ex: Cœur de bœuf, Nantaise…"></div>
+      <div class="field"><label for="f-date">Date de semis</label><input type="date" id="f-date"></div>
+      <div class="field"><label for="f-status">Statut</label>
+        <select id="f-status">
+          <option value="planted">Semé / Planté</option>
+          <option value="growing">En croissance</option>
+          <option value="harvest">Prêt à récolter</option>
+        </select>
+      </div>
+    </div>
+    <details class="ff" id="ff">
+      <summary>📋 Fiche de culture (facultatif)</summary>
+      <div class="ff-corps" oninput="ffTouche=true">
+        <p class="ff-note" id="ff-note"></p>
+        <div class="ff-g"><div class="field full"><label for="ff-description">Description</label><textarea id="ff-description" maxlength="600" placeholder="Présentation de la plante, goût, utilisation…"></textarea></div></div>
+        <div class="fiche-section-title">Calendrier annuel</div>
+        <p class="ff-note">Touchez les mois concernés.</p>
+        <div id="ff-cal"></div>
+        <div class="fiche-section-title">Conditions de culture</div>
+        <div class="ff-g"><div class="field "><label for="ff-exposition">Exposition</label><input type="text" id="ff-exposition" maxlength="200" placeholder="ex: Plein soleil à mi-ombre"></div><div class="field "><label for="ff-rusticite">Rusticité</label><input type="text" id="ff-rusticite" maxlength="200" placeholder="ex: Supporte -5°C en terre"></div><div class="field"><label for="ff-difficulte">Difficulté</label><select id="ff-difficulte"><option value="">Non renseigné</option><option value="1">1 – Très facile</option><option value="2">2 – Facile</option><option value="3">3 – Moyenne</option><option value="4">4 – Difficile</option><option value="5">5 – Très difficile</option></select></div><div class="field"><label for="ff-eau">Besoin en eau</label><select id="ff-eau"><option value="">Non renseigné</option><option value="1">1 – Très faible</option><option value="2">2 – Faible</option><option value="3">3 – Moyen</option><option value="4">4 – Élevé</option><option value="5">5 – Très élevé</option></select></div><div class="field "><label for="ff-sol">Type de sol</label><input type="text" id="ff-sol" maxlength="200" placeholder="ex: Profond, meuble"></div><div class="field "><label for="ff-ph">pH du sol</label><input type="text" id="ff-ph" maxlength="200" placeholder="ex: 6,0–7,5"></div></div>
+        <div class="fiche-section-title">Semis &amp; Plantation</div>
+        <div class="ff-g"><div class="field "><label for="ff-profondeur_semis">Profondeur semis</label><input type="text" id="ff-profondeur_semis" maxlength="200" placeholder="ex: 2–3 cm"></div><div class="field "><label for="ff-temp_levee">Température levée</label><input type="text" id="ff-temp_levee" maxlength="200" placeholder="ex: 10–18°C"></div><div class="field "><label for="ff-temps_levee">Temps de levée</label><input type="text" id="ff-temps_levee" maxlength="200" placeholder="ex: 10–14 jours"></div><div class="field "><label for="ff-espacement">Espacement</label><input type="text" id="ff-espacement" maxlength="200" placeholder="ex: 10–15 cm"></div><div class="field "><label for="ff-ecart_rangs">Écart des rangs</label><input type="text" id="ff-ecart_rangs" maxlength="200" placeholder="ex: 25–30 cm"></div></div>
+        <div class="fiche-section-title">Croissance &amp; Entretien</div>
+        <div class="ff-g"><div class="field "><label for="ff-cycle">Cycle de vie</label><input type="text" id="ff-cycle" maxlength="200" placeholder="ex: Annuelle, vivace…"></div><div class="field "><label for="ff-hauteur">Hauteur adulte</label><input type="text" id="ff-hauteur" maxlength="200" placeholder="ex: 30–40 cm"></div><div class="field full"><label for="ff-entretien">Entretien</label><textarea id="ff-entretien" maxlength="600" placeholder="ex: Éclaircir à 10 cm, arroser régulièrement…"></textarea></div><div class="field full"><label for="ff-pollinisation">Pollinisation</label><input type="text" id="ff-pollinisation" maxlength="200" placeholder="ex: Par les insectes"></div></div>
+        <div class="fiche-section-title">Graines &amp; Multiplication</div>
+        <div class="ff-g"><div class="field "><label for="ff-multiplication">Multiplication</label><input type="text" id="ff-multiplication" maxlength="200" placeholder="ex: Semis direct en pleine terre"></div><div class="field "><label for="ff-conservation_graines">Conservation graines</label><input type="text" id="ff-conservation_graines" maxlength="200" placeholder="ex: 4–5 ans"></div></div>
+        <div class="fiche-section-title">Associations</div>
+        <div class="ff-g"><div class="field full"><label for="ff-associations_bonnes">✓ Bonnes voisines</label><input type="text" id="ff-associations_bonnes" maxlength="300" placeholder="ex: Oignon, Laitue"></div><div class="field full"><label for="ff-associations_mauvaises">✗ À éviter</label><input type="text" id="ff-associations_mauvaises" maxlength="300" placeholder="ex: Carotte, Haricot"></div></div>
+        <p><button type="button" class="btn btn-ghost" id="ff-origine" style="display:none;margin-bottom:14px" onclick="ficheOrigine()">↺ Rétablir la fiche d'origine</button></p>
+      </div>
+    </details>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeModal()">Annuler</button>
-      <button class="btn btn-primary" onclick="addPlant()">Ajouter</button>
+      <button class="btn btn-primary" id="f-valider" onclick="addPlant()">Ajouter</button>
     </div>
   </div>
 </div>
@@ -1665,7 +1707,7 @@ function renderDashboard() {
   el.innerHTML = plants.map(p=>{
     const d=p.lastWater||0, cls=d===0?'green':d<=2?'orange':'grey';
     const lbl=d===0?"Aujourd'hui":d===1?'Hier':`Il y a ${d}j`;
-    return `<div class="arrosage-status"><div class="dot ${cls}"></div><span class="as-name">${p.name.split(' ')[0]}</span><span class="as-date">${lbl}</span><button onclick="water('${jsChaine(p.id)}')" style="background:var(--accent-pale);border:none;border-radius:6px;padding:4px 10px;font-size:11px;color:var(--accent);cursor:pointer;font-family:'DM Sans',sans-serif">💧</button></div>`;
+    return `<div class="arrosage-status"><div class="dot ${cls}"></div><span class="as-name">${escSetup(nomSansEmoji(p.name))}</span><span class="as-date">${lbl}</span><button onclick="water('${jsChaine(p.id)}')" style="background:var(--accent-pale);border:none;border-radius:6px;padding:4px 10px;font-size:11px;color:var(--accent);cursor:pointer;font-family:'DM Sans',sans-serif">💧</button></div>`;
   }).join('');
 }
 // L'identifiant est un nombre à la création, mais du texte une fois relu dans la base
@@ -1676,26 +1718,27 @@ function water(id){ const p=plants.find(x=>memeId(x.id,id)); if(p){p.lastWater=0
 // PLANTS
 // ═══════════════════════════════════════
 function renderPlants() {
-  const emojis={'Tomate':'🍅','Courgette':'🥒','Carotte':'🥕','Laitue':'🥬','Haricot':'🫘','Poivron':'🫑','Aubergine':'🍆','Basilic':'🌿','Persil':'🌿'};
   const statusLabel={planted:'Semé',growing:'En croissance',harvest:'À récolter'};
   const statusClass={planted:'status-planted',growing:'status-growing',harvest:'status-harvest'};
   const grid=document.getElementById('plants-grid');
   grid.innerHTML=plants.map(p=>{
-    const key=p.name.split(' ')[0], emoji=emojis[key]||'🌱';
-    const dateStr=new Date(p.date).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
-    const fiche=getFiche(p.name);
-    const shortDesc=fiche?fiche.desc.substring(0,90)+'…':'';
+    const nom=nomSansEmoji(p.name), emoji=emojiPlante(p.name);
+    const dateStr=p.date?new Date(p.date).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}):'';
+    const cle=cleFiche(nom), fiche=cle?ficheAffichee(cle):null, plein=cleBiblio(nom)||Object.keys(fiche||{}).some(k=>k!=='emoji'&&k!=='cat'), desc=fiche&&fiche.description||'';
+    const shortDesc=desc.length>90?desc.substring(0,90)+'…':desc;
+    const id=jsChaine(p.id);
     const isFav=p.fav||false;
     return `<div class="plant-card">
       <button class="btn-star ${isFav?'active':''}" onclick="toggleFav('${jsChaine(p.id)}')" title="${isFav?'Retirer des favoris':'Ajouter aux favoris'}">⭐</button>
       <div class="plant-emoji">${emoji}</div>
-      <div class="plant-name">${key}</div>
-      <div class="plant-variety">${p.variety||'—'}</div>
-      ${shortDesc?`<div class="plant-desc-short">${shortDesc}</div>`:''}
+      <div class="plant-name">${escSetup(nom)}</div>
+      <div class="plant-variety">${escSetup(p.variety||'—')}</div>
+      ${shortDesc?`<div class="plant-desc-short">${escSetup(shortDesc)}</div>`:''}
       <div><span class="plant-status ${statusClass[p.status]}">${statusLabel[p.status]}</span></div>
-      <div class="plant-date">Semé le ${dateStr}</div>
+      ${dateStr?`<div class="plant-date">Semé le ${dateStr}</div>`:''}
       <div class="plant-actions">
-        ${fiche?`<button class="btn-fiche" onclick="openFiche('${key}')">📋 Fiche culture</button>`:''}
+        ${plein?`<button class="btn-fiche" onclick="calFiche('${jsChaine(cle)}')">📋 Fiche culture</button>`:`<button class="btn-fiche" onclick="modifierPlante('${id}',true)">📋 Remplir la fiche</button>`}
+        <button class="btn-modif" onclick="modifierPlante('${id}')" title="Modifier" aria-label="Modifier ${escSetup(nom)}">✏️</button>
         <button class="btn-del" onclick="deletePlant('${jsChaine(p.id)}')">🗑</button>
       </div>
     </div>`;
@@ -1916,24 +1959,110 @@ function buildSemisItem(s, isFav) {
 // ═══════════════════════════════════════
 // MODAL
 // ═══════════════════════════════════════
-function openModal(){ document.getElementById('f-date').value=new Date().toISOString().split('T')[0]; document.getElementById('modal').classList.add('open'); }
+var FF_TEXTES = ['description','exposition','rusticite','sol','ph','profondeur_semis','temp_levee','temps_levee','espacement','ecart_rangs','cycle','hauteur','entretien','pollinisation','multiplication','conservation_graines'];
+var FF_NOTES = ['difficulte','eau'], FF_LISTES = ['associations_bonnes','associations_mauvaises'];
+var FF_CAL = [['cal_abri','Semis sous abri','#7ec8e3'],['cal_ext','Semis extérieur','#5a9456'],['cal_plant','Plantation','#3d6b3a'],['cal_recolte','Récolte','#c47a2b'],['cal_taille','Taille / Pinçage','#9b59b6']];
+var FF_EMOJIS = ['🌱','🌿','🥬','🥦','🥕','🥔','🧅','🧄','🍅','🍆','🌶️','🫑','🥒','🎃','🌽','🫘','🫛','🍓','🍇','🍈','🍉','🍋','🍎','🍐','🍑','🍒','🫐','🥝','🌻','🌼','🌸','🌹','🌾','🍀','🍄','🌳'];
+var ffTouche = false, ffDepart = {}, ffNom = null, plantModif = null;
+
+function ffRemplir(f) {
+  [...FF_TEXTES, ...FF_NOTES].forEach(k => { document.getElementById('ff-' + k).value = f[k] || ''; });
+  FF_LISTES.forEach(k => { document.getElementById('ff-' + k).value = (f[k] || []).join(', '); });
+  document.getElementById('ff-cal').innerHTML = FF_CAL.map(([k, l, c], i) => `<div class="ff-cal" role="group" aria-label="${l}"><span>${l}</span><div class="ff-mois" data-k="${k}" style="--c:${c}">${MN_SHORT.map((m, n) =>
+    `<button type="button" class="${i ? '' : 'clair'}" aria-pressed="${(f[k] || []).includes(n + 1)}" aria-label="${m}" title="${m}" onclick="this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')!=='true');ffTouche=true">${m[0]}</button>`).join('')}</div></div>`).join('');
+  ffDepart = ffLire(); ffTouche = false;
+}
+function ffLire() {
+  const f = {};
+  FF_TEXTES.forEach(k => { f[k] = document.getElementById('ff-' + k).value.trim(); });
+  FF_NOTES.forEach(k => { f[k] = Number(document.getElementById('ff-' + k).value) || 0; });
+  FF_LISTES.forEach(k => { f[k] = document.getElementById('ff-' + k).value.split(',').map(x => x.replace(/["<>&\\]/g, '').trim()).filter(Boolean); });
+  document.querySelectorAll('#ff-cal .ff-mois').forEach(z => { f[z.dataset.k] = [...z.children].flatMap((b, i) => b.getAttribute('aria-pressed') === 'true' ? [i + 1] : []); });
+  return f;
+}
+function nomSaisi() {
+  const n = nomSansEmoji(document.getElementById('f-name').value).replace(/["<>&\\]/g, '').replace(/\s+/g, ' ').trim();
+  const connu = [...ALL_PLANTS.map(p => p.name), ...Object.keys(mesFiches)].find(x => x.toLowerCase() === n.toLowerCase());
+  return connu || n;
+}
+// Le nom change : on propose la fiche connue, sans écraser ce qui a déjà été saisi
+function fillCustom(force) {
+  const n = nomSaisi(), biblio = ALL_PLANTS.find(p => p.name === n), perso = fichePerso(n);
+  document.getElementById('custom-field').style.display = n && !biblio ? '' : 'none';
+  if (n === ffNom && force !== true) return;
+  ffNom = n;
+  if (perso && !biblio) { document.getElementById('f-emoji').value = perso.emoji || '🌱'; document.getElementById('f-cat').value = perso.cat || 'légume'; }
+  document.getElementById('ff-origine').style.display = perso && biblio ? '' : 'none';
+  const verrou = biblio && BIBLIO_DATA[n] && !ficheAccessible(n), cle = cleFiche(n), garde = ffTouche && force !== true;
+  if (!garde) ffRemplir(cle ? ficheSaisie(cle) : {});
+  document.getElementById('ff-note').textContent = garde ? 'Vos informations sont conservées.'
+    : perso ? 'Voici votre fiche. Modifiez ce que vous voulez.'
+    : verrou ? 'La fiche complète de cette plante est réservée au plan Passionné. Vous pouvez remplir la vôtre ici.'
+    : cle ? `Fiche « ${cle} » déjà remplie : vous pouvez la modifier.`
+    : 'Remplissez seulement ce que vous connaissez : vous pourrez compléter plus tard.';
+}
+function preparerModal(p) {
+  plantModif = p ? p.id : null;
+  document.getElementById('f-noms').innerHTML = [...new Set([...ALL_PLANTS.map(x => x.name), ...Object.keys(mesFiches)])].sort((a, b) => a.localeCompare(b, 'fr')).map(n => `<option value="${escSetup(n)}">`).join('');
+  document.getElementById('f-emoji').innerHTML = FF_EMOJIS.map(e => `<option>${e}</option>`).join('');
+  document.getElementById('f-titre').textContent = p ? 'Modifier la plantation' : 'Nouvelle plantation';
+  document.getElementById('f-valider').textContent = p ? 'Enregistrer' : 'Ajouter';
+  const nom = document.getElementById('f-name');
+  nom.value = p ? nomSansEmoji(p.name) : ''; nom.readOnly = !!p; nom.style.borderColor = '';
+  document.getElementById('f-emoji').value = '🌱'; document.getElementById('f-cat').value = 'légume';
+  document.getElementById('f-variety').value = p && p.variety || '';
+  document.getElementById('f-date').value = p ? p.date || '' : new Date().toISOString().split('T')[0];
+  document.getElementById('f-status').value = p && p.status || 'planted';
+  document.getElementById('ff').open = false;
+  fillCustom(true);
+  document.getElementById('modal').classList.add('open');
+  document.querySelector('#modal .modal').scrollTop = 0;
+}
+function openModal(){ preparerModal(null); }
+function modifierPlante(id, fiche) {
+  const p = plants.find(x => memeId(x.id, id)); if (!p) return;
+  preparerModal(p);
+  if (fiche) document.getElementById('ff').open = true;
+}
 function closeModal(){ document.getElementById('modal').classList.remove('open'); }
-function fillCustom(){ document.getElementById('custom-field').style.display=document.getElementById('f-name').value==='Autre'?'block':'none'; }
+function ficheOrigine() {
+  const n = nomSaisi(), k = clePerso(n);
+  if (!k || !confirm('Effacer vos modifications et rétablir la fiche d’origine de « ' + n + ' » ?')) return;
+  delete mesFiches[k]; enregistrerFiches(); fillCustom(true); appliquerConfigPotager();
+}
+// N'enregistre que ce qui a été changé par rapport à la fiche proposée
+function enregistrerFicheSaisie(n) {
+  const f = ffLire(), biblio = ALL_PLANTS.some(p => p.name === n), avant = fichePerso(n), diff = { ...(avant || {}) };
+  const change = k => JSON.stringify(f[k]) !== JSON.stringify(ffDepart[k]);
+  let modif = false;
+  [...FF_TEXTES, ...FF_NOTES, ...FF_LISTES].filter(change).forEach(k => { diff[k] = f[k]; modif = true; });
+  if (FF_CAL.some(([k]) => change(k))) { FF_CAL.forEach(([k]) => { diff[k] = f[k]; }); modif = true; }
+  if (!biblio) {
+    const emoji = document.getElementById('f-emoji').value, cat = document.getElementById('f-cat').value;
+    if (diff.emoji !== emoji || diff.cat !== cat) { diff.emoji = emoji; diff.cat = cat; modif = true; }
+  }
+  if (!modif) return;
+  mesFiches[clePerso(n) || n] = diff; enregistrerFiches();
+}
 function addPlant(){
-  let name=document.getElementById('f-name').value;
-  if(name==='Autre') name=document.getElementById('f-custom').value||'Plante';
-  if(!name) return;
-  const variety=document.getElementById('f-variety').value;
-  const date=document.getElementById('f-date').value||new Date().toISOString().split('T')[0];
+  const nom = nomSaisi(), champ = document.getElementById('f-name');
+  if (!nom) { champ.style.borderColor = '#c0392b'; champ.focus(); return; }
+  const variety=document.getElementById('f-variety').value.trim();
   const status=document.getElementById('f-status').value;
-  plants.push({id:Date.now(),name,variety,date,status,lastWater:0});
-  save(); closeModal(); renderAll();
+  const date=document.getElementById('f-date').value||new Date().toISOString().split('T')[0];
+  enregistrerFicheSaisie(nom);
+  const p = plantModif === null ? null : plants.find(x => memeId(x.id, plantModif));
+  if (p) Object.assign(p, { name: nom + ' ' + emojiPlante(nom), variety, date, status });
+  else plants.push({id:Date.now(),name:nom+' '+emojiPlante(nom),variety,date,status,lastWater:0});
+  save(); closeModal(); appliquerConfigPotager();
+  if (p) return;
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
   document.getElementById('page-plants').classList.add('active');
   document.querySelectorAll('.nav-item')[1].classList.add('active');
 }
-document.getElementById('modal').addEventListener('click',function(e){if(e.target===this)closeModal();});
+// Un clic à côté ne ferme pas la fenêtre si la fiche est en cours de saisie
+document.getElementById('modal').addEventListener('click',function(e){if(e.target===this&&!ffTouche)closeModal();});
 
 
 // ═══════════════════════════════════════════════════════════════════
@@ -3411,7 +3540,7 @@ function showAssocPanel(obj) {
   if (planAssoc) { good = [...planAssoc.good]; bad = [...planAssoc.bad]; }
 
   // Also pull from BIBLIO_DATA if present
-  const biblio = BIBLIO_DATA[obj.plantKey];
+  const biblio = ficheAffichee(obj.plantKey);
   if (biblio) {
     (biblio.associations_bonnes || []).forEach(g => { if (!good.includes(g)) good.push(g); });
     (biblio.associations_mauvaises || []).forEach(b => { if (!bad.includes(b)) bad.push(b); });
@@ -3937,7 +4066,7 @@ function renderBiblio() {
   `).join('');
 }
 
-async function openBiblioFiche(name, emoji, cat) {
+function openBiblioFiche(name, emoji, cat) {
   document.getElementById('biblio-overlay').classList.add('open');
   document.getElementById('bp-emoji').textContent = emoji;
   document.getElementById('bp-name').textContent = name;
@@ -3946,6 +4075,13 @@ async function openBiblioFiche(name, emoji, cat) {
   document.getElementById('biblio-loading').style.display = 'flex';
   { const z = document.getElementById('bp-actions'); if (z) z.innerHTML = ''; }
   document.getElementById('biblio-body').querySelector('.biblio-fiche-content')?.remove();
+
+  // Fiche complétée par l'utilisateur
+  if (fichePerso(name)) {
+    const e = v => typeof v === 'string' ? escSetup(v) : Array.isArray(v) ? v.map(e) : v, f = ficheSaisie(name), d = f.description;
+    f._perso = true; renderBiblioFiche(name, emoji, { ...Object.fromEntries(Object.entries(f).map(([k, v]) => [k, e(v)])), description: d });
+    return;
+  }
 
   // 1. Use runtime cache first (already loaded)
   if (biblioCache[name]) {
@@ -3960,58 +4096,8 @@ async function openBiblioFiche(name, emoji, cat) {
     return;
   }
 
-  // 3. Fallback: generate via API for unknown plants
-  try {
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1000,
-        system: `Tu es un expert en jardinage et permaculture. Génère une fiche de culture complète en JSON (sans markdown, sans backticks, uniquement le JSON brut).
-La structure exacte à respecter :
-{
-  "description": "2-3 phrases de description générale",
-  "sci": "nom scientifique",
-  "exposition": "...",
-  "rusticite": "...",
-  "difficulte": 1-5,
-  "sol": "...",
-  "ph": "...",
-  "eau": 1-5,
-  "profondeur_semis": "...",
-  "temp_levee": "...",
-  "temps_levee": "...",
-  "espacement": "...",
-  "ecart_rangs": "...",
-  "cycle": "...",
-  "hauteur": "...",
-  "entretien": "...",
-  "pollinisation": "...",
-  "multiplication": "...",
-  "conservation_graines": "...",
-  "cal_abri": [mois en chiffres 1-12],
-  "cal_ext": [mois en chiffres 1-12],
-  "cal_plant": [mois en chiffres 1-12],
-  "cal_recolte": [mois en chiffres 1-12],
-  "cal_taille": [mois en chiffres 1-12],
-  "associations_bonnes": ["plante1","plante2"],
-  "associations_mauvaises": ["plante1","plante2"]
-}`,
-        messages: [{ role: 'user', content: `Fiche de culture pour : ${name}` }]
-      })
-    });
-
-    const data = await response.json();
-    const text = data.content.map(i=>i.text||'').join('');
-    const clean = text.replace(/```json|```/g,'').trim();
-    const fiche = JSON.parse(clean);
-    biblioCache[name] = fiche;
-    renderBiblioFiche(name, emoji, fiche);
-  } catch(err) {
-    document.getElementById('biblio-loading').style.display = 'none';
-    document.getElementById('biblio-body').innerHTML += `<p style="color:#c0392b;padding:20px">Erreur lors du chargement de la fiche. Veuillez réessayer.</p>`;
-  }
+  // 3. Aucune fiche pour cette plante
+  renderBiblioFiche(name, emoji, { description: 'Pas encore de fiche pour cette plante.' });
 }
 
 function renderBiblioFiche(name, emoji, f) {
@@ -4098,7 +4184,7 @@ function renderBiblioFiche(name, emoji, f) {
   // Bouton « Ajouter » en haut à droite de la fiche, à côté de la fermeture
   const dejaLa = plants.some(p => memePlante(p.name, name));
   const addBtn = dejaLa
-    ? `<button class="biblio-add-btn bp-ajoute" onclick="closeBiblio();switchPlantTab('mine')" title="Voir mes plantations">✓ Dans mes plantations</button>`
+    ? `<button class="biblio-add-btn" onclick="modifierDepuisFiche('${jsChaine(name)}')">✏️ Modifier</button><button class="biblio-add-btn bp-ajoute" onclick="closeBiblio();switchPlantTab('mine')" title="Voir mes plantations">✓ Dans mes plantations</button>`
     : `<button class="biblio-add-btn" onclick="addFromBiblio('${name.replace(/'/g,"\\'")}','${emoji}')">+ Ajouter</button>`;
   const zoneAjout = document.getElementById('bp-actions');
   if (zoneAjout) zoneAjout.innerHTML = addBtn;
@@ -4109,6 +4195,10 @@ function renderBiblioFiche(name, emoji, f) {
   document.getElementById('biblio-body').appendChild(content);
 }
 
+function modifierDepuisFiche(name) {
+  const p = plants.find(x => clePlante(x.name) === clePlante(name)) || plants.find(x => memePlante(x.name, name));
+  if (p) { closeBiblio(); modifierPlante(p.id, true); }
+}
 function addFromBiblio(name, emoji) {
   if (plants.length >= getPlanLimit('plants')) { showUpgradeModal('plantations', getPlanLimit('plants')); return; }
   const status = 'planted';
@@ -4283,7 +4373,7 @@ function renderMiniCal(month, year) {
   if (plants.length > 0) {
     for (let d = 1; d <= lastDate; d += 2) {
       if (!dayActions[d]) dayActions[d] = { abri:[], ext:[], plant:[], recolte:[], taille:[], water:[] };
-      dayActions[d].water = plants.map(p => ({ n: p.name.split(' ')[0], e: '' }));
+      dayActions[d].water = plants.map(p => ({ n: escSetup(nomSansEmoji(p.name)), e: '' }));
     }
   }
 
@@ -4406,7 +4496,7 @@ function openDayPopup(day, month, year) {
       html += `<div class="day-action-group">
         <span class="day-action-label water">💧 Arrosage</span>
         <div class="day-action-chips">
-          ${plants.map(p => `<span class="day-chip">${p.name.split(' ')[0]}</span>`).join('')}
+          ${plants.map(p => `<span class="day-chip">${escSetup(nomSansEmoji(p.name))}</span>`).join('')}
         </div>
       </div>`;
       if (!mainTip) mainTip = 'Arrosez de préférence tôt le matin ou en soirée pour limiter l\'évaporation. Évitez de mouiller les feuilles.';
@@ -5307,7 +5397,7 @@ async function doLogout() {
   // Clear local data
   plants = []; seeds = []; canvasObjects = [];
   try { localStorage.removeItem('potager_plan_canvas'); } catch (e) {}
-  oublierConfigPotager();
+  oublierConfigPotager(); mesFiches = {}; fichesChargees = false; try { localStorage.removeItem('potager_fiches'); } catch (e) {}
   oublierBrouillonSetup();
   { const ov = document.getElementById('setup-ov'); if (ov) ov.style.display = 'none'; }
   currentPlan = 'free'; currentPlanExpires = null; applyPlanRestrictions();
@@ -5460,7 +5550,9 @@ function debounceSyncPlan() {
 // ── Guest restriction: limit biblio to 10 plants ──────
 const _origOpenBiblioFiche = openBiblioFiche;
 window.openBiblioFiche = function(name, emoji, cat) {
-  if (!ficheAccessible(name)) { ficheVerrouillee(); return; }
+  // Une fiche remplie par l'utilisateur, ou une plante hors bibliothèque, n'est jamais verrouillée
+  const perso = fichePerso(name);
+  if (!ficheAccessible(name) && !perso && BIBLIO_DATA[name]) { ficheVerrouillee(); return; }
   _origOpenBiblioFiche(name, emoji, cat);
 };
 
@@ -5602,6 +5694,48 @@ function lireConfigPotager() {
   try { return JSON.parse(localStorage.getItem('potager_config') || 'null') || {}; } catch (e) { return {}; }
 }
 var potagerConfig = lireConfigPotager();
+
+// ── Fiches remplies par l'utilisateur ──────────────────────
+// { "Nom": { champs modifiés ou ajoutés } }, enregistré dans profiles.garden_config.fiches
+function lireFichesLocales(uid) {
+  try { const d = JSON.parse(localStorage.getItem('potager_fiches') || 'null'); return d && d.uid === uid && d.fiches || {}; } catch (e) { return {}; }
+}
+var mesFiches = lireFichesLocales(''), fichesChargees = false;
+function ecrireFichesLocales() {
+  const uid = typeof currentUser !== 'undefined' && currentUser ? currentUser.id : '';
+  try { localStorage.setItem('potager_fiches', JSON.stringify({ uid, fiches: mesFiches })); } catch (e) {}
+}
+function enregistrerFiches() { ecrireFichesLocales(); sauverConfigDistante(); }
+function clePerso(n) { const c = clePlante(n); return Object.keys(mesFiches || {}).find(k => k.toLowerCase() === c) || null; }
+function fichePerso(n) { const k = clePerso(n); return k ? mesFiches[k] : null; }
+function cleBiblio(n) {
+  const nom = nomSansEmoji(n), mot = nom.split(' ')[0];
+  return [nom, mot, mot === 'Haricot' ? 'Haricot vert' : ''].find(x => x && BIBLIO_DATA[x]) || null;
+}
+function cleFiche(n) { return clePerso(n) || cleBiblio(n); }
+function emojiPlante(n) {
+  const nom = nomSansEmoji(n), connu = ALL_PLANTS.find(p => p.name === nom), perso = fichePerso(nom);
+  if (connu) return connu.emoji;
+  if (perso && perso.emoji) return perso.emoji;
+  const dansNom = String(n).replace(nom, '').trim(); if (dansNom) return dansNom;
+  const proche = ALL_PLANTS.find(p => p.name === cleBiblio(nom)); return proche ? proche.emoji : '🌱';
+}
+// Fiche affichée : la bibliothèque (si la formule y donne accès) complétée par les ajouts de l'utilisateur
+function ficheAffichee(n) {
+  const b = cleBiblio(n);
+  return { ...(b && ficheAccessible(b) ? BIBLIO_DATA[b] : {}), ...(fichePerso(n) || {}) };
+}
+// Les mois saisis par l'utilisateur sont gardés tels quels ; ceux de la bibliothèque suivent le climat
+function calendrierPlante(n) {
+  const p = fichePerso(n), b = cleBiblio(n);
+  if (p && p.cal_abri) return calendrierDepuisFiche(p);
+  return b ? adapterCalendrier(calendrierDepuisFiche(BIBLIO_DATA[b])) : null;
+}
+function ficheSaisie(n) {
+  const f = ficheAffichee(n); if (!f.cal_abri) return f;
+  const c = calendrierPlante(n);
+  return { ...f, cal_abri: c.abri, cal_ext: c.ext, cal_plant: c.plant, cal_recolte: c.recolte, cal_taille: c.taille };
+}
 function ecrireConfigPotager() {
   try {
     localStorage.setItem('potager_config', JSON.stringify(potagerConfig));
@@ -5788,7 +5922,7 @@ function nomSansEmoji(n) { return String(n || '').replace(/[\p{Extended_Pictogra
 function potagerConfigPlants() { return Array.isArray(potagerConfig.plantes) ? potagerConfig.plantes : []; }
 function calendarPlantNames() {
   const s = new Set();
-  plants.forEach(p => { const n = nomSansEmoji(p.name).toLowerCase(); s.add(n); s.add(n.split(' ')[0]); });
+  plants.forEach(p => { const n = nomSansEmoji(p.name).toLowerCase(); s.add(n); if (!clePerso(n) && !BIBLIO_DATA[nomSansEmoji(p.name)]) s.add(n.split(' ')[0]); });
   potagerConfigPlants().forEach(n => s.add(n.toLowerCase()));
   return s;
 }
@@ -5799,10 +5933,11 @@ function reconstruireActions() {
   const liste = [];
   const vus = new Set();
   ALL_PLANTS.forEach(p => {
-    const f = BIBLIO_DATA[p.name]; if (!f || vus.has(p.name)) return;
+    if (!BIBLIO_DATA[p.name] || vus.has(p.name)) return;
     vus.add(p.name);
-    liste.push({ name: p.name, emoji: p.emoji, ...adapterCalendrier(calendrierDepuisFiche(f)) });
+    liste.push({ name: p.name, emoji: p.emoji, ...calendrierPlante(p.name) });
   });
+  Object.keys(mesFiches).forEach(n => { const c = !vus.has(n) && calendrierPlante(n); if (c) { vus.add(n); liste.push({ name: n, emoji: emojiPlante(n), ...c }); } });
   MONTH_ACTIONS_BASE.forEach(x => { if (!vus.has(x.name)) liste.push({ ...x, ...adapterCalendrier(x) }); });
   MONTH_ACTIONS_DATA.length = 0;
   liste.forEach(x => MONTH_ACTIONS_DATA.push(x));
@@ -5846,7 +5981,7 @@ function renderCalendar() {
   const noms = [];
   potagerConfigPlants().forEach(n => { if (!noms.includes(n)) noms.push(n); });
   plants.forEach(p => {
-    const n = nomSansEmoji(p.name); const cle = BIBLIO_DATA[n] ? n : (BIBLIO_DATA[n.split(' ')[0]] ? n.split(' ')[0] : n);
+    const n = nomSansEmoji(p.name); const cle = cleFiche(n) || n;
     if (!noms.some(x => x.toLowerCase() === cle.toLowerCase())) noms.push(cle);
   });
   const now = new Date().getMonth() + 1;
@@ -5854,11 +5989,12 @@ function renderCalendar() {
   const items = noms.map(n => {
     const ap = ALL_PLANTS.find(p => p.name === n);
     let cal;
-    if (BIBLIO_DATA[n]) cal = adapterCalendrier(calendrierDepuisFiche(BIBLIO_DATA[n]));
+    if (cleFiche(n)) { cal = calendrierPlante(n); if (!cal) return null; }
     else { const s = SEMIS_DATA.find(x => x.name.toLowerCase() === n.toLowerCase()); if (!s) return null; cal = adapterCalendrier(s.cal); }
     const tous = ['abri', 'ext', 'plant', 'recolte', 'taille'].flatMap(k => cal[k]);
     const note = tous.includes(now) ? 'now' : tous.includes(next) ? 'soon' : 'later';
-    return { name: n, emoji: ap ? ap.emoji : '🌱', note, cal };
+    if (!tous.length) return null;
+    return { name: n, emoji: ap ? ap.emoji : emojiPlante(n), note, cal };
   }).filter(Boolean);
 
   if (!items.length) {
@@ -5912,7 +6048,7 @@ function recapAnnee(items) {
 var _renderBiblioFicheOrig = renderBiblioFiche;
 renderBiblioFiche = function (name, emoji, f) {
   const c = climatActuel();
-  if (!c && !potagerConfig.serre) return _renderBiblioFicheOrig(name, emoji, f);
+  if (f._perso || (!c && !potagerConfig.serre)) return _renderBiblioFicheOrig(name, emoji, f);
   const a = adapterCalendrier(calendrierDepuisFiche(f));
   _renderBiblioFicheOrig(name, emoji, { ...f, cal_abri: a.abri, cal_ext: a.ext, cal_plant: a.plant, cal_recolte: a.recolte, cal_taille: a.taille });
   const zone = document.querySelector('#biblio-body .biblio-fiche-content');
@@ -5922,7 +6058,15 @@ renderBiblioFiche = function (name, emoji, f) {
 // ── Synchronisation Supabase (colonne profiles.garden_config) ──
 async function sauverConfigDistante() {
   if (typeof currentUser === 'undefined' || !currentUser) return;
-  try { await _sb.from('profiles').update({ garden_config: potagerConfig }).eq('id', currentUser.id); } catch (e) { console.warn('garden_config', e); }
+  try {
+    if (!fichesChargees) { // ne jamais remplacer des fiches pas encore lues
+      const { data, error } = await _sb.from('profiles').select('garden_config').eq('id', currentUser.id).single();
+      if (error) throw error;
+      mesFiches = { ...((data && data.garden_config && data.garden_config.fiches) || {}), ...mesFiches }; fichesChargees = true; ecrireFichesLocales();
+    }
+    const { error } = await _sb.from('profiles').update({ garden_config: { ...potagerConfig, fiches: mesFiches } }).eq('id', currentUser.id);
+    if (error) throw error;
+  } catch (e) { console.warn('garden_config', e); setSyncState('error'); }
 }
 async function chargerConfigDistante() {
   if (!currentUser) return;
@@ -5930,8 +6074,9 @@ async function chargerConfigDistante() {
     let proprio = null; try { proprio = localStorage.getItem('potager_config_owner'); } catch (e) {}
     const aMoi = proprio === currentUser.id;
     const { data, error } = await _sb.from('profiles').select('garden_config').eq('id', currentUser.id).single();
-    if (error) { if (!aMoi) oublierConfigPotager(); return; }
-    if (data && data.garden_config && data.garden_config.done) { potagerConfig = data.garden_config; ecrireConfigPotager(); }
+    if (error) { if (!aMoi) oublierConfigPotager(); mesFiches = lireFichesLocales(currentUser.id); return; }
+    mesFiches = (data && data.garden_config && data.garden_config.fiches) || {}; fichesChargees = true; ecrireFichesLocales();
+    if (data && data.garden_config && data.garden_config.done) { potagerConfig = { ...data.garden_config }; delete potagerConfig.fiches; ecrireConfigPotager(); }
     else if (potagerConfig.done && aMoi) sauverConfigDistante();
     else oublierConfigPotager(); // compte sans configuration : l'assistant s'ouvrira
   } catch (e) {}
@@ -6824,7 +6969,7 @@ function calDeplacer(dir) {
 function calOuvrirJour(y, m, d) { calDate = new Date(y, m, d); calChoisirVue('jour'); }
 function calFiche(nom) {
   const p = ALL_PLANTS.find(x => x.name === nom);
-  openBiblioFiche(nom, p ? p.emoji : '🌱', p ? p.cat : 'légume');
+  openBiblioFiche(nom, emojiPlante(nom), p ? p.cat : (fichePerso(nom) || {}).cat || 'légume');
 }
 
 function calLegende() {
