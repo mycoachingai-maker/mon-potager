@@ -3,7 +3,5 @@ Allow: /
 Disallow: /app/
 Disallow: /admin/
 Disallow: /compte/
-Disallow: /supabase/
-Disallow: /n8n/
 
-Sitemap: https://mycoachingai-maker.github.io/mon-potager/sitemap.xml
+Sitemap: https://monpotagerfacile.fr/sitemap.xml
