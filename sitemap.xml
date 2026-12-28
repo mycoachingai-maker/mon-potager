@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://monpotagerfacile.fr/</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -10,4 +10,8 @@
   <url><loc>https://monpotagerfacile.fr/donnees-personnelles/</loc></url>
   <url><loc>https://monpotagerfacile.fr/cgv/</loc></url>
   <url><loc>https://monpotagerfacile.fr/contact/</loc></url>
+  <url><loc>https://monpotagerfacile.fr/blog/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://monpotagerfacile.fr/blog/que-faire-au-potager-en-janvier/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://monpotagerfacile.fr/blog/legumes-faciles-pour-debuter/</loc><lastmod>2026-12-28</lastmod></url>
+  <url><loc>https://monpotagerfacile.fr/blog/reussir-ses-semis-en-interieur/</loc><lastmod>2026-12-28</lastmod></url>
 </urlset>

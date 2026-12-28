@@ -91,7 +91,7 @@
   .brand { font-family: var(--serif); font-size: 24px; color: var(--accent); text-decoration: none; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
   .brand img { display: block; height: 52px; width: auto; }
   .top nav { display: flex; gap: 24px; margin-left: auto; }
-  .top nav a { color: var(--muted); text-decoration: none; font-size: 15px; }
+  .top nav a { color: var(--muted); text-decoration: none; font-size: 15px; white-space: nowrap; }
   .top nav a:hover { color: var(--text); }
   .top .actions { display: flex; gap: 10px; align-items: center; }
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 20px; border-radius: 10px; font-family: var(--sans); font-size: 15px; font-weight: 500; text-decoration: none; border: 1px solid transparent; cursor: pointer; transition: background .15s, transform .15s, box-shadow .15s; white-space: nowrap; }
@@ -267,7 +267,7 @@
     .float { display: none !important; }
     body { font-size: 16px; }
   }
-  @media (max-width: 1060px) {
+  @media (max-width: 1180px) {
     .top nav { display: none; }
     .top .actions { margin-left: auto; }
     .menu-btn { display: block; margin-left: 0; }
@@ -292,6 +292,7 @@
       <a href="#climats">Climats</a>
       <a href="#tarifs">Tarifs</a>
       <a href="#faq">Questions</a>
+      <a href="blog/">Blog</a>
     </nav>
     <div class="actions">
       <a class="btn btn-ghost" href="app/">Se connecter</a>
@@ -596,6 +597,7 @@
           <li><a href="#saisons">Le potager saison par saison</a></li>
           <li><a href="#surface">Surface par personne</a></li>
           <li><a href="#tarifs">Tarifs</a></li>
+          <li><a href="blog/">Blog</a></li>
         </ul>
       </div>
       <div>

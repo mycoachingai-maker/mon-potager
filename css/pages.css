@@ -30,3 +30,19 @@ mark{background:#ffe9a8;padding:1px 5px;border-radius:4px}
 footer{border-top:1px solid var(--border);padding:24px 0;font-size:14px;color:var(--muted)}
 footer nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:8px}
 @media(max-width:480px){body{font-size:16px}.haut img{height:40px}.wrap{padding:0 18px}th,td{padding:9px 10px}}
+/* Blog */
+.blog-intro{color:var(--muted);font-size:18px;max-width:34em;margin:10px 0 30px}
+.articles{list-style:none;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:20px}
+main .articles li{margin:0;display:flex;flex-direction:column;position:relative;background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.articles li:hover{border-color:var(--accent)}
+.vignette{background:var(--pale);font-size:44px;line-height:1;text-align:center;padding:26px 0}
+.articles .txt{padding:16px 18px 18px}
+.articles h2{font-size:21px;margin:4px 0 8px}
+.articles h2 a{color:var(--text);text-decoration:none}
+.articles h2 a::after{content:"";position:absolute;inset:0}
+.articles p{font-size:15px;color:var(--muted);margin:0}
+.date{font-size:13px;color:var(--muted)}
+.fil{font-size:14px;margin-bottom:14px}
+.appel{background:var(--pale);border-radius:14px;padding:22px 24px;margin:36px 0 0}
+.appel p:last-child{margin:0}
+.btn-vert,.btn-vert:hover{background:var(--accent);border-color:var(--accent);color:#fff}
