@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Mon Potager Facile — Mon espace</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>">
@@ -694,6 +694,75 @@
   .upgrade-prompt { background: linear-gradient(135deg,#3d6b3a,#52b788); color: white; border-radius: 12px; padding: 20px 24px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   .upgrade-prompt p { margin: 0; font-size: 13px; line-height: 1.5; }
   .upgrade-prompt button { padding: 9px 20px; background: white; color: var(--accent); border: none; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; font-family: 'DM Sans', sans-serif; flex-shrink: 0; }
+  /* ═══ TÉLÉPHONE ET TABLETTE : menu en bas de l'écran ═══ */
+  .nav-court, .tb-outils { display:none; }
+  @media screen and (max-width: 900px) {
+    .app { grid-template-columns:minmax(0,1fr); }
+    .sidebar { position:fixed; top:auto; left:0; right:0; bottom:0; z-index:90; height:auto; flex-direction:row; gap:2px; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); border-right:none; border-top:1px solid var(--border); box-shadow:0 -2px 12px rgba(0,0,0,.06); }
+    .sidebar .logo, .sidebar .nav-vide, .sidebar .nav-user, .sidebar .nav-about, .sidebar .nav-plan-tag, .sidebar .nav-long { display:none; }
+    .nav-court { display:inline; }
+    .sidebar .nav-item { flex:1 1 0; min-width:0; min-height:48px; flex-direction:column; justify-content:center; gap:2px; padding:5px 0; font-size:11px; text-align:center; }
+    .sidebar .nav-icon { font-size:19px; line-height:1.2; width:auto; }
+    .main { min-width:0; overflow-y:visible; padding:22px 16px calc(92px + env(safe-area-inset-bottom)); }
+    .page-header { margin-bottom:20px; }
+    .page-title { font-size:26px; line-height:1.2; }
+    .card { padding:18px; }
+    .modal { padding:22px; max-height:90vh; max-height:90dvh; overflow-y:auto; }
+    .plants-tabs .ptab { padding:12px 14px; }
+    .pf-tab { padding:12px 10px; }
+    .pf-tabs .pf-logout { margin-left:0; }
+    .dash-monthly { grid-template-columns:minmax(0,1fr); }
+    /* iPhone : en dessous de 16 px, l'écran zoome quand on touche un champ */
+    input:not([type=range]):not([type=color]):not([type=checkbox]):not([type=radio]), select, textarea { font-size:16px !important; }
+    /* Plan de potager : outils dans un panneau qui s'ouvre par le bas */
+    body.plan-active .main { height:100vh !important; height:100dvh !important; }
+    .plan-toolbar { overflow-x:auto; height:54px; padding:0 8px; scrollbar-width:none; }
+    .plan-toolbar::-webkit-scrollbar { display:none; }
+    .plan-toolbar > * { flex-shrink:0; }
+    .plan-logo { display:none; }
+    .tb-btn, .tb-back { min-height:40px; padding:5px 11px; font-size:13px; }
+    .tb-outils { display:inline-flex; align-items:center; background:var(--accent-pale); color:var(--accent); font-weight:500; }
+    .plan-main { position:relative; }
+    #plan-canvas { touch-action:none; }
+    .plan-sidebar { position:absolute; left:0; right:0; bottom:0; z-index:20; width:auto; max-height:62%; border-right:none; border-top:1px solid var(--border); border-radius:16px 16px 0 0; box-shadow:0 -8px 28px rgba(0,0,0,.18); padding-bottom:env(safe-area-inset-bottom); transform:translateY(105%); visibility:hidden; transition:transform .2s, visibility .2s; }
+    .plan-sidebar.ouvert { transform:none; visibility:visible; }
+    .plan-sidebar .ps-section { flex:none; }
+    .ps-color-swatch { width:32px; height:32px; }
+    .ps-plant-grid { grid-template-columns:repeat(auto-fill,minmax(74px,1fr)); max-height:none; }
+    .ps-decor-grid { grid-template-columns:repeat(auto-fill,minmax(80px,1fr)); }
+    .ps-taille-ctrl button, .ps-mini-btn, .ps-delete-btn, .ps-duplicate-btn { min-height:40px; min-width:40px; }
+    .plan-coords { display:none; }
+  }
+  @media screen and (max-width: 640px) {
+    .dash-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
+    .dash-grid > .weather-card, .dash-grid > .arrosage-card, .dash-grid > .stat-card:last-child { grid-column:1 / -1; }
+    .stat-card { padding:16px; }
+    .weather-main { gap:16px; }
+    .forecast { gap:6px; overflow-x:auto; }
+    .forecast-day { padding:8px 6px; min-width:54px; }
+    .pf-row { grid-template-columns:minmax(0,1fr); gap:0; }
+    .page-subtitle { font-size:13px; }
+    /* Stock de graines : une carte par sachet au lieu d'un tableau */
+    .seeds-stats { display:grid; grid-template-columns:1fr 1fr; }
+    .seeds-filters input { width:100%; }
+    .seeds-filter-btn { min-height:36px; }
+    .seeds-table, .seeds-table tbody { display:block; }
+    .seeds-table colgroup, .seeds-table thead { display:none; }
+    .seeds-table tbody tr { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:4px 12px; align-items:center; padding:14px 0; }
+    .seeds-table td { display:block; padding:0; white-space:normal; font-size:13px; }
+    .seeds-table td:nth-child(1) { grid-column:1; }
+    .seeds-table td:nth-child(3) { grid-column:2; grid-row:1; font-weight:500; }
+    .seeds-table td:nth-child(7) { grid-column:3; grid-row:1 / span 2; }
+    .seeds-table td:nth-child(2) { grid-column:1; }
+    .seeds-table td:nth-child(6) { grid-column:2; grid-row:2; }
+    .seeds-table td.seed-ajout { display:none; }
+    .seeds-table td.seed-perem { grid-column:1 / -1; font-size:12px; }
+    .seeds-table td.seed-perem::before { content:'Péremption : '; color:var(--text-muted); font-weight:400; }
+    .seed-plant-name { font-size:15px; }
+    .seed-icon-btn { min-width:40px; min-height:40px; }
+    .cal-month-name { font-size:8px; letter-spacing:0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .plan-sidebar { transition:none !important; } }
 </style>
 </head>
 <!-- AUTH SCREEN -->
@@ -732,14 +801,14 @@
 <div class="app">
   <nav class="sidebar">
     <div class="logo">🌿 Mon Potager Facile</div>
-    <button class="nav-item active" onclick="showPage('dashboard',this)"><span class="nav-icon">⊞</span> Tableau de bord</button>
-    <button class="nav-item" onclick="showPage('plants',this)"><span class="nav-icon">🌱</span> Plantations</button>
-    <button class="nav-item" onclick="showPage('calendar',this)"><span class="nav-icon">📅</span> Calendrier</button>
-    <button class="nav-item" onclick="showPage('plan',this)"><span class="nav-icon">🗺️</span> Plan de potager</button>
-    <button class="nav-item" onclick="showPage('seeds',this)"><span class="nav-icon">🫘</span> Stock de graines</button>
+    <button class="nav-item active" onclick="showPage('dashboard',this)"><span class="nav-icon">⊞</span> <span class="nav-long">Tableau de bord</span><span class="nav-court">Accueil</span></button>
+    <button class="nav-item" onclick="showPage('plants',this)"><span class="nav-icon">🌱</span> <span class="nav-long">Plantations</span><span class="nav-court">Plantes</span></button>
+    <button class="nav-item" onclick="showPage('calendar',this)"><span class="nav-icon">📅</span> <span class="nav-long">Calendrier</span><span class="nav-court">Calendrier</span></button>
+    <button class="nav-item" onclick="showPage('plan',this)"><span class="nav-icon">🗺️</span> <span class="nav-long">Plan de potager</span><span class="nav-court">Plan</span></button>
+    <button class="nav-item" onclick="showPage('seeds',this)"><span class="nav-icon">🫘</span> <span class="nav-long">Stock de graines</span><span class="nav-court">Graines</span></button>
     <!-- User section at bottom of nav -->
-    <div style="flex:1"></div>
-    <button class="nav-item" id="nav-pricing-btn" onclick="showPage('profil',this)"><span class="nav-icon">👤</span> Mon profil</button>
+    <div class="nav-vide" style="flex:1"></div>
+    <button class="nav-item" id="nav-pricing-btn" onclick="showPage('profil',this)"><span class="nav-icon">👤</span> <span class="nav-long">Mon profil</span><span class="nav-court">Profil</span></button>
     <div id="nav-user-section" class="nav-user"></div>
     <a class="nav-about" href="../">Découvrir Mon Potager Facile</a>
   </nav>
@@ -814,7 +883,7 @@
       <div id="ptab-panel-mine">
         <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;margin-top:20px">
           <div><h1 class="page-title">Mes plantations</h1><p class="page-subtitle">Cliquez sur "Fiche culture" pour les informations détaillées</p></div>
-          <button class="btn btn-primary" onclick="openModal()" style="margin-top:6px">+ Ajouter</button>
+          <button class="btn btn-primary" onclick="openModal()" style="margin-top:6px;white-space:nowrap;flex-shrink:0">+ Ajouter</button>
         </div>
         <div class="plants-grid" id="plants-grid"></div>
       </div>
@@ -857,6 +926,7 @@
       <div class="plan-toolbar">
         <button class="tb-back" onclick="goBackFromPlan()">← Retour</button>
         <span class="plan-logo">🌿 Plan de potager</span>
+        <button class="tb-btn tb-outils" id="tb-outils-btn" type="button" aria-expanded="false" aria-controls="plan-sidebar" onclick="planOutils()">🧰 Outils</button>
         <div class="tb-divider"></div>
         <div class="tb-group">
           <button class="tb-btn" id="tb-select"   onclick="setPlanTool('select')"   title="Sélectionner (S)">↖ Sélectionner</button>
@@ -1942,6 +2012,7 @@ function placeDecor(key) {
     x: cx, y: cy,
     size: d.size,
   });
+  planOutils(false);
   savePlanToStorage();
   renderPlanCanvas();
 }
@@ -2782,15 +2853,16 @@ function majTailleProps(o, depuisCurseur) {
 }
 
 function getResizeHandle(obj, wx, wy) {
+  const doigt = typeof _planTactile !== 'undefined' && _planTactile; // un doigt vise moins juste
   if (obj.type === 'plant' || obj.type === 'decor') {
     const pr = poigneeRotation(obj);
-    if (Math.hypot(wx - pr.hx, wy - pr.hy) < 9 / planScale) return { name: 'rotation', hx: pr.hx, hy: pr.hy };
+    if (Math.hypot(wx - pr.hx, wy - pr.hy) < (doigt ? 18 : 9) / planScale) return { name: 'rotation', hx: pr.hx, hy: pr.hy };
     const { hx, hy } = poigneeTaille(obj);
-    return Math.hypot(wx - hx, wy - hy) < 9 / planScale ? { name: 'taille', hx, hy } : null;
+    return Math.hypot(wx - hx, wy - hy) < (doigt ? 18 : 9) / planScale ? { name: 'taille', hx, hy } : null;
   }
   if (obj.type !== 'parcel' && obj.type !== 'allee') return null;
   const {x, y, w, h} = obj;
-  const hs = 6/planScale;
+  const hs = (doigt ? 16 : 6)/planScale;
   const handles = [
     {name:'tl',hx:x,      hy:y      },{name:'tm',hx:x+w/2, hy:y      },{name:'tr',hx:x+w,   hy:y      },
     {name:'ml',hx:x,      hy:y+h/2  },{name:'mr',hx:x+w,   hy:y+h/2  },
@@ -2822,7 +2894,82 @@ function bindPlanEvents() {
   planCanvas.addEventListener('mouseup',   onPlanMouseUp);
   planCanvas.addEventListener('wheel',     onPlanWheel, {passive:false});
   planCanvas.addEventListener('dblclick',  onPlanDblClick);
+  planCanvas.addEventListener('touchstart',  onPlanTouchStart, {passive:false});
+  planCanvas.addEventListener('touchmove',   onPlanTouchMove,  {passive:false});
+  planCanvas.addEventListener('touchend',    onPlanTouchEnd,   {passive:false});
+  planCanvas.addEventListener('touchcancel', onPlanTouchEnd,   {passive:false});
   document.addEventListener('keydown', onPlanKey);
+}
+
+// ─── TACTILE ─────────────────────────────────────────────
+// Un doigt = la souris ; deux doigts = zoomer et déplacer la vue.
+// L'action ne commence qu'au premier mouvement ou au lever du doigt, pour
+// qu'un pincement ne pose ni ne supprime rien par erreur.
+var _planDoigt = null, _planPince = null, _planTap = null, _planTactile = false;
+function _planEv(p) { return { clientX: p.x, clientY: p.y, button: 0 }; }
+function _planPinceDe(ts) {
+  const a = canvasPos(ts[0]), b = canvasPos(ts[1]);
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
+}
+function onPlanTouchStart(e) {
+  e.preventDefault();
+  _planTactile = true;
+  planOutils(false);
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if (e.touches.length >= 2) {
+    if (_planDoigt && _planDoigt.actif) onPlanMouseUp(_planEv(_planDoigt.fin));
+    _planDoigt = null; _planTap = null;
+    _planPince = _planPinceDe(e.touches);
+    return;
+  }
+  const p = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  _planDoigt = { debut: p, fin: p, actif: false };
+}
+function onPlanTouchMove(e) {
+  e.preventDefault();
+  if (_planPince && e.touches.length >= 2) {
+    const n = _planPinceDe(e.touches);
+    const s = Math.max(0.2, Math.min(5, planScale * n.d / _planPince.d));
+    panX = n.x - (_planPince.x - panX) * s / planScale;
+    panY = n.y - (_planPince.y - panY) * s / planScale;
+    planScale = s; _planPince = n;
+    document.getElementById('tb-zoom-label').textContent = Math.round(planScale * 100) + '%';
+    renderPlanCanvas();
+    return;
+  }
+  if (!_planDoigt) return;
+  _planDoigt.fin = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  if (!_planDoigt.actif) {
+    if (Math.hypot(_planDoigt.fin.x - _planDoigt.debut.x, _planDoigt.fin.y - _planDoigt.debut.y) < 6) return;
+    _planDoigt.actif = true;
+    onPlanMouseDown(_planEv(_planDoigt.debut));
+  }
+  onPlanMouseMove(_planEv(_planDoigt.fin));
+}
+function onPlanTouchEnd(e) {
+  e.preventDefault();
+  if (_planPince) { if (e.touches.length < 2) _planPince = null; return; }
+  const d = _planDoigt; _planDoigt = null;
+  if (!d) return;
+  if (d.actif) { onPlanMouseUp(_planEv(d.fin)); return; }
+  if (e.type === 'touchcancel') return;
+  onPlanMouseDown(_planEv(d.debut)); onPlanMouseUp(_planEv(d.debut));
+  // Toucher deux fois au même endroit : renommer
+  const t = Date.now();
+  if (planTool === 'select' && _planTap && t - _planTap.t < 350 && Math.hypot(_planTap.x - d.debut.x, _planTap.y - d.debut.y) < 24) { _planTap = null; onPlanDblClick(); }
+  else _planTap = { t, x: d.debut.x, y: d.debut.y };
+}
+// Panneau d'outils sur petit écran (sans effet sur ordinateur)
+function planOutils(ouvrir) {
+  const p = document.getElementById('plan-sidebar'), b = document.getElementById('tb-outils-btn');
+  if (!p) return;
+  const o = ouvrir === undefined ? !p.classList.contains('ouvert') : ouvrir;
+  p.classList.toggle('ouvert', o);
+  if (b) b.setAttribute('aria-expanded', o);
+  if (o) {
+    const props = document.getElementById('ps-props');
+    p.scrollTop = selectedObjId && props && props.style.display !== 'none' ? props.offsetTop : 0;
+  }
 }
 
 function onPlanMouseDown(e) {
@@ -2998,7 +3145,7 @@ function onPlanDblClick(e) {
   const sel = canvasObjects.find(o=>o.id===selectedObjId);
   if (sel) {
     const name = prompt('Nom de cet élément :', sel.label||'');
-    if (name !== null) { sel.label = name; savePlanToStorage(); renderPlanCanvas(); updatePropsPanel(sel); }
+    if (name !== null) { sel.label = name; savePlanToStorage(); renderPlanCanvas(); showPropsPanel(sel); }
   }
 }
 
@@ -3205,9 +3352,11 @@ function setPlanTool(t) {
   if (wrap) { wrap.className = 'plan-canvas-wrap tool-'+t; }
 
   if (t !== 'select') { selectedObjId=null; hidePropsPanel(); renderPlanCanvas(); }
+  planOutils(false);
 }
 
 function goBackFromPlan() {
+  planOutils(false);
   document.body.classList.remove('plan-active');
   const dashBtn = document.querySelectorAll('.nav-item')[0];
   if (dashBtn) { showPage('dashboard', dashBtn); }
@@ -4469,8 +4618,8 @@ function renderSeeds() {
       <td><div class="seed-plant-cell"><span class="seed-plant-emoji">${s.emoji||'🌱'}</span><span class="seed-plant-name">${s.name}</span></div></td>
       <td class="seed-variety">${s.variety||'—'}</td>
       <td class="seed-qty-cell">${s.qty} ${s.unit||'g'}</td>
-      <td class="seed-date-cell">${fmt(s.added)}</td>
-      <td class="seed-date-cell" style="${exStyle}">${expiresStr}${daysHint}</td>
+      <td class="seed-date-cell seed-ajout">${fmt(s.added)}</td>
+      <td class="seed-date-cell seed-perem" style="${exStyle}">${expiresStr}${daysHint}</td>
       <td><span class="seed-badge ${SC[st]}">${statusLabel(st)}</span></td>
       <td><div class="seed-actions">
         <button class="seed-icon-btn edit" data-action="edit" data-sid="${s.id}" title="Modifier" onclick="editSeed('${s.id}')">✏️</button>
@@ -4818,7 +4967,7 @@ function applyPlanRestrictions() {
   const navBtn = document.getElementById('nav-pricing-btn');
   if (navBtn) {
     const tag = currentPlan === 'premium' ? 'Passionné' : currentPlan === 'family' ? 'Famille' : (currentUser ? 'Gratuit' : '');
-    navBtn.innerHTML = '<span class="nav-icon">👤</span> Mon profil' + (tag ? `<span class="nav-plan-tag">${tag}</span>` : '');
+    navBtn.innerHTML = '<span class="nav-icon">👤</span> <span class="nav-long">Mon profil</span><span class="nav-court">Profil</span>' + (tag ? `<span class="nav-plan-tag">${tag}</span>` : '');
   }
 }
 
@@ -7020,7 +7169,7 @@ async function rafraichirPlan() {
 function avisPlan(texte) {
   const el = document.createElement('div');
   el.setAttribute('role', 'status');
-  el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2d4a2b;color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;z-index:9500;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:90vw;text-align:center';
+  el.style.cssText = 'position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2d4a2b;color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;z-index:9500;box-shadow:0 6px 20px rgba(0,0,0,.2);max-width:90vw;text-align:center';
   el.textContent = texte;
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 6000);
