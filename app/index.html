@@ -974,9 +974,6 @@
         <div class="tb-group">
           <button class="tb-btn" id="tb-select"   onclick="setPlanTool('select')"   title="Sélectionner (S)">↖ Sélectionner</button>
           <button class="tb-btn" id="tb-move"     onclick="setPlanTool('move')"     title="Déplacer (M)">✥ Déplacer</button>
-          <button class="tb-btn" id="tb-parcelle" onclick="setPlanTool('parcelle')" title="Dessiner une parcelle (P)">▭ Parcelle</button>
-          <button class="tb-btn" id="tb-allee"    onclick="setPlanTool('allee')"    title="Allée (A)">── Allée</button>
-          <button class="tb-btn" id="tb-plant"    onclick="setPlanTool('plant')"    title="Planter (L)">🌱 Plante</button>
           <button class="tb-btn" id="tb-erase"    onclick="setPlanTool('erase')"    title="Supprimer (D)">🗑 Suppr.</button>
         </div>
         <div class="tb-divider"></div>
@@ -3352,7 +3349,7 @@ function selectShape(s) {
   selectedShape = s;
   document.querySelectorAll('.ps-shape-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('shape-'+s).classList.add('active');
-  if (s === 'path') { setPlanTool('allee'); document.getElementById('tb-allee').classList.add('active'); }
+  if (s === 'path') { setPlanTool('allee'); }
 }
 
 function planZoom(f) {
@@ -3540,7 +3537,6 @@ function filterPlanPlants() {
 function selectPlanPlant(key) {
   selectedPlantKey = key;
   setPlanTool('plant');
-  document.getElementById('tb-plant').classList.add('active');
   filterPlanPlants();
 }
 
