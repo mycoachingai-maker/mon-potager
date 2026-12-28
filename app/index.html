@@ -1725,9 +1725,9 @@ function renderDashboard() {
   const utiles = liste.filter(x => x.a.oui), repos = liste.filter(x => !x.a.oui);
   el.innerHTML = (utiles.length ? '' : '<p style="font-size:13px;padding:8px 0">🍂 Aucun arrosage nécessaire ce mois-ci.</p>')
     + utiles.map(({p})=>{
-    const d=p.lastWater||0, cls=d===0?'green':d<=2?'orange':'grey';
-    const lbl=d===0?"Aujourd'hui":d===1?'Hier':`Il y a ${d}j`;
-    return ligne(p, cls, `<span class="as-date">${lbl}</span><button onclick="water('${jsChaine(p.id)}')" style="background:var(--accent-pale);border:none;border-radius:6px;padding:4px 10px;font-size:11px;color:var(--accent);cursor:pointer;font-family:'DM Sans',sans-serif">💧</button>`);
+    const d=joursDepuisArrosage(p), cls=d===null?'grey':d===0?'green':d<=2?'orange':'grey';
+    const lbl=d===null?'Pas encore noté':d===0?"Aujourd'hui":d===1?'Hier':`Il y a ${d} j`;
+    return ligne(p, cls, `<span class="as-date">${lbl}</span><button onclick="water('${jsChaine(p.id)}')" title="J'ai arrosé aujourd'hui" aria-label="Noter l'arrosage : ${escSetup(nomSansEmoji(p.name))}" style="background:var(--accent-pale);border:none;border-radius:6px;padding:4px 10px;font-size:11px;color:var(--accent);cursor:pointer;font-family:'DM Sans',sans-serif">💧</button>`);
   }).join('') + repos.map(({p, a}) => ligne(p, 'grey', `<span class="as-date">${a.raison}</span>`)).join('');
   if (meteoJour) afficherConseilMeteo();
 }
@@ -1758,7 +1758,11 @@ function besoinArrosage(nomPlante, mois) {
 }
 // L'identifiant est un nombre à la création, mais du texte une fois relu dans la base
 function memeId(a, b) { return String(a) === String(b); }
-function water(id){ const p=plants.find(x=>memeId(x.id,id)); if(p){p.lastWater=0;save();renderDashboard();} }
+// lastWater : numéro du jour du dernier arrosage (jours depuis 1970, heure locale).
+// Les anciennes valeurs (0, 1, 2…) n'étaient pas des dates : elles comptent comme « pas encore noté ».
+function numeroJour() { const n = new Date(); return Math.round(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 864e5); }
+function joursDepuisArrosage(p) { return p.lastWater > 10000 ? Math.max(0, numeroJour() - p.lastWater) : null; }
+function water(id){ const p=plants.find(x=>memeId(x.id,id)); if(p){p.lastWater=numeroJour();save();renderDashboard();} }
 
 // ═══════════════════════════════════════
 // PLANTS
