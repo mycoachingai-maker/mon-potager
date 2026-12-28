@@ -46,3 +46,9 @@ main .articles li{margin:0;display:flex;flex-direction:column;position:relative;
 .appel{background:var(--pale);border-radius:14px;padding:22px 24px;margin:36px 0 0}
 .appel p:last-child{margin:0}
 .btn-vert,.btn-vert:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+h3{font-size:19px;font-weight:600;margin:24px 0 8px}
+.checklist{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px}
+main .checklist ul{list-style:none;margin:0 0 14px}
+.checklist label{display:flex;gap:12px;align-items:flex-start;padding:5px 0;cursor:pointer}
+.checklist input{width:20px;height:20px;margin-top:4px;flex:none;accent-color:var(--accent)}
+.checklist input:checked+span{color:var(--muted);text-decoration:line-through}
