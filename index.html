@@ -52,6 +52,8 @@
           "acceptedAnswer": { "@type": "Answer", "text": "À l'inscription, vous indiquez votre ville. Mon Potager Facile en déduit votre climat parmi six zones (océanique franc, océanique aquitain, océanique dégradé, semi-continental, méditerranéen, montagnard) et décale les dates de semis, de plantation et de récolte en conséquence. Une serre avance aussi les semis et prolonge les récoltes." } },
         { "@type": "Question", "name": "Faut-il installer une application ?",
           "acceptedAnswer": { "@type": "Answer", "text": "Non. Mon Potager Facile fonctionne dans le navigateur, sur ordinateur, tablette et téléphone. Avec un compte, vos plantations, vos graines et votre plan sont retrouvés sur tous vos appareils." } },
+        { "@type": "Question", "name": "Comment ajouter Mon Potager Facile à l'écran d'accueil de mon téléphone ?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Ouvrez votre espace Mon Potager Facile sur votre téléphone. Sur iPhone ou iPad, avec Safari : touchez le bouton Partager (s'il n'est pas visible, touchez d'abord •••), choisissez « Sur l'écran d'accueil », puis « Ajouter ». Sur Android, avec Chrome : touchez le menu ⋮ en haut à droite, choisissez « Ajouter à l'écran d'accueil », puis confirmez. À la première ouverture depuis l'icône, il peut être nécessaire de vous reconnecter." } },
         { "@type": "Question", "name": "Quelle surface de potager faut-il pour nourrir une famille ?",
           "acceptedAnswer": { "@type": "Answer", "text": "Comptez environ 25 m² par personne pour un appoint de légumes frais, 50 m² pour couvrir une bonne partie des besoins et 100 m² pour viser l'autonomie, pommes de terre comprises. Mon Potager Facile affiche ce repère selon le nombre de personnes que vous indiquez." } },
         { "@type": "Question", "name": "Puis-je l'utiliser en Belgique, en Suisse ou au Luxembourg ?",
@@ -218,6 +220,10 @@
   .faq summary::after { content: "+"; position: absolute; right: 22px; top: 50%; transform: translateY(-50%); font-size: 24px; color: var(--accent); font-weight: 400; transition: transform .2s; }
   .faq details[open] summary::after { transform: translateY(-50%) rotate(45deg); }
   .faq details p { padding: 0 22px 20px; color: var(--muted); }
+  .faq details ol { padding: 0 22px 18px 44px; color: var(--muted); }
+  .faq details li { margin-bottom: 6px; }
+  .faq details p.faq-titre { padding-bottom: 6px; color: var(--text); font-weight: 600; }
+  .faq details p a { color: var(--accent); }
 
   /* Appel final */
   .final { background: var(--accent); color: #fff; border-radius: 24px; padding: 56px 48px; text-align: center; }
@@ -536,6 +542,21 @@
           <p>À l'inscription, vous indiquez votre ville. Mon Potager Facile en déduit votre climat parmi six zones et décale les dates de semis, de plantation et de récolte en conséquence. Une serre avance aussi les semis et prolonge les récoltes. Vous pouvez changer de climat à tout moment.</p></details>
         <details><summary>Faut-il installer une application ?</summary>
           <p>Non. Mon Potager Facile fonctionne dans le navigateur, sur ordinateur, tablette et téléphone. Avec un compte, vos plantations, vos graines et votre plan sont retrouvés sur tous vos appareils.</p></details>
+        <details><summary>Comment ajouter Mon Potager Facile à l'écran d'accueil de mon téléphone ?</summary>
+          <p>Une icône ouvre alors directement votre potager, comme une application. Commencez par ouvrir <a href="app/">votre espace</a> sur votre téléphone, puis :</p>
+          <p class="faq-titre">Sur iPhone ou iPad, avec Safari</p>
+          <ol>
+            <li>Touchez le bouton <b>Partager</b> (le carré avec une flèche vers le haut). S'il n'est pas visible, touchez d'abord <b>•••</b>.</li>
+            <li>Faites défiler la liste et choisissez <b>Sur l'écran d'accueil</b>.</li>
+            <li>Touchez <b>Ajouter</b>.</li>
+          </ol>
+          <p class="faq-titre">Sur Android, avec Chrome</p>
+          <ol>
+            <li>Touchez le menu <b>⋮</b>, en haut à droite.</li>
+            <li>Choisissez <b>Ajouter à l'écran d'accueil</b>.</li>
+            <li>Confirmez avec <b>Ajouter</b>.</li>
+          </ol>
+          <p>À la première ouverture depuis l'icône, il peut être nécessaire de vous reconnecter. Les intitulés varient légèrement selon la version de votre téléphone.</p></details>
         <details><summary>Quelle surface de potager faut-il pour nourrir une famille ?</summary>
           <p>Comptez environ 25 m² par personne pour un appoint de légumes frais, 50 m² pour couvrir une bonne partie des besoins et 100 m² pour viser l'autonomie, pommes de terre comprises. Mon Potager Facile affiche ce repère selon le nombre de personnes que vous indiquez.</p></details>
         <details><summary>Puis-je l'utiliser en Belgique, en Suisse ou au Luxembourg ?</summary>
