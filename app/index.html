@@ -4818,8 +4818,6 @@ function closeSeedModal() {
 
 function deleteSeedFromModal() {
   if (!editingSeedId) return;
-  const s = seeds.find(x=>x.id===editingSeedId);
-  if (!confirm(`Supprimer "${s?s.name:'cette graine'}" ?`)) return;
   seeds = seeds.filter(x=>x.id!==editingSeedId);
   saveSeeds(); closeSeedModal(); renderSeeds();
 }
@@ -4847,7 +4845,6 @@ function saveSeed() {
 
 function editSeed(id)   { openSeedModal(id); }
 function deleteSeed(id) {
-  if (!confirm('Supprimer cette graine ?')) return;
   seeds = seeds.filter(s=>s.id!==id);
   saveSeeds(); renderSeeds();
 }
