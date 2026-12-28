@@ -126,7 +126,8 @@ function entete($titre, $desc, $url, $retour, $texteRetour, $plus = '', $image =
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>' . e($titre) . '</title>
 <meta name="description" content="' . e($desc) . '">
-' . ($url ? '<link rel="canonical" href="' . e($url) . '">
+' . ($url ? '<meta name="robots" content="index, follow">
+<link rel="canonical" href="' . e($url) . '">
 <meta property="og:url" content="' . e($url) . '">
 ' : '<meta name="robots" content="noindex">
 ') . '<meta property="og:type" content="' . $type . '">
