@@ -1665,10 +1665,12 @@ function renderDashboard() {
   el.innerHTML = plants.map(p=>{
     const d=p.lastWater||0, cls=d===0?'green':d<=2?'orange':'grey';
     const lbl=d===0?"Aujourd'hui":d===1?'Hier':`Il y a ${d}j`;
-    return `<div class="arrosage-status"><div class="dot ${cls}"></div><span class="as-name">${p.name.split(' ')[0]}</span><span class="as-date">${lbl}</span><button onclick="water(${p.id})" style="background:var(--accent-pale);border:none;border-radius:6px;padding:4px 10px;font-size:11px;color:var(--accent);cursor:pointer;font-family:'DM Sans',sans-serif">💧</button></div>`;
+    return `<div class="arrosage-status"><div class="dot ${cls}"></div><span class="as-name">${p.name.split(' ')[0]}</span><span class="as-date">${lbl}</span><button onclick="water('${jsChaine(p.id)}')" style="background:var(--accent-pale);border:none;border-radius:6px;padding:4px 10px;font-size:11px;color:var(--accent);cursor:pointer;font-family:'DM Sans',sans-serif">💧</button></div>`;
   }).join('');
 }
-function water(id){ const p=plants.find(x=>x.id===id); if(p){p.lastWater=0;save();renderDashboard();} }
+// L'identifiant est un nombre à la création, mais du texte une fois relu dans la base
+function memeId(a, b) { return String(a) === String(b); }
+function water(id){ const p=plants.find(x=>memeId(x.id,id)); if(p){p.lastWater=0;save();renderDashboard();} }
 
 // ═══════════════════════════════════════
 // PLANTS
@@ -1685,7 +1687,7 @@ function renderPlants() {
     const shortDesc=fiche?fiche.desc.substring(0,90)+'…':'';
     const isFav=p.fav||false;
     return `<div class="plant-card">
-      <button class="btn-star ${isFav?'active':''}" onclick="toggleFav(${p.id})" title="${isFav?'Retirer des favoris':'Ajouter aux favoris'}">⭐</button>
+      <button class="btn-star ${isFav?'active':''}" onclick="toggleFav('${jsChaine(p.id)}')" title="${isFav?'Retirer des favoris':'Ajouter aux favoris'}">⭐</button>
       <div class="plant-emoji">${emoji}</div>
       <div class="plant-name">${key}</div>
       <div class="plant-variety">${p.variety||'—'}</div>
@@ -1694,7 +1696,7 @@ function renderPlants() {
       <div class="plant-date">Semé le ${dateStr}</div>
       <div class="plant-actions">
         ${fiche?`<button class="btn-fiche" onclick="openFiche('${key}')">📋 Fiche culture</button>`:''}
-        <button class="btn-del" onclick="deletePlant(${p.id})">🗑</button>
+        <button class="btn-del" onclick="deletePlant('${jsChaine(p.id)}')">🗑</button>
       </div>
     </div>`;
   }).join('')+cartesPrevues()+`<button class="add-plant-btn" onclick="openModal()"><span class="plus">+</span><span>Ajouter une culture</span></button>`;
@@ -1738,8 +1740,8 @@ function retirerPrevue(n) {
 }
 // Supprimer une plantation la retire aussi du calendrier (sauf s'il en reste une de la même plante)
 function deletePlant(id){
-  const p = plants.find(x => x.id === id);
-  plants = plants.filter(x => x.id !== id);
+  const p = plants.find(x => memeId(x.id, id));
+  plants = plants.filter(x => !memeId(x.id, id));
   if (p && typeof potagerConfigPlants === 'function' && !plants.some(x => memePlante(x.name, p.name))) {
     const avant = potagerConfigPlants(), apres = avant.filter(n => !memePlante(n, p.name));
     if (apres.length !== avant.length) { potagerConfig.plantes = apres; ecrireConfigPotager(); sauverConfigDistante(); }
@@ -1747,7 +1749,7 @@ function deletePlant(id){
   save(); if (typeof appliquerConfigPotager === 'function') appliquerConfigPotager(); else renderAll();
 }
 function toggleFav(id){
-  const p=plants.find(x=>x.id===id); if(!p) return;
+  const p=plants.find(x=>memeId(x.id,id)); if(!p) return;
   p.fav=!p.fav; save(); renderAll();
 }
 
