@@ -86,8 +86,6 @@
   .btn-star:hover { transform: scale(1.2); opacity: .7; }
   .btn-star.active { opacity: 1; filter: none; transform: scale(1.1); }
   .plant-card { position: relative; }
-  .plant-prevue { border-style:dashed; background:var(--surface2,#faf8f3); }
-  .plant-prevue .btn-fiche { white-space:nowrap; }
   .status-prevue { background:#fff3e0; color:#b26a00; }
   .cal-section { margin-top: 28px; }
   .cal-section-title { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 12px; padding: 8px 12px; background: var(--surface2); border-radius: 6px; }
@@ -1774,28 +1772,39 @@ function cartesPrevues() {
     const ap = (typeof ALL_PLANTS !== 'undefined' ? ALL_PLANTS : []).find(x => x.name === n);
     const js = jsChaine(n);
     const nomH = String(n).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const desc = (ficheAffichee(n) || {}).description || '', court = desc.length > 90 ? desc.substring(0, 90) + '…' : desc;
+    const fav = favorisPrevus().includes(n);
     return `<div class="plant-card plant-prevue">
+      <button class="btn-star ${fav ? 'active' : ''}" onclick="favoriPrevue('${js}')" title="${fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">⭐</button>
       <div class="plant-emoji">${ap ? ap.emoji : '🌱'}</div>
       <div class="plant-name">${nomH}</div>
-      <div class="plant-variety">Prévue dans mon calendrier</div>
+      <div class="plant-variety">—</div>
+      ${court ? `<div class="plant-desc-short">${escSetup(court)}</div>` : ''}
       <div><span class="plant-status status-prevue">À semer</span></div>
+      <div class="plant-date">Prévue dans mon calendrier</div>
       <div class="plant-actions">
-        <button class="btn-fiche" onclick="semerPrevue('${js}')" title="Je l'ai semé ou planté : l'ajouter à mes plantations">🌱 Semé</button>
-        <button class="btn-fiche" onclick="calFiche('${js}')">📋 Fiche</button>
-        <button class="btn-del" onclick="retirerPrevue('${js}')" title="Retirer du calendrier">🗑</button>
+        <button class="btn-fiche" onclick="calFiche('${js}')">📋 Fiche culture</button>
+        <button class="btn-modif" onclick="semerPrevue('${js}')" title="Je l'ai semée ou plantée" aria-label="Marquer ${nomH} comme semée">🌱</button>
+        <button class="btn-del" onclick="retirerPrevue('${js}')" title="Retirer du calendrier" aria-label="Retirer ${nomH}">🗑</button>
       </div>
     </div>`;
   }).join('');
 }
+function favorisPrevus() { return Array.isArray(potagerConfig.favoris) ? potagerConfig.favoris : []; }
+function favoriPrevue(n) {
+  const f = favorisPrevus();
+  potagerConfig.favoris = f.includes(n) ? f.filter(x => x !== n) : [...f, n];
+  ecrireConfigPotager(); sauverConfigDistante(); renderAll();
+}
 function semerPrevue(n) {
   if (plants.length >= getPlanLimit('plants')) { showUpgradeModal('plantations', getPlanLimit('plants')); return; }
   const ap = ALL_PLANTS.find(x => x.name === n);
-  plants.push({ id: Date.now(), name: n + (ap && ap.emoji ? ' ' + ap.emoji : ''), variety: '', date: new Date().toISOString().split('T')[0], status: 'planted', lastWater: 0 });
+  plants.push({ id: Date.now(), name: n + (ap && ap.emoji ? ' ' + ap.emoji : ''), variety: '', date: new Date().toISOString().split('T')[0], status: 'planted', fav: favorisPrevus().includes(n), lastWater: 0 });
   save(); renderAll();
 }
 function retirerPrevue(n) {
-  if (!confirm('Retirer « ' + n + ' » de votre calendrier ?')) return;
   potagerConfig.plantes = potagerConfigPlants().filter(x => x !== n);
+  potagerConfig.favoris = favorisPrevus().filter(x => x !== n);
   ecrireConfigPotager(); sauverConfigDistante(); appliquerConfigPotager();
 }
 // Supprimer une plantation la retire aussi du calendrier (sauf s'il en reste une de la même plante)
