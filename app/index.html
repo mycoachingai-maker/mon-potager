@@ -6761,9 +6761,8 @@ var CAL_TYPES = {
   recolte: { label: 'Récolte',               court: 'Récolte',    ico: '🧺', coul: '#f2811d' },
 };
 var CAL_ORDRE = ['abri', 'ext', 'plant', 'taille', 'recolte'];
-var CAL_VUES = [['jour', 'Jour'], ['semaine', 'Semaine'], ['mois', 'Mois'], ['annee', 'Année']];
-var calVue = (function () { try { return localStorage.getItem('potager_cal_vue') || 'mois'; } catch (e) { return 'mois'; } })();
-if (!CAL_VUES.some(v => v[0] === calVue)) calVue = 'mois';
+var CAL_VUES = [['annee', 'Année'], ['mois', 'Mois'], ['semaine', 'Semaine'], ['jour', 'Jour']];
+var calVue = 'annee'; // le calendrier s'ouvre toujours sur la vue d'ensemble
 var calDate = new Date(); calDate.setHours(0, 0, 0, 0);
 var _calCache = {};
 
@@ -6811,7 +6810,6 @@ function calTitre() {
 
 function calChoisirVue(v) {
   calVue = v;
-  try { localStorage.setItem('potager_cal_vue', v); } catch (e) {}
   renderCalVue();
 }
 function calAujourdhui() { calDate = new Date(); calDate.setHours(0, 0, 0, 0); renderCalVue(); }
