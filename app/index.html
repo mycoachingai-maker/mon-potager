@@ -239,6 +239,24 @@
   .tb-back { font-size: 12px; color: var(--text-muted); padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border); background: none; cursor: pointer; font-family: 'DM Sans', sans-serif; white-space: nowrap; }
   .tb-back:hover { background: var(--surface2); }
   .tb-spacer { flex: 1; }
+  .plan-toolbar { overflow-x:auto; scrollbar-width:thin; }
+  .plan-toolbar > * { flex-shrink:0; }
+  .tb-plans { background:var(--accent-pale); color:var(--accent); font-weight:500; }
+  .tb-plans span { display:inline-block; max-width:150px; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; }
+  #page-plan.verrouille > :not(.upgrade-prompt) { display:none !important; }
+  .plans-ov { position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:9000; display:flex; align-items:center; justify-content:center; }
+  .plans-ov .modal { width:560px; max-height:90vh; max-height:90dvh; overflow-y:auto; }
+  .pl-aide { font-size:13px; color:var(--text-muted); line-height:1.5; margin-bottom:16px; }
+  .pl-l { border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:10px; }
+  .pl-l.on { border-color:var(--accent); background:var(--accent-pale); }
+  .pl-l input, .pl-n input { width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:8px; font:500 14px 'DM Sans',sans-serif; background:var(--surface); color:var(--text); }
+  .pl-l small { display:block; font-size:12px; color:var(--text-muted); margin:6px 2px 10px; }
+  .pl-b { display:flex; gap:8px; flex-wrap:wrap; }
+  .pl-b button { min-height:36px; padding:6px 12px; border:1px solid var(--border); border-radius:7px; background:var(--surface); color:var(--text); font:500 12px 'DM Sans',sans-serif; cursor:pointer; }
+  .pl-b button:disabled { opacity:.45; cursor:default; }
+  .pl-n { display:flex; gap:8px; margin-top:16px; }
+  .pl-n .btn { white-space:nowrap; }
+  .pl-msg { font-size:13px; color:#c0392b; margin-top:10px; }
 
   /* Main layout */
   .plan-main { display: flex; flex: 1; overflow: hidden; }
@@ -949,6 +967,8 @@
       <div class="plan-toolbar">
         <button class="tb-back" onclick="goBackFromPlan()">← Retour</button>
         <span class="plan-logo">🌿 Plan de potager</span>
+        <button class="tb-btn tb-plans" type="button" onclick="ouvrirMesPlans()" title="Mes plans enregistrés">📁 <span id="plan-nom">Mes plans</span> ▾</button>
+        <button class="tb-btn" type="button" onclick="enregistrerPlan()" title="Enregistrer ce plan">💾 <span id="plan-etat" role="status">Enregistrer</span></button>
         <button class="tb-btn tb-outils" id="tb-outils-btn" type="button" aria-expanded="false" aria-controls="plan-sidebar" onclick="planOutils()">🧰 Outils</button>
         <div class="tb-divider"></div>
         <div class="tb-group">
@@ -1252,7 +1272,7 @@
             <li class="feat-ok">Bibliothèque complète (199 fiches)</li>
             <li class="feat-ok">Plantations illimitées</li>
             <li class="feat-ok">Stock de graines illimité</li>
-            <li class="feat-ok">Plan de potager complet</li>
+            <li class="feat-ok">Jusqu'à 5 plans de potager enregistrés</li>
             <li class="feat-ok">Associations de plantes visuelles</li>
             <li class="feat-ok">Impression du calendrier</li>
             <li class="feat-ok">Support par email</li>
@@ -1274,6 +1294,7 @@
           </div>
           <ul class="pricing-features">
             <li class="feat-ok">Tout le plan Passionné</li>
+            <li class="feat-ok">Jusqu'à 10 plans de potager enregistrés</li>
             <li class="feat-ok">5 connexions simultanées</li>
             <li class="feat-ok">Le même potager sur tous les appareils de la famille</li>
             <li class="feat-ok">Plan, plantations et graines communs</li>
@@ -5017,9 +5038,9 @@ function ficheVerrouillee() {
 let pricingPeriod = 'monthly'; // 'monthly' | 'yearly'
 
 const PLAN_LIMITS = {
-  free:    { plants: 5,        seeds: 10,       biblio: 20,  plan: false, assistant: false, print: false },
-  premium: { plants: Infinity, seeds: Infinity,  biblio: Infinity, plan: true, assistant: true, print: true },
-  family:  { plants: Infinity, seeds: Infinity,  biblio: Infinity, plan: true, assistant: true, print: true },
+  free:    { plants: 5,        seeds: 10,       biblio: 20,  plan: false, plans: 0,  assistant: false, print: false },
+  premium: { plants: Infinity, seeds: Infinity,  biblio: Infinity, plan: true, plans: 5,  assistant: true, print: true },
+  family:  { plants: Infinity, seeds: Infinity,  biblio: Infinity, plan: true, plans: 10, assistant: true, print: true },
 };
 
 function getPlanLimit(feature) {
@@ -5056,6 +5077,8 @@ async function loadUserPlan() {
 // ── Apply restrictions across the app ────────────────
 function applyPlanRestrictions() {
   try { if (typeof renderBiblio === 'function' && document.getElementById('biblio-grid')) renderBiblio(); } catch (e) {}
+  { const pg = document.getElementById('page-plan'); // l'accès au plan vient de changer
+    if (pg && pg.classList.contains('active') && pg.classList.contains('verrouille') === userCanAccess('plan')) showPage('plan', document.querySelectorAll('.nav-item')[3]); }
   // Update nav pricing button label
   const navBtn = document.getElementById('nav-pricing-btn');
   if (navBtn) {
@@ -5117,21 +5140,19 @@ function showUpgradeModal(type, limit, texte) {
 const _origShowPage = showPage;
 window.showPage = function(id, btn) {
   // Plan canvas handling
-  if (id === 'plan') {
+  // Plan réservé aux formules payantes : sans accès, seul le message s'affiche
+  const verrou = id === 'plan' && !userCanAccess('plan'), pagePlan = document.getElementById('page-plan');
+  pagePlan.classList.toggle('verrouille', verrou);
+  if (!verrou) pagePlan.querySelectorAll('.upgrade-prompt').forEach(x => x.remove());
+  if (id === 'plan' && !verrou) {
     document.body.classList.add('plan-active');
     setTimeout(initPlanCanvas, 50);
   } else {
     document.body.classList.remove('plan-active');
   }
-  // Plan restriction (only for logged-in users, guests handled separately)
-  if (id === 'plan' && currentUser && !userCanAccess('plan')) {
+  if (verrou) {
+    if (!pagePlan.querySelector('.upgrade-prompt')) pagePlan.insertAdjacentHTML('afterbegin', upgradePrompt('Plan de potager interactif'));
     _origShowPage(id, btn);
-    setTimeout(() => {
-      const main = document.getElementById('page-plan');
-      if (main && !main.querySelector('.upgrade-prompt')) {
-        main.insertAdjacentHTML('afterbegin', upgradePrompt('Plan de potager interactif'));
-      }
-    }, 50);
     return;
   }
   let onglet = null;
@@ -5394,7 +5415,7 @@ async function doLogout() {
   // Clear local data
   plants = []; seeds = []; canvasObjects = [];
   try { localStorage.removeItem('potager_plan_canvas'); } catch (e) {}
-  oublierConfigPotager(); mesFiches = {}; fichesChargees = false; try { localStorage.removeItem('potager_fiches'); } catch (e) {}
+  oublierConfigPotager(); mesFiches = {}; fichesChargees = false; mesPlans = []; planActifId = null; plansCharges = false; planModifie = false; fermerMesPlans(); majBoutonPlans(); try { localStorage.removeItem('potager_plan_actif'); } catch (e) {} try { localStorage.removeItem('potager_fiches'); } catch (e) {}
   oublierBrouillonSetup();
   { const ov = document.getElementById('setup-ov'); if (ov) ov.style.display = 'none'; }
   currentPlan = 'free'; currentPlanExpires = null; applyPlanRestrictions();
@@ -5517,13 +5538,21 @@ async function syncSeeds() {
 }
 
 async function syncPlan() {
-  if (!currentUser) { _origSavePlan(); return; }
   _origSavePlan();
-  setSyncState('syncing');
+  if (!currentUser) return;
+  clearTimeout(_planSyncTimer); _planSyncTimer = null;
+  const uid = currentUser.id, objects = JSON.parse(JSON.stringify(canvasObjects)), a = planActif();
+  planModifie = false; etatPlan('Enregistrement…');
   try {
-    await _sb.from('garden_plans').upsert({ user_id: currentUser.id, objects: canvasObjects, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
-    setSyncState('ok');
-  } catch(e) { setSyncState('error'); }
+    if (plansCharges && a) {
+      a.objects = objects; a.maj = new Date().toISOString();
+      await ecrirePlanDistant({ ...a });
+    }
+    const { error } = await _sb.from('garden_plans').upsert({ user_id: uid, objects, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+    if (error) throw error;
+    if (!planModifie) etatPlan('Enregistré ✓');
+    return true;
+  } catch(e) { console.warn('plan', e); planModifie = true; etatPlan('Non enregistré, réessayer'); return false; }
 }
 
 function setSyncState(state) {
@@ -5540,6 +5569,7 @@ window.savePlanToStorage = function() { _origSavePlan(); if(currentUser) debounc
 
 let _planSyncTimer = null;
 function debounceSyncPlan() {
+  planModifie = true; etatPlan('Enregistrement…');
   clearTimeout(_planSyncTimer);
   _planSyncTimer = setTimeout(syncPlan, 2000);
 }
@@ -6053,18 +6083,149 @@ renderBiblioFiche = function (name, emoji, f) {
 };
 
 // ── Synchronisation Supabase (colonne profiles.garden_config) ──
+// Relit puis réécrit la configuration, une modification à la fois : ce qui a été
+// enregistré depuis un autre appareil (plans, fiches) n'est pas effacé.
+var _fileConfig = Promise.resolve();
+function majConfigDistante(modifier) {
+  const uid = currentUser.id;
+  const p = _fileConfig.then(async () => {
+    const { data, error } = await _sb.from('profiles').select('garden_config').eq('id', uid).single();
+    if (error) throw error;
+    const neuf = modifier({ ...((data && data.garden_config) || {}) });
+    const res = await _sb.from('profiles').update({ garden_config: neuf }).eq('id', uid);
+    if (res.error) throw res.error;
+    return neuf;
+  });
+  _fileConfig = p.catch(() => {});
+  return p;
+}
 async function sauverConfigDistante() {
   if (typeof currentUser === 'undefined' || !currentUser) return;
+  const cfg = { ...potagerConfig };
   try {
-    if (!fichesChargees) { // ne jamais remplacer des fiches pas encore lues
-      const { data, error } = await _sb.from('profiles').select('garden_config').eq('id', currentUser.id).single();
-      if (error) throw error;
-      mesFiches = { ...((data && data.garden_config && data.garden_config.fiches) || {}), ...mesFiches }; fichesChargees = true; ecrireFichesLocales();
-    }
-    const { error } = await _sb.from('profiles').update({ garden_config: { ...potagerConfig, fiches: mesFiches } }).eq('id', currentUser.id);
-    if (error) throw error;
+    await majConfigDistante(gc => {
+      if (!fichesChargees) { mesFiches = { ...(gc.fiches || {}), ...mesFiches }; fichesChargees = true; ecrireFichesLocales(); }
+      return { ...cfg, fiches: mesFiches, ...(gc.plans ? { plans: gc.plans } : {}) };
+    });
   } catch (e) { console.warn('garden_config', e); setSyncState('error'); }
 }
+
+// ── Plusieurs plans de potager (Passionné : 5, Famille : 10) ──
+// Enregistrés dans profiles.garden_config.plans : [{ id, nom, maj, objects }]
+var mesPlans = [], planActifId = null, plansCharges = false, planModifie = false;
+function planActif() { return mesPlans.find(p => p.id === planActifId) || null; }
+function etatPlan(txt) { const e = document.getElementById('plan-etat'); if (e) e.textContent = txt; }
+function majBoutonPlans() { const a = planActif(), e = document.getElementById('plan-nom'); if (e) e.textContent = a ? a.nom : 'Mes plans'; }
+function adopterPlans(liste) {
+  mesPlans = (Array.isArray(liste) ? liste : []).filter(p => p && p.id && Array.isArray(p.objects)).map(p => ({ ...p }));
+  if (!mesPlans.length) mesPlans = [{ id: 'p1', nom: 'Mon potager', maj: '', objects: canvasObjects }]; // le plan existant devient le premier
+  let pref = null; try { pref = localStorage.getItem('potager_plan_actif'); } catch (e) {}
+  const a = mesPlans.find(p => p.id === pref) || mesPlans.slice().sort((x, y) => String(y.maj || '').localeCompare(String(x.maj || '')))[0];
+  plansCharges = true; afficherPlan(a, true);
+}
+function afficherPlan(p, garderVue) {
+  planActifId = p.id; canvasObjects = JSON.parse(JSON.stringify(p.objects));
+  planUndoStack = []; selectedObjId = null; planModifie = false;
+  try { localStorage.setItem('potager_plan_actif', p.id); } catch (e) {}
+  if (!garderVue) { panX = 40; panY = 40; planScale = 1; document.getElementById('tb-zoom-label').textContent = '100%'; }
+  _origSavePlan(); hidePropsPanel(); updateDuplicateBtn(); renderPlanCanvas(); majBoutonPlans(); etatPlan('Enregistrer');
+}
+function ecrirePlanDistant(p, nouveau) {
+  return majConfigDistante(gc => {
+    const l = (gc.plans || []).slice(), i = l.findIndex(x => x.id === p.id);
+    if (nouveau && l.length >= getPlanLimit('plans')) throw new Error('limite');
+    if (i < 0) l.push(p); else l[i] = p;
+    return { ...gc, plans: l };
+  });
+}
+async function enregistrerPlan() {
+  if (!currentUser) return showAuthScreen();
+  if (!userCanAccess('plan')) return showUpgradeModal('', 0, 'Les plans de potager sont réservés aux formules Passionné et Famille.');
+  await syncPlan();
+}
+function ouvrirPlan(id) {
+  const p = mesPlans.find(x => x.id === id);
+  if (p && id !== planActifId) { if (planModifie) syncPlan(); afficherPlan(p); }
+  fermerMesPlans();
+}
+function fermerMesPlans() { const o = document.getElementById('plans-ov'); if (o) o.remove(); }
+function nomPlan(v, defaut) { return String(v || '').replace(/\s+/g, ' ').trim().slice(0, 40) || defaut; }
+async function ouvrirMesPlans() {
+  if (!currentUser) return showAuthScreen();
+  if (!userCanAccess('plan')) return showUpgradeModal('', 0, 'Les plans de potager sont réservés aux formules Passionné et Famille.');
+  const a = planActif(); if (a) a.objects = JSON.parse(JSON.stringify(canvasObjects));
+  fermerMesPlans();
+  const o = document.createElement('div'); o.id = 'plans-ov'; o.className = 'plans-ov';
+  o.addEventListener('click', e => { if (e.target === o) fermerMesPlans(); });
+  document.body.appendChild(o); rendreMesPlans();
+  // Plans ajoutés ou modifiés depuis un autre appareil
+  try {
+    await _fileConfig;
+    const { data, error } = await _sb.from('profiles').select('garden_config').eq('id', currentUser.id).single();
+    const l = !error && data && data.garden_config && data.garden_config.plans;
+    if (l && l.length && !(o.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) {
+      const cur = planActif();
+      mesPlans = l.map(p => cur && p.id === cur.id ? cur : { ...p }); if (cur && !mesPlans.includes(cur)) mesPlans.unshift(cur);
+      if (document.getElementById('plans-ov') === o) rendreMesPlans();
+    }
+  } catch (e) {}
+}
+function rendreMesPlans(msg) {
+  const o = document.getElementById('plans-ov'); if (!o) return;
+  const max = getPlanLimit('plans'), n = mesPlans.length, plein = n >= max;
+  o.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="pl-t">
+    <div class="modal-title" id="pl-t" style="margin-bottom:6px">Mes plans de potager</div>
+    <p class="pl-aide"><b>${n} plan${n > 1 ? 's' : ''} sur ${max}</b> avec la formule ${currentPlan === 'family' ? 'Famille' : 'Passionné'}. Touchez un nom pour le modifier.</p>
+    ${mesPlans.map(p => { const on = p.id === planActifId, id = jsChaine(p.id), nb = p.objects.length; return `<div class="pl-l${on ? ' on' : ''}">
+      <input type="text" maxlength="40" value="${escSetup(p.nom)}" aria-label="Nom du plan" onchange="renommerPlan('${id}',this.value)">
+      <small>${on ? 'Plan affiché · ' : ''}${nb} élément${nb > 1 ? 's' : ''}${p.maj ? ' · enregistré le ' + new Date(p.maj).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : ''}</small>
+      <div class="pl-b"><button type="button" onclick="ouvrirPlan('${id}')">${on ? 'Continuer' : 'Ouvrir'}</button>
+        <button type="button" ${plein ? 'disabled' : ''} onclick="creerPlan('${id}')">Dupliquer</button>
+        <button type="button" ${n < 2 ? 'disabled title="Il faut garder au moins un plan"' : ''} onclick="supprimerPlan('${id}')">Supprimer</button></div></div>`; }).join('')}
+    ${plein ? `<p class="pl-aide" style="margin:14px 0 0">Vous avez atteint le maximum de ${max} plans.${currentPlan === 'premium' ? ' La formule Famille permet d’en garder 10.' : ''}</p>`
+      : `<form class="pl-n" onsubmit="event.preventDefault();creerPlan()"><input type="text" id="pl-nom" maxlength="40" placeholder="Nom du nouveau plan" aria-label="Nom du nouveau plan"><button class="btn btn-primary">+ Créer</button></form>`}
+    <p class="pl-msg" role="alert">${msg || ''}</p>
+    <div class="modal-actions" style="margin-top:12px"><button class="btn btn-ghost" onclick="fermerMesPlans()">Fermer</button></div></div>`;
+}
+var ERREUR_PLAN = 'Enregistrement impossible. Vérifiez votre connexion et réessayez.';
+var _creationPlan = false;
+async function creerPlan(modele) {
+  if (_creationPlan) return;
+  if (!plansCharges) return rendreMesPlans(ERREUR_PLAN);
+  const src = modele ? mesPlans.find(p => p.id === modele) : null, champ = document.getElementById('pl-nom');
+  if (mesPlans.length >= getPlanLimit('plans')) return rendreMesPlans();
+  let k = mesPlans.length + 1; while (mesPlans.some(p => p.nom === 'Plan ' + k)) k++;
+  const p = { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), maj: new Date().toISOString(),
+    nom: src ? nomPlan(src.nom.slice(0, 32) + ' (copie)') : nomPlan(champ && champ.value, 'Plan ' + k), objects: src ? JSON.parse(JSON.stringify(src.objects)) : [] };
+  _creationPlan = true;
+  try {
+    // Le plan affiché est enregistré d'abord : rien n'est perdu en passant au nouveau
+    if (planModifie || !(planActif() || {}).maj) { if (!await syncPlan()) throw new Error('plan'); }
+    await ecrirePlanDistant(p, true);
+    mesPlans.push(p); afficherPlan(p); fermerMesPlans(); etatPlan('Enregistré ✓');
+  } catch (e) { rendreMesPlans(e.message === 'limite' ? 'Le nombre maximum de plans est déjà atteint sur votre compte.' : ERREUR_PLAN); }
+  _creationPlan = false;
+}
+async function renommerPlan(id, v) {
+  const p = mesPlans.find(x => x.id === id); if (!p) return;
+  const avant = p.nom; p.nom = nomPlan(v, avant); if (p.nom === avant) return;
+  majBoutonPlans();
+  try {
+    await majConfigDistante(gc => { const l = (gc.plans || []).slice(), i = l.findIndex(x => x.id === id);
+      if (i < 0) l.push({ ...p }); else l[i] = { ...l[i], nom: p.nom }; return { ...gc, plans: l }; });
+  } catch (e) { p.nom = avant; majBoutonPlans(); rendreMesPlans(ERREUR_PLAN); }
+}
+async function supprimerPlan(id) {
+  const p = mesPlans.find(x => x.id === id); if (!p || mesPlans.length < 2) return;
+  if (!confirm('Supprimer définitivement le plan « ' + p.nom + ' » ?')) return;
+  try { await majConfigDistante(gc => ({ ...gc, plans: (gc.plans || []).filter(x => x.id !== id) })); }
+  catch (e) { return rendreMesPlans(ERREUR_PLAN); }
+  mesPlans = mesPlans.filter(x => x.id !== id);
+  if (id === planActifId) { clearTimeout(_planSyncTimer); _planSyncTimer = null; afficherPlan(mesPlans[0]); }
+  rendreMesPlans();
+}
+// En quittant l'onglet, on n'attend pas les 2 secondes habituelles
+document.addEventListener('visibilitychange', () => { if (document.hidden && currentUser && planModifie) syncPlan(); });
 async function chargerConfigDistante() {
   if (!currentUser) return;
   try {
@@ -6073,7 +6234,8 @@ async function chargerConfigDistante() {
     const { data, error } = await _sb.from('profiles').select('garden_config').eq('id', currentUser.id).single();
     if (error) { if (!aMoi) oublierConfigPotager(); mesFiches = lireFichesLocales(currentUser.id); return; }
     mesFiches = (data && data.garden_config && data.garden_config.fiches) || {}; fichesChargees = true; ecrireFichesLocales();
-    if (data && data.garden_config && data.garden_config.done) { potagerConfig = { ...data.garden_config }; delete potagerConfig.fiches; ecrireConfigPotager(); }
+    adopterPlans(data && data.garden_config && data.garden_config.plans);
+    if (data && data.garden_config && data.garden_config.done) { potagerConfig = { ...data.garden_config }; delete potagerConfig.fiches; delete potagerConfig.plans; ecrireConfigPotager(); }
     else if (potagerConfig.done && aMoi) sauverConfigDistante();
     else oublierConfigPotager(); // compte sans configuration : l'assistant s'ouvrira
   } catch (e) {}
@@ -6378,9 +6540,9 @@ var SETUP_PLANS = [
   { k: 'free',    ico: '🌱', nom: 'Débutant',  prix: { monthly: '0 €', yearly: '0 €' }, per: { monthly: '', yearly: '' },
     desc: 'Pour découvrir', feats: ['20 fiches de culture', 'Calendrier adapté à votre climat', '5 plantations, 10 graines', '1 connexion à la fois'] },
   { k: 'premium', ico: '🌿', nom: 'Passionné', prix: { monthly: '4,99 €', yearly: '39 €' }, per: { monthly: '/mois', yearly: '/an' }, badge: 'Populaire',
-    desc: 'Pour le jardinier sérieux', feats: ['Les 199 fiches de culture', 'Plantations et graines illimitées', 'Plan de potager complet', '1 connexion à la fois'] },
+    desc: 'Pour le jardinier sérieux', feats: ['Les 199 fiches de culture', 'Plantations et graines illimitées', 'Jusqu’à 5 plans de potager', '1 connexion à la fois'] },
   { k: 'family',  ico: '🏡', nom: 'Famille',   prix: { monthly: '9,99 €', yearly: '79 €' }, per: { monthly: '/mois', yearly: '/an' },
-    desc: 'Pour partager le potager', feats: ['Tout le plan Passionné', '5 connexions simultanées', 'Le même potager sur tous vos appareils'] },
+    desc: 'Pour partager le potager', feats: ['Tout le plan Passionné', 'Jusqu’à 10 plans de potager', '5 connexions simultanées', 'Le même potager sur tous vos appareils'] },
 ];
 function setupAboPayant() { return setupDebut === 0 && setupEtat && (setupEtat.abo === 'premium' || setupEtat.abo === 'family'); }
 function accesSetup(nom) { return setupAboPayant() || ficheAccessible(nom); }
@@ -7216,7 +7378,7 @@ async function renderDonneesProfil() {
   const zone = document.getElementById('pf-stats'); zone.innerHTML = '<span>Chargement…</span>';
   try {
     const d = await profilLireDonnees();
-    zone.innerHTML = [[d.plantes.length, 'plantations'], [d.graines.length, 'graines'], [((d.plan && d.plan.objects) || []).length, 'éléments du plan']]
+    zone.innerHTML = [[d.plantes.length, 'plantations'], [d.graines.length, 'graines'], [((d.profil.garden_config || {}).plans || [0]).length, 'plan(s) de potager']]
       .map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
   } catch (e) { zone.innerHTML = ''; profilMessage('pf-msg-donnees', profilErreur(e)); }
 }

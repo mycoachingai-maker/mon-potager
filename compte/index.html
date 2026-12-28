@@ -236,7 +236,7 @@ const AVANTAGES = [
   ['Mes plantations', 'Jusqu\'à 5 plantes', 'Plantations illimitées'],
   ['Stock de graines', 'Jusqu\'à 10 sachets', 'Stock illimité'],
   ['Bibliothèque de plantes', '10 fiches de la bibliothèque', 'Bibliothèque complète'],
-  ['Plan de potager', null, 'Plan de potager interactif'],
+  ['Plan de potager', null, 'Plan de potager interactif : 5 plans enregistrés avec Passionné, 10 avec Famille'],
   ['Impression du calendrier', null, 'Impression du calendrier'],
   ['Météo locale', 'Météo locale', 'Météo locale'],
 ];
@@ -416,7 +416,7 @@ $('#exp-json').addEventListener('click', () => {
   const data = {
     exporte_le: new Date().toISOString(),
     compte: { nom: nomAffiche(), email: user.email, formule: PLANS[planActuel()], inscrit_le: profil.created_at || user.created_at },
-    plantations: mesPlantes, graines: mesGraines, plan_du_potager: monPlan,
+    plantations: mesPlantes, graines: mesGraines, plan_du_potager: monPlan, plans_de_potager: profil.garden_config?.plans || [],
   };
   telecharger(`mon-potager-${aujourdhui()}.json`, JSON.stringify(data, null, 2), 'application/json');
   toast('Téléchargement lancé');
