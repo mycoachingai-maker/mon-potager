@@ -5,7 +5,7 @@ date_default_timezone_set('Europe/Paris');
 const SITE = 'https://monpotagerfacile.fr/';
 const BASE_URL = 'https://eqlfwyjiivmluqawftyk.supabase.co/rest/v1/blog_articles';
 const BASE_CLE = 'sb_publishable_tspSXklIt1xrPpd0tUFMCw_81G-xfL9'; // clé publique, la même que dans l'application
-const CSS_V = 4;
+const CSS_V = 5;
 
 function e($t) { return htmlspecialchars((string)$t, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 
@@ -161,7 +161,7 @@ function pageArticle($a, $autres = [], $apercu = false) {
   $faq = array_values(array_filter($faq, function ($x) { return $x[1] !== ''; }));
   if ($faq) $ld .= jsonLd(['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => array_map(function ($x) { return ['@type' => 'Question', 'name' => $x[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $x[1]]]; }, $faq)]);
   $h = entete($seo, $desc, $apercu ? '' : $url, '/blog/', 'Blog', $apercu ? '' : $ld, $img, 'article');
-  $h .= '<article>
+  $h .= '<article class="a-' . e($a['slug']) . '">
 <h1>' . e($a['titre']) . '</h1>
 <p class="maj">Publié le <time datetime="' . substr($iso, 0, 10) . '">' . dateFr($iso) . '</time></p>
 ' . ($img ? '<figure class="couverture"><img src="' . e($img) . '" alt=""></figure>
