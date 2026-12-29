@@ -145,6 +145,13 @@
   .mini-item .grow { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--text); color:#fff; padding:10px 18px; border-radius:8px; font-size:13px; z-index:100; }
 
+  /* Support */
+  .su-txt { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.6; font-size:14px; }
+  .su-bulle { background:var(--accent-pale); border-radius:10px; padding:12px 16px; margin-top:14px; }
+  .su-bulle .sub { margin-bottom:5px; }
+  .su-rep { width:100%; border:1px solid var(--border); border-radius:8px; background:var(--bg); font:inherit; font-size:15px; line-height:1.55; padding:12px 14px; color:inherit; resize:vertical; }
+  .su-prio { display:inline-block; background:#e7ebfd; color:#3b5bdb; border-radius:99px; font-size:11px; font-weight:600; padding:2px 9px; margin-left:6px; vertical-align:2px; }
+
   /* Nouvelles plantes */
   .np-onglets { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
   .np-onglets .btn[aria-pressed=true] { background:var(--accent-pale); border-color:var(--accent); color:var(--accent); }
@@ -222,6 +229,7 @@
     <button class="nav" data-view="seeds">🌾 Graines <span class="count" id="c-seeds"></span></button>
     <button class="nav" data-view="nouvelles">🪴 Plantes <span class="count" id="c-nouvelles"></span></button>
     <button class="nav" data-view="blog">✍️ Blog <span class="count" id="c-blog"></span></button>
+    <button class="nav" data-view="support">💬 Support <span class="count" id="c-support"></span></button>
     <div class="side-foot">
       <div class="who" id="who"></div>
       <div style="margin:8px 0"><a href="../app/">← Retour au site</a></div>
@@ -293,7 +301,7 @@ async function charger() {
   $('#c-users').textContent = D.profiles.length;
   $('#c-plants').textContent = D.plants.length;
   $('#c-seeds').textContent = D.seeds.length;
-  rendre(); chargerArticles(); chargerPromos(); chargerNouvelles();
+  rendre(); chargerArticles(); chargerPromos(); chargerNouvelles(); chargerSupport();
 }
 
 // ── Connexion ──────────────────────────────────────────────────
@@ -311,6 +319,9 @@ async function entrer(user) {
 function ouvrirApp() {
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#who').textContent = me.nom || me.email;
+  if (location.hash === '#support') { // lien de l'e-mail de notification
+    vue = 'support'; document.querySelectorAll('.nav').forEach(x => x.classList.toggle('active', x.dataset.view === vue));
+  }
   charger().catch(e => { $('#view').innerHTML = `<div class="msg err">Erreur de chargement : ${esc(e.message)}</div>`; });
 }
 $('#login-form').addEventListener('submit', async e => {
@@ -504,7 +515,7 @@ function vueGraines() {
       filtres: { tous: 'Tous les états', options: Object.entries(ETAT_GRAINE), test: (r, f) => etatGraine(r) === f } })}`;
 }
 
-const VUES = { overview: vueEnsemble, users: vueUtilisateurs, plants: vuePlantations, seeds: vueGraines, nouvelles: vueNouvelles, blog: vueBlog };
+const VUES = { overview: vueEnsemble, users: vueUtilisateurs, plants: vuePlantations, seeds: vueGraines, nouvelles: vueNouvelles, support: vueSupport, blog: vueBlog };
 
 // ── Fiche utilisateur ──────────────────────────────────────────
 let ficheId = null;
@@ -620,6 +631,86 @@ document.addEventListener('change', e => {
   etatTable[cle].filtre = e.target.value; etatTable[cle].page = 0; rendre();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ficheId) fermerFiche(); });
+
+// ── Support client ─────────────────────────────────────────────
+// Les réponses partent du serveur, au nom de contact@monpotagerfacile.fr.
+const REPONSE_URL = 'https://n8n.srv1268389.hstgr.cloud/webhook/mon-potager-support-reponse';
+let demandes = [], suEtat = 'charge', suMsg = '', suOnglet = 'nouveau', suOuverte = null, suOccupe = false;
+const suBrouillons = {}; // une réponse commencée n'est pas perdue en changeant d'écran
+const fmtDH = d => new Date(d).toLocaleString('fr-FR', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+async function chargerSupport() {
+  const { data, error } = await sb.from('support_demandes').select('*').order('created_at', { ascending: false }).limit(500);
+  if (error) { suEtat = error.code === 'PGRST205' || error.code === '42P01' ? 'activer' : 'erreur'; suMsg = error.message; }
+  else { demandes = data; suEtat = 'pret'; }
+  $('#c-support').textContent = suEtat === 'pret' ? demandes.filter(d => d.statut === 'nouveau').length : '';
+  if (vue === 'support' && !(suOuverte && document.activeElement?.id === 'su-rep')) rendre();
+}
+function vueSupport() {
+  const d = suOuverte && demandes.find(x => x.id === suOuverte); if (d) return vueDemande(d);
+  suOuverte = null;
+  const tete = `<div class="head"><div><h2>Support client</h2><p>Les messages des abonnés Passionné et Famille. Vos réponses partent de contact@monpotagerfacile.fr.</p></div>${suEtat === 'pret' ? '<div class="head-actions"><button class="btn btn-ghost" data-su="recharger">↻ Actualiser</button></div>' : ''}</div>`;
+  if (suEtat === 'charge') return tete + '<p class="empty">Chargement des messages…</p>';
+  if (suEtat === 'erreur') return tete + `<div class="msg err">Impossible de lire les messages : ${esc(suMsg)}</div><p style="margin-top:12px"><button class="btn btn-ghost" data-su="recharger">Réessayer</button></p>`;
+  if (suEtat === 'activer') return tete + `<div class="card"><h3>Dernière étape : activer les réponses</h3>
+    <p>Il faut créer l'espace de stockage des messages dans Supabase. C'est à faire une seule fois. En attendant, les messages arrivent par e-mail.</p>
+    <ol class="bl-etapes"><li><button class="btn btn-primary btn-sm" data-su="copier-sql">Copier le script</button></li>
+      <li>Ouvrez <a href="https://supabase.com/dashboard/project/eqlfwyjiivmluqawftyk/sql/new" target="_blank" rel="noopener">l'éditeur SQL de Supabase</a>.</li>
+      <li>Collez le script, puis cliquez sur <b>Run</b>. Le résultat doit afficher <b>« Support client : prêt »</b>.</li>
+      <li>Revenez ici et cliquez sur <button class="btn btn-ghost btn-sm" data-su="recharger">C'est fait</button></li></ol></div>`;
+  const prio = d => d.formule === 'Famille' ? 1 : 0, N = demandes.filter(d => d.statut === 'nouveau').sort((a, b) => prio(b) - prio(a) || a.created_at.localeCompare(b.created_at)), T = demandes.filter(d => d.statut !== 'nouveau');
+  const L = suOnglet === 'nouveau' ? N : T;
+  return tete + `<div class="np-onglets">${[['nouveau', 'À traiter', N.length], ['traite', 'Traitées', T.length]].map(([k, t, n]) => `<button class="btn btn-ghost" data-su="onglet" data-k="${k}" aria-pressed="${k === suOnglet}">${t} (${n})</button>`).join('')}</div>
+    <div class="card" style="padding:0">${L.map(d => `<div class="bl-l"><span class="ic">💬</span><div class="t"><b>${esc(d.sujet)}</b>${prio(d) ? '<span class="su-prio">Prioritaire</span>' : ''}<div class="sub">${esc(d.nom || d.email)} · ${esc(d.formule)} · ${fmtDH(d.created_at)}${d.reponses.length ? ' · répondu' : ''}${suBrouillons[d.id] ? ' · réponse commencée' : ''}</div><div class="sub">${esc(d.message.slice(0, 110))}${d.message.length > 110 ? '…' : ''}</div></div><button class="btn btn-ghost btn-sm" data-su="ouvrir" data-id="${esc(d.id)}">${d.statut === 'nouveau' ? 'Répondre' : 'Ouvrir'}</button></div>`).join('') || `<p class="empty">${suOnglet === 'nouveau' ? 'Aucun message en attente.' : 'Aucun message traité.'}</p>`}</div>`;
+}
+function vueDemande(d) {
+  return `<div class="head"><div><h2>${esc(d.sujet)}</h2><p>${esc(d.nom ? d.nom + ' · ' : '')}${esc(d.email)} · ${esc(d.formule)}${d.formule === 'Famille' ? '<span class="su-prio">Prioritaire</span>' : ''}</p></div>
+    <div class="head-actions"><button class="btn btn-ghost" data-su="fermer">← Liste</button><button class="btn btn-danger" data-su="supprimer">Supprimer</button><button class="btn btn-ghost" data-su="statut">${d.statut === 'nouveau' ? 'Marquer comme traitée' : 'Remettre à traiter'}</button></div></div>
+  <div id="su-err" role="alert"></div>
+  <div class="card"><div class="sub" style="margin-bottom:6px">Reçu le ${fmtDH(d.created_at)}</div><div class="su-txt">${esc(d.message)}</div>
+    ${d.reponses.map(r => `<div class="su-bulle"><div class="sub">Votre réponse du ${fmtDH(r.le)}</div><div class="su-txt">${esc(r.texte)}</div></div>`).join('')}</div>
+  <div class="card" style="margin-top:16px"><h3><label for="su-rep">${d.reponses.length ? 'Envoyer une autre réponse' : 'Votre réponse'}</label></h3>
+    <textarea class="su-rep" id="su-rep" rows="9" maxlength="8000" placeholder="Bonjour,">${'\n' + esc(suBrouillons[d.id] || '')}</textarea>
+    <p class="bl-aide" style="margin:8px 0 14px">Envoyée à ${esc(d.email)} par contact@monpotagerfacile.fr, avec le logo et le rappel du message. Pensez à la signer.</p>
+    <button class="btn btn-primary" data-su="envoyer">Envoyer la réponse</button></div>`;
+}
+function errSu(t) { const e = $('#su-err'); if (e) { e.innerHTML = t ? `<div class="msg err" style="margin:0 0 16px">${esc(t)}</div>` : ''; if (t) e.scrollIntoView({ block: 'center' }); } else if (t) toast(t); }
+async function envoyerReponse(bt) {
+  const id = suOuverte, texte = (suBrouillons[id] || '').trim(); if (suOccupe) return;
+  if (texte.length < 2) return errSu('Écrivez votre réponse avant de l\'envoyer.');
+  suOccupe = true; bt.disabled = true; bt.textContent = 'Envoi…'; errSu(''); $('#su-rep').readOnly = true;
+  let err = '', j = null;
+  try {
+    const { data } = await sb.auth.getSession();
+    const r = await fetch(REPONSE_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (data.session?.access_token || '') }, body: JSON.stringify({ id, texte }) });
+    j = await r.json().catch(() => null);
+    if (!r.ok || !j?.ok) err = j?.error || 'La réponse n\'a pas pu être envoyée.';
+  } catch (e) { err = 'Pas de confirmation du serveur. Vérifiez votre connexion, puis actualisez la liste avant de renvoyer : la réponse est peut-être partie.'; }
+  suOccupe = false;
+  if (err) { if (suOuverte === id && $('#su-rep')) { bt.disabled = false; bt.textContent = 'Envoyer la réponse'; $('#su-rep').readOnly = false; errSu(err); } else toast(err); return; }
+  delete suBrouillons[id]; if (suOuverte === id) suOuverte = null;
+  toast(j.notee ? 'Réponse envoyée' : 'Réponse envoyée, mais elle n\'a pas pu être notée ici');
+  await chargerSupport();
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-su]'); if (!b || b.disabled) return; const k = b.dataset.su, id = suOuverte;
+  if (k === 'copier-sql') return copierScript(b, 'support.sql');
+  if (k === 'recharger') { suEtat = 'charge'; rendre(); return chargerSupport(); }
+  if (k === 'onglet') { suOnglet = b.dataset.k; return rendre(); }
+  if (k === 'ouvrir') { suOuverte = b.dataset.id; rendre(); return window.scrollTo(0, 0); }
+  if (k === 'envoyer') return envoyerReponse(b);
+  if (suOccupe) return;
+  if (k === 'fermer') { suOuverte = null; return rendre(); }
+  if (k === 'supprimer' && b.dataset.sur !== '1') { b.dataset.sur = '1'; b.textContent = 'Confirmer la suppression'; return; }
+  if (k !== 'supprimer' && k !== 'statut') return;
+  const d = demandes.find(x => x.id === id), statut = d.statut === 'nouveau' ? 'traite' : 'nouveau', q = sb.from('support_demandes'); b.disabled = true;
+  const { error } = await (k === 'supprimer' ? q.delete() : q.update({ statut })).eq('id', id);
+  if (error) { b.disabled = false; return errSu('Modification impossible. ' + error.message); }
+  if (k === 'supprimer') delete suBrouillons[id];
+  if (suOuverte === id) suOuverte = null;
+  toast(k === 'supprimer' ? 'Message supprimé' : statut === 'traite' ? 'Demande traitée' : 'Demande remise à traiter'); await chargerSupport();
+});
+document.addEventListener('input', e => { if (e.target.id === 'su-rep' && suOuverte) suBrouillons[suOuverte] = e.target.value; });
+addEventListener('beforeunload', e => { if (Object.values(suBrouillons).some(t => t.trim())) e.preventDefault(); });
 
 // ── Nouvelles plantes ──────────────────────────────────────────
 // Les plantes créées par les jardiniers sont dans profiles.garden_config.fiches (celles qui ont une catégorie).
