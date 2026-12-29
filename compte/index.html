@@ -466,7 +466,22 @@ if (sb) {
       });
     }
   });
-  sb.auth.getSession().then(({ data }) => { if (data.session && $('#account').classList.contains('hidden')) ouvrir(data.session.user); });
+  // Lien « mot de passe oublié » : /compte/?reinit=… ouvre la session puis l'événement PASSWORD_RECOVERY ci-dessus
+  const q = new URLSearchParams(location.search), jeton = q.get('reinit'), refuse = new URLSearchParams(location.hash.slice(1)).has('error');
+  const dejaConnecte = () => sb.auth.getSession().then(({ data }) => { if (data.session && $('#account').classList.contains('hidden')) ouvrir(data.session.user); });
+  const lienInvalide = () => {
+    history.replaceState(null, '', location.pathname);
+    if (!modeOubli) $('#l-toggle').click();
+    msg('#l-msg', 'Ce lien a déjà servi ou a expiré. Entrez votre adresse pour en recevoir un nouveau.');
+  };
+  if (jeton) {
+    sb.auth.verifyOtp({ token_hash: jeton, type: 'recovery' }).catch(error => ({ error })).then(({ error }) => {
+      if (!error) return history.replaceState(null, '', location.pathname + location.hash);
+      if (/fetch|network|load failed/i.test(error.message || '')) return msg('#l-msg', 'Le serveur des comptes est injoignable. Vérifiez votre connexion, puis rechargez cette page.');
+      lienInvalide();
+    });
+  } else if (refuse) lienInvalide();
+  else dejaConnecte();
 }
 }
 </script>
