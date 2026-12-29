@@ -162,6 +162,24 @@
   .feature .ico { width: 48px; height: 48px; border-radius: 12px; background: var(--accent-pale); display: grid; place-items: center; font-size: 24px; margin-bottom: 18px; }
   .feature p { color: var(--muted); font-size: 16px; }
 
+  /* Assistant IA */
+  #assistant { background: var(--accent-pale); }
+  .ia { display: grid; grid-template-columns: 1fr 1.05fr; gap: 56px; align-items: center; }
+  .ia > * { min-width: 0; }
+  .ia-points { list-style: none; margin: 24px 0 28px; display: grid; gap: 14px; }
+  .ia-points li { position: relative; padding-left: 30px; color: var(--muted); font-size: 16px; }
+  .ia-points li::before { content: "✓"; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+  .ia-points b { color: var(--text); font-weight: 600; }
+  .ia .note { font-size: 14px; }
+  .ia-chat { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 24px 60px rgba(40,50,30,.12); overflow: hidden; }
+  .ia-chat figcaption { padding: 14px 20px; border-bottom: 1px solid var(--border); font-size: 15px; font-weight: 600; }
+  .ia-chat figcaption small { font-weight: 400; color: var(--muted); }
+  .ia-chat .fil { padding: 22px 20px; display: flex; flex-direction: column; gap: 14px; font-size: 15px; line-height: 1.55; }
+  .ia-chat .q { align-self: flex-end; max-width: 85%; background: var(--accent); color: #fff; border-radius: 14px; padding: 11px 16px; }
+  .ia-chat .r { align-self: flex-start; max-width: 92%; background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 13px 17px; }
+  .ia-chat .r ul { margin: 8px 0 0; padding-left: 20px; }
+  .ia-chat .r li { margin-bottom: 4px; }
+
   /* Étapes */
   .steps { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; counter-reset: s; }
   .steps li { position: relative; padding-top: 58px; }
@@ -243,7 +261,7 @@
   footer .legal { border-top: 1px solid var(--border); padding-top: 20px; font-size: 14px; }
 
   @media (max-width: 960px) {
-    .hero .wrap, .climate { grid-template-columns: 1fr; gap: 48px; }
+    .hero .wrap, .climate, .ia { grid-template-columns: 1fr; gap: 48px; }
     .features, .prices { grid-template-columns: 1fr 1fr; }
     .steps, .seasons, .stats ul { grid-template-columns: 1fr 1fr; }
     .steps li::after { display: none; }
@@ -288,6 +306,7 @@
     <a class="brand" href="./" aria-label="Mon Potager Facile, accueil"><img src="img/logo.png" alt="" width="800" height="239"></a>
     <nav id="menu" aria-label="Navigation principale">
       <a href="#fonctionnalites">Fonctionnalités</a>
+      <a href="#assistant">Assistant IA</a>
       <a href="#comment">Comment ça marche</a>
       <a href="#climats">Climats</a>
       <a href="#tarifs">Tarifs</a>
@@ -394,13 +413,41 @@
     </div>
   </section>
 
+  <!-- Assistant IA -->
+  <section id="assistant" aria-labelledby="t-assistant">
+    <div class="wrap ia">
+      <div>
+        <p class="kicker">Nouveau : assistant potager IA</p>
+        <h2 id="t-assistant">Une question au jardin ? Demandez à l'assistant</h2>
+        <p class="intro">Feuilles qui jaunissent, date de semis, pucerons, voisinage des plantes : posez votre question avec vos mots et recevez une réponse claire, avec les gestes à faire.</p>
+        <ul class="ia-points">
+          <li><b>Adapté à votre jardin.</b> Il tient compte de votre climat, de la date et de vos plantations.</li>
+          <li><b>Appuyé sur les fiches de culture.</b> Il utilise celles des plantes citées dans votre question.</li>
+          <li><b>Spécialisé dans le potager.</b> Semis, sol, arrosage, maladies, associations, récolte et conservation.</li>
+        </ul>
+        <a class="btn btn-primary btn-lg" href="#tarifs">Voir les formules</a>
+        <p class="note">Compris dans Passionné (100 questions par mois) et Famille (300 questions par mois). Une IA peut se tromper : vérifiez avant de consommer une plante ou d'utiliser un traitement.</p>
+      </div>
+      <figure class="ia-chat">
+        <figcaption>🤖 Assistant potager <small>· exemple de conversation</small></figcaption>
+        <div class="fil">
+          <div class="q">Mes feuilles de tomate ont des taches brunes et du blanc dessous après la pluie. Que faire ?</div>
+          <div class="r">Ces signes font penser au <b>mildiou</b>.
+            <ul><li>Retirez les feuilles atteintes et jetez-les à la poubelle, pas au compost.</li><li>Arrosez au pied, le matin, sans mouiller le feuillage.</li><li>Espacez et tuteurez les plants pour que l'air circule.</li></ul></div>
+          <div class="q">Et l'an prochain, comment l'éviter ?</div>
+          <div class="r">Changez vos tomates de place, abritez-les de la pluie et choisissez une variété résistante.</div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
   <!-- Étapes -->
   <section id="comment" aria-labelledby="t-comment">
     <div class="wrap">
       <div class="head-center">
         <p class="kicker">Comment ça marche</p>
         <h2 id="t-comment">Votre calendrier en quatre questions</h2>
-        <p class="intro">À la création du compte, un court assistant vous pose quatre questions. Votre calendrier est prêt dans la foulée, et vous pouvez le modifier quand vous voulez.</p>
+        <p class="intro">À la création du compte, vous répondez à quatre questions courtes. Votre calendrier est prêt dans la foulée, et vous pouvez le modifier quand vous voulez.</p>
       </div>
       <ol class="steps">
         <li><h3>Vos plantes</h3><p>Cochez les légumes, aromatiques et fruits que vous voulez cultiver.</p></li>
