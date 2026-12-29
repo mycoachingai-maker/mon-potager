@@ -224,6 +224,7 @@
 // ── Configuration (mêmes valeurs publiques que le site) ─────────
 const SUPABASE_URL = 'https://eqlfwyjiivmluqawftyk.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_tspSXklIt1xrPpd0tUFMCw_81G-xfL9';
+const PROMOS_URL = 'https://n8n.srv1268389.hstgr.cloud/webhook/mon-potager-promos'; // ne répond qu'à l'administrateur
 const PRIX_MENSUEL = { free: 0, premium: 4.99, family: 9.99 };
 const PLANS = { free: 'Gratuit', premium: 'Passionné', family: 'Famille' };
 const PLAN_COULEURS = { free: '#cfc9bd', premium: '#5a9456', family: '#3b5bdb' };
@@ -276,7 +277,7 @@ async function charger() {
   $('#c-users').textContent = D.profiles.length;
   $('#c-plants').textContent = D.plants.length;
   $('#c-seeds').textContent = D.seeds.length;
-  rendre(); chargerArticles();
+  rendre(); chargerArticles(); chargerPromos();
 }
 
 // ── Connexion ──────────────────────────────────────────────────
@@ -319,12 +320,32 @@ document.querySelectorAll('.nav').forEach(b => b.addEventListener('click', () =>
 function rendre() { $('#view').innerHTML = VUES[vue](); if (vue === 'blog') majCompteurs(); }
 
 // ── Vue d'ensemble ─────────────────────────────────────────────
+// ── Codes promo ────────────────────────────────────────────────
+// Seul Stripe sait qui a utilisé un code. null = en cours de lecture, false = lecture impossible.
+let promos = null;
+async function chargerPromos() {
+  promos = null;
+  try {
+    const { data } = await sb.auth.getSession(), stop = new AbortController(), t = setTimeout(() => stop.abort(), 20000);
+    const r = await fetch(PROMOS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (data.session?.access_token || '') }, body: '{}', signal: stop.signal });
+    const j = await r.json(); clearTimeout(t);
+    promos = r.ok && Array.isArray(j.promos) ? j.promos : false;
+  } catch (e) { promos = false; }
+  if (vue === 'overview' || (vue === 'users' && !/^(INPUT|SELECT)$/.test(document.activeElement?.tagName))) rendre();
+}
+// Une offre en cours passe avant une offre terminée du même compte
+const promoDe = p => (promos || []).filter(x => x.uid ? x.uid === p.id : x.abonnement === p.stripe_subscription_id).sort((a, b) => b.en_cours - a.en_cours)[0];
+
 function vueEnsemble() {
   const P = D.profiles, n = P.length;
   const parPlan = { free: 0, premium: 0, family: 0 };
   P.forEach(p => parPlan[planDe(p)]++);
   const payants = parPlan.premium + parPlan.family;
-  const mrr = parPlan.premium * PRIX_MENSUEL.premium + parPlan.family * PRIX_MENSUEL.family;
+  const avecPromo = P.filter(promoDe), codes = {};
+  avecPromo.forEach(p => { const c = promoDe(p).code; codes[c] = (codes[c] || 0) + 1; });
+  // Un compte dont l'offre est en cours ne rapporte rien : il compte de nouveau quand elle se termine
+  const mrr = P.filter(p => !promoDe(p)?.en_cours).reduce((t, p) => t + PRIX_MENSUEL[planDe(p)], 0);
+  const attente = promos === null ? 'lecture dans Stripe…' : 'Stripe injoignable : cliquez sur Actualiser';
   const il30 = Date.now() - 30 * 864e5;
   const nouveaux = P.filter(p => parseD(p.created_at) > il30).length;
   const actifs = new Set([...D.plants.map(x => x.user_id), ...D.seeds.map(x => x.user_id)]).size;
@@ -353,7 +374,8 @@ function vueEnsemble() {
     <div class="kpis">
       <div class="card kpi"><div class="lbl">Utilisateurs</div><div class="val">${n}</div><div class="note">+${nouveaux} sur 30 jours</div></div>
       <div class="card kpi"><div class="lbl">Taux d'abonnement payant</div><div class="val">${n ? Math.round(payants / n * 100) : 0} %</div><div class="note">${parPlan.premium} Passionné · ${parPlan.family} Famille</div></div>
-      <div class="card kpi"><div class="lbl">Revenu mensuel estimé</div><div class="val">${euros(mrr)}</div><div class="note">au tarif mensuel</div></div>
+      <div class="card kpi"><div class="lbl">Revenu mensuel estimé</div><div class="val">${promos ? euros(mrr) : '—'}</div><div class="note ${promos === false ? 'warn' : ''}">${promos ? 'au tarif mensuel, hors codes promo' : attente}</div></div>
+      <div class="card kpi"><div class="lbl">Comptes avec code promo</div><div class="val">${promos ? avecPromo.length : '—'}</div><div class="note ${promos === false ? 'warn' : ''}">${promos ? Object.entries(codes).map(([c, k]) => `${esc(c)} : ${k}`).join(' · ') || 'aucun code utilisé' : attente}</div></div>
       <div class="card kpi"><div class="lbl">Comptes actifs</div><div class="val">${actifs}</div><div class="note">avec au moins une plante ou graine</div></div>
       <div class="card kpi"><div class="lbl">Graines expirées</div><div class="val">${expirees}</div><div class="note ${expirees ? 'warn' : ''}">sur ${D.seeds.length} sachets</div></div>
     </div>
@@ -411,7 +433,7 @@ function memo(cle, lignes, colonnes) { DERNIERES_LIGNES[cle] = { lignes, colonne
 // ── Utilisateurs ───────────────────────────────────────────────
 function lignesUtilisateurs() {
   return D.profiles.map(p => ({
-    ...p, _plan: planDe(p),
+    ...p, _plan: planDe(p), _promo: promoDe(p)?.code || '',
     _plants: D.plants.filter(x => x.user_id === p.id).length,
     _seeds: D.seeds.filter(x => x.user_id === p.id).length,
     _garden: (D.gardens.find(g => g.user_id === p.id)?.objects || []).length,
@@ -419,7 +441,7 @@ function lignesUtilisateurs() {
 }
 const COLS_USERS = [
   { k: 'nom', t: 'Nom', html: r => `<strong>${esc(r.nom || '—')}</strong>${r.is_admin ? ' <span class="badge b-admin">admin</span>' : ''}<div class="sub">${esc(r.email)}</div>`, txt: r => `${r.nom || ''} ${r.email || ''}` },
-  { k: '_plan', t: 'Formule', html: r => `<span class="badge b-${r._plan}">${PLANS[r._plan]}</span>`, txt: r => PLANS[r._plan] },
+  { k: '_plan', t: 'Formule', html: r => `<span class="badge b-${r._plan}">${PLANS[r._plan]}</span>${r._promo ? `<div class="sub">🎟️ ${esc(r._promo)}</div>` : ''}`, txt: r => PLANS[r._plan] + (r._promo ? ` (${r._promo})` : '') },
   { k: 'plan_expires_at', t: 'Expire le', txt: r => r.plan_expires_at ? fmtD(r.plan_expires_at) : '—', tri: r => r.plan_expires_at || '', cls: 'nowrap' },
   { k: '_plants', t: 'Plantes', cls: 'num', txt: r => r._plants, tri: r => r._plants },
   { k: '_seeds', t: 'Graines', cls: 'num', txt: r => r._seeds, tri: r => r._seeds },
