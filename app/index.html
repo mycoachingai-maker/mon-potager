@@ -829,6 +829,15 @@
       <button class="auth-btn" id="auth-register-btn" onclick="doRegister()">Créer mon compte</button>
       <div id="auth-register-msg" class="auth-msg"></div>
     </div>
+    <div id="auth-confirm" style="display:none;text-align:center">
+      <div style="font-size:38px" aria-hidden="true">📬</div>
+      <h2 style="font-family:'DM Serif Display',serif;font-weight:400;font-size:22px;margin:6px 0 10px">Confirmez votre e-mail</h2>
+      <p style="font-size:14px;line-height:1.55;margin:0 0 10px">Ouvrez l'e-mail envoyé à <b id="auth-confirm-mail" style="overflow-wrap:anywhere"></b> et cliquez sur le bouton pour activer votre compte.</p>
+      <p style="font-size:12px;color:var(--text-muted);line-height:1.5;margin:0 0 6px">Rien reçu ? Regardez dans les courriers indésirables, ou demandez un nouvel e-mail.</p>
+      <button class="auth-btn" id="auth-renvoi-btn" onclick="renvoyerConfirmation()">Renvoyer l'e-mail</button>
+      <div id="auth-confirm-msg" class="auth-msg" role="status"></div>
+      <p style="margin:14px 0 0;font-size:12px"><a href="#" onclick="switchAuthTab('login');return false" style="color:var(--text-muted)">J'ai confirmé, me connecter</a></p>
+    </div>
     <div class="auth-guest">
       <a href="../">← Découvrir Mon Potager Facile</a>
     </div>
@@ -5396,10 +5405,56 @@ var currentPlanExpires = null;
 
 // ── Auth UI ───────────────────────────────────────────
 function switchAuthTab(tab) {
+  document.getElementById('auth-confirm').style.display = 'none';
   document.getElementById('auth-login-form').style.display    = tab==='login'    ? '' : 'none';
   document.getElementById('auth-register-form').style.display = tab==='register' ? '' : 'none';
   document.getElementById('tab-login').classList.toggle('active',    tab==='login');
   document.getElementById('tab-register').classList.toggle('active', tab==='register');
+}
+
+// ── Confirmation de l'adresse e-mail ──────────────────
+let _mailAConfirmer = '', _renvoiTimer = null;
+function attendreRenvoi(s) {
+  const btn = document.getElementById('auth-renvoi-btn');
+  clearInterval(_renvoiTimer);
+  const maj = () => { btn.disabled = s > 0; btn.textContent = s > 0 ? `Renvoyer l'e-mail (${s} s)` : 'Renvoyer l\'e-mail'; if (s-- <= 0) clearInterval(_renvoiTimer); };
+  maj(); _renvoiTimer = setInterval(maj, 1000);
+}
+function montrerConfirmation(email, vientDEnvoyer) {
+  _mailAConfirmer = email;
+  switchAuthTab('');
+  document.getElementById('auth-confirm').style.display = '';
+  document.getElementById('auth-confirm-mail').textContent = email;
+  document.getElementById('auth-confirm-msg').className = 'auth-msg';
+  attendreRenvoi(vientDEnvoyer ? 60 : 0);
+}
+async function renvoyerConfirmation() {
+  const btn = document.getElementById('auth-renvoi-btn');
+  btn.disabled = true; btn.textContent = 'Envoi…';
+  let error;
+  try { ({ error } = await _sb.auth.resend({ type: 'signup', email: _mailAConfirmer })); } catch (e) { error = e; }
+  if (error) { attendreRenvoi(0); showAuthMsg('auth-confirm-msg', messageAuth(error), 'error'); return; }
+  showAuthMsg('auth-confirm-msg', 'E-mail envoyé. Seul le dernier lien reçu fonctionne.', 'success');
+  attendreRenvoi(60);
+}
+// Lien de l'e-mail : /app/?confirmer=… valide l'adresse et ouvre la session.
+// Renvoie un message à afficher si le lien ne marche pas.
+async function confirmerDepuisLien() {
+  const q = new URLSearchParams(location.search), jeton = q.get('confirmer');
+  const h = new URLSearchParams(location.hash.slice(1)), refuse = h.get('error_code') || h.get('error');
+  if (!jeton && !refuse) return '';
+  const invalide = 'Ce lien a déjà servi ou a expiré. Connectez-vous : si votre adresse n\'est pas encore confirmée, vous pourrez demander un nouvel e-mail.';
+  if (jeton) {
+    let error;
+    try { ({ error } = await _sb.auth.verifyOtp({ token_hash: jeton, type: 'email' })); } catch (e) { error = e; }
+    // Serveur injoignable : on garde l'adresse, recharger la page suffit pour réessayer
+    if (error && /fetch|network|load failed/i.test(error.message || '')) return messageAuth(error);
+    q.delete('confirmer');
+    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
+    return error ? invalide : '';
+  }
+  history.replaceState(null, '', location.pathname + location.search);
+  return invalide;
 }
 
 async function doLogin() {
@@ -5412,6 +5467,7 @@ async function doLogin() {
   let data, error;
   try { ({ data, error } = await _sb.auth.signInWithPassword({ email, password: pass })); } catch (e) { error = e; }
   btn.disabled = false; btn.textContent = 'Se connecter';
+  if (error && (error.code === 'email_not_confirmed' || /email not confirmed/i.test(error.message || ''))) { montrerConfirmation(email, false); return; }
   if (error) { showAuthMsg('auth-login-msg', messageAuth(error), 'error'); return; }
   await onLogin(data.user);
 }
@@ -5453,8 +5509,8 @@ async function doRegister() {
       if (!currentUser) await onLogin(data.user);
       return;
     }
-    showAuthMsg('auth-register-msg', 'Compte créé ! Cliquez sur le lien reçu par e-mail : il vous ramènera ici, déjà connecté.','success');
-    setTimeout(() => switchAuthTab('login'), 2000);
+    document.getElementById('auth-password-reg').value = '';
+    montrerConfirmation(email, true);
   }
 }
 
@@ -5474,6 +5530,9 @@ function messageAuth(err) {
   if (/email not confirmed/i.test(m)) return 'Confirmez d\u2019abord votre adresse e-mail grâce au lien reçu.';
   if (/already registered|already exists/i.test(m)) return 'Un compte existe déjà avec cette adresse e-mail. Passage à la connexion…';
   if (/password should be at least/i.test(m)) return 'Mot de passe trop court.';
+  if (/error sending/i.test(m)) return 'L\u2019e-mail de confirmation n\u2019a pas pu être envoyé. Réessayez dans quelques minutes ou écrivez à contact@monpotagerfacile.fr.';
+  if (/you can only request this after/i.test(m)) return 'Un e-mail vient d\u2019être envoyé. Patientez une minute avant d\u2019en demander un autre.';
+  if (/unable to validate email|invalid format|email address .* invalid/i.test(m)) return 'Cette adresse e-mail n\u2019est pas valide.';
   if (/rate limit|too many/i.test(m)) return 'Trop de tentatives, réessayez dans quelques minutes.';
   return m;
 }
@@ -5724,6 +5783,7 @@ async function initAuth() {
   initWeather();
   try { ouvrirSetupDepuisBrouillon(); } catch (e) {}
 
+  const lienRefuse = await confirmerDepuisLien();
   const sessionPromise = _sb.auth.getSession();
   try {
     const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000));
@@ -5738,6 +5798,7 @@ async function initAuth() {
       renderAll();
     } else {
       showAuthScreen();
+      if (lienRefuse) { switchAuthTab('login'); showAuthMsg('auth-login-msg', lienRefuse, 'error'); }
     }
   } catch(e) {
     // Pas de mode invité : on affiche l'écran de connexion, et on connecte

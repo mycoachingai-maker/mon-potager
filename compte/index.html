@@ -268,7 +268,9 @@ const traduireErreur = e => {
   if (/should be different/i.test(m)) return 'Le nouveau mot de passe doit être différent de l\'ancien.';
   if (/at least/i.test(m) && /password/i.test(m)) return 'Mot de passe trop court.';
   if (/reauthentication|recent/i.test(m)) return 'Par sécurité, déconnectez-vous puis reconnectez-vous avant de changer votre mot de passe.';
-  if (/rate limit|too many/i.test(m)) return 'Trop de tentatives. Réessayez dans quelques minutes.';
+  if (/not confirmed/i.test(m)) return 'Votre adresse n\'est pas encore confirmée : ouvrez le lien reçu par e-mail. Pour en recevoir un nouveau, connectez-vous depuis l\'application.';
+  if (/error sending/i.test(m)) return 'L\'e-mail n\'a pas pu être envoyé. Réessayez dans quelques minutes.';
+  if (/rate limit|too many|only request this after/i.test(m)) return 'Trop de tentatives. Réessayez dans quelques minutes.';
   if (/already registered|already been registered/i.test(m)) return 'Cette adresse email est déjà utilisée.';
   if (/supprimer_mon_compte/i.test(m)) return 'La suppression n\'est pas encore activée sur le serveur (script supabase/03-compte-utilisateur.sql).';
   return m;
