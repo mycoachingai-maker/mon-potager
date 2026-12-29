@@ -1331,6 +1331,7 @@
       <div class="field"><label for="f-cat">Catégorie</label><select id="f-cat">
         <option value="légume">Légume</option><option value="aromatique">Aromatique</option><option value="fruitier">Fruitier</option><option value="fleur">Fleur</option><option value="arbuste">Arbuste</option><option value="perpétuel">Perpétuel</option><option value="engrais vert">Engrais vert</option><option value="autre">Autre</option>
       </select></div>
+      <p class="ff-note full" style="margin:0 0 14px">Cette plante sera disponible tout de suite pour vous. Après relecture, sa fiche pourra rejoindre la bibliothèque de tous les jardiniers, sans votre nom : n'y mettez pas d'informations personnelles.</p>
     </div>
     <div class="ff-g">
       <div class="field full"><label for="f-variety">Variété (optionnel)</label><input type="text" id="f-variety" maxlength="80" placeholder="ex: Cœur de bœuf, Nantaise…"></div>
@@ -5784,6 +5785,7 @@ async function initAuth() {
   try { ouvrirSetupDepuisBrouillon(); } catch (e) {}
 
   const lienRefuse = await confirmerDepuisLien();
+  chargerPlantesValidees();
   const sessionPromise = _sb.auth.getSession();
   try {
     const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000));
@@ -5870,6 +5872,39 @@ var mesFiches = lireFichesLocales(''), fichesChargees = false;
 function ecrireFichesLocales() {
   const uid = typeof currentUser !== 'undefined' && currentUser ? currentUser.id : '';
   try { localStorage.setItem('potager_fiches', JSON.stringify({ uid, fiches: mesFiches })); } catch (e) {}
+}
+
+// ── Plantes validées par l'administrateur ──────────────────
+// Elles s'ajoutent à la bibliothèque livrée avec l'application (table bibliotheque_plantes).
+var plantesAjoutees = [];
+var CATS_BIBLIO = ['légume', 'aromatique', 'fruitier', 'fleur', 'arbuste', 'perpétuel', 'engrais vert', 'autre'];
+function integrerPlantes(lignes) {
+  plantesAjoutees.forEach(n => { const i = ALL_PLANTS.findIndex(p => p.name === n); if (i >= 0) ALL_PLANTS.splice(i, 1); delete BIBLIO_DATA[n]; delete biblioCache[n]; });
+  plantesAjoutees = [];
+  // Ces fiches viennent de jardiniers : les caractères qui pourraient former du code sont remplacés
+  const net = (v, max) => String(typeof v === 'string' || typeof v === 'number' ? v : '').slice(0, max).replace(/</g, '‹').replace(/>/g, '›').replace(/"/g, '”').replace(/&/g, '＆').trim();
+  (Array.isArray(lignes) ? lignes : []).forEach(l => {
+    const nom = String(l && l.nom || '').replace(/["<>&\\]/g, '').trim(), f = l && l.fiche || {};
+    if (!/^\p{L}/u.test(nom) || nom.length > 60 || ALL_PLANTS.some(p => p.name.toLowerCase() === nom.toLowerCase())) return;
+    const fiche = { sci: net(f.sci, 120) };
+    FF_TEXTES.forEach(k => { fiche[k] = net(f[k], 600); });
+    FF_NOTES.forEach(k => { fiche[k] = Math.min(5, Math.max(0, Math.round(Number(f[k]) || 0))); });
+    FF_LISTES.forEach(k => { fiche[k] = (Array.isArray(f[k]) ? f[k] : []).slice(0, 30).map(x => net(x, 60)).filter(Boolean); });
+    FF_CAL.forEach(([k]) => { fiche[k] = [...new Set(Array.isArray(f[k]) ? f[k] : [])].filter(m => Number.isInteger(m) && m >= 1 && m <= 12).sort((a, b) => a - b); });
+    ALL_PLANTS.push({ name: nom, emoji: FF_EMOJIS.includes(l.emoji) ? l.emoji : '🌱', cat: CATS_BIBLIO.includes(l.cat) ? l.cat : 'autre' });
+    BIBLIO_DATA[nom] = fiche; plantesAjoutees.push(nom);
+  });
+}
+try { integrerPlantes(JSON.parse(localStorage.getItem('potager_biblio_plus') || '[]')); } catch (e) {}
+async function chargerPlantesValidees() {
+  try {
+    const { data, error } = await _sb.from('bibliotheque_plantes').select('nom, emoji, cat, fiche').eq('statut', 'publiee').order('nom');
+    if (error || !Array.isArray(data)) return; // on garde la dernière copie
+    const neuf = JSON.stringify(data);
+    if (neuf === (localStorage.getItem('potager_biblio_plus') || '[]')) return;
+    try { localStorage.setItem('potager_biblio_plus', neuf); } catch (e) {}
+    integrerPlantes(data); appliquerConfigPotager(); renderBiblio();
+  } catch (e) {}
 }
 function enregistrerFiches() { ecrireFichesLocales(); sauverConfigDistante(); }
 function clePerso(n) { const c = clePlante(n); return Object.keys(mesFiches || {}).find(k => k.toLowerCase() === c) || null; }

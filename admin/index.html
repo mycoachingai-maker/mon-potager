@@ -145,6 +145,20 @@
   .mini-item .grow { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--text); color:#fff; padding:10px 18px; border-radius:8px; font-size:13px; z-index:100; }
 
+  /* Nouvelles plantes */
+  .np-onglets { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+  .np-onglets .btn[aria-pressed=true] { background:var(--accent-pale); border-color:var(--accent); color:var(--accent); }
+  .np-g { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
+  .np-g .full { grid-column:1/-1; }
+  .np-g select, .np-g textarea { width:100%; border:1px solid var(--border); border-radius:8px; background:var(--bg); font:inherit; font-size:14px; padding:10px 12px; color:inherit; }
+  .np-g textarea { resize:vertical; line-height:1.5; }
+  .np-cal { display:flex; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap; }
+  .np-cal > span { width:130px; font-size:13px; }
+  .np-mois { display:flex; gap:3px; }
+  .np-mois button { width:25px; height:28px; border:1px solid var(--border); border-radius:5px; background:var(--bg); font:inherit; font-size:12px; cursor:pointer; color:var(--muted); }
+  .np-mois button[aria-pressed=true] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  @media (max-width:600px) { .np-g { grid-template-columns:1fr; } }
+
   /* Blog */
   .bl-l { display:flex; gap:14px; align-items:center; padding:14px 18px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
   .bl-l:last-child { border-bottom:none; }
@@ -206,6 +220,7 @@
     <button class="nav" data-view="users">👥 Utilisateurs <span class="count" id="c-users"></span></button>
     <button class="nav" data-view="plants">🌿 Plantations <span class="count" id="c-plants"></span></button>
     <button class="nav" data-view="seeds">🌾 Graines <span class="count" id="c-seeds"></span></button>
+    <button class="nav" data-view="nouvelles">🪴 Nouvelles plantes <span class="count" id="c-nouvelles"></span></button>
     <button class="nav" data-view="blog">✍️ Blog <span class="count" id="c-blog"></span></button>
     <div class="side-foot">
       <div class="who" id="who"></div>
@@ -277,7 +292,7 @@ async function charger() {
   $('#c-users').textContent = D.profiles.length;
   $('#c-plants').textContent = D.plants.length;
   $('#c-seeds').textContent = D.seeds.length;
-  rendre(); chargerArticles(); chargerPromos();
+  rendre(); chargerArticles(); chargerPromos(); chargerNouvelles();
 }
 
 // ── Connexion ──────────────────────────────────────────────────
@@ -486,7 +501,7 @@ function vueGraines() {
       filtres: { tous: 'Tous les états', options: Object.entries(ETAT_GRAINE), test: (r, f) => etatGraine(r) === f } })}`;
 }
 
-const VUES = { overview: vueEnsemble, users: vueUtilisateurs, plants: vuePlantations, seeds: vueGraines, blog: vueBlog };
+const VUES = { overview: vueEnsemble, users: vueUtilisateurs, plants: vuePlantations, seeds: vueGraines, nouvelles: vueNouvelles, blog: vueBlog };
 
 // ── Fiche utilisateur ──────────────────────────────────────────
 let ficheId = null;
@@ -602,6 +617,172 @@ document.addEventListener('change', e => {
   etatTable[cle].filtre = e.target.value; etatTable[cle].page = 0; rendre();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ficheId) fermerFiche(); });
+
+// ── Nouvelles plantes ──────────────────────────────────────────
+// Les plantes créées par les jardiniers sont dans profiles.garden_config.fiches (celles qui ont une catégorie).
+// Une fois relues, elles sont copiées dans bibliotheque_plantes, que l'application ajoute à sa bibliothèque.
+const NP_EMOJIS = ['🌱','🌿','🥬','🥦','🥕','🥔','🧅','🧄','🍅','🍆','🌶️','🫑','🥒','🎃','🌽','🫘','🫛','🍓','🍇','🍈','🍉','🍋','🍎','🍐','🍑','🍒','🫐','🥝','🌻','🌼','🌸','🌹','🌾','🍀','🍄','🌳'];
+const NP_CATS = ['légume','aromatique','fruitier','fleur','arbuste','perpétuel','engrais vert','autre'];
+const NP_CLIMATS = { oceanique:'Océanique franc', aquitain:'Océanique aquitain', degrade:'Océanique dégradé', semicont:'Semi-continental', mediterraneen:'Méditerranéen', montagnard:'Montagnard' };
+const NP_CAL = [['cal_abri','Semis sous abri'],['cal_ext','Semis extérieur'],['cal_plant','Plantation'],['cal_recolte','Récolte'],['cal_taille','Taille / Pinçage']];
+const NP_CHAMPS = [ // [titre, [champ, libellé, large]]
+  ['Conditions de culture', [['exposition','Exposition'],['rusticite','Rusticité'],['sol','Type de sol'],['ph','pH du sol'],['difficulte','Difficulté (1 à 5)'],['eau','Besoin en eau (1 à 5)']]],
+  ['Semis et plantation', [['profondeur_semis','Profondeur de semis'],['temp_levee','Température de levée'],['temps_levee','Temps de levée'],['espacement','Espacement'],['ecart_rangs','Écart des rangs']]],
+  ['Croissance et entretien', [['cycle','Cycle de vie'],['hauteur','Hauteur adulte'],['pollinisation','Pollinisation',1],['entretien','Entretien',1]]],
+  ['Graines et multiplication', [['multiplication','Multiplication'],['conservation_graines','Conservation des graines']]],
+  ['Associations', [['associations_bonnes','Bonnes voisines (séparées par des virgules)',1],['associations_mauvaises','À éviter (séparées par des virgules)',1]]],
+];
+const NP_NOTES = ['difficulte','eau'], NP_LISTES = ['associations_bonnes','associations_mauvaises'];
+const NP_TEXTES = ['sci','description', ...NP_CHAMPS.flatMap(x => x[1].map(c => c[0])).filter(k => !NP_NOTES.includes(k) && !NP_LISTES.includes(k))];
+let relues = [], npEtat = 'charge', npMsg = '', npOnglet = 'relire', relecture = null, npOccupe = false, bibliotheque = null;
+const npNom = t => String(t || '').replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}"<>&\\]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+const npCle = t => npNom(t).toLowerCase();
+// Pour repérer les doublons : sans accents ni pluriel (« Tomates » = « Tomate »)
+const npProche = t => npCle(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').split(/[^a-z0-9]+/).filter(Boolean).map(m => m.length > 3 ? m.replace(/[sx]$/, '') : m).join(' ');
+function npFiche(f) { // des données libres, saisies par un jardinier, vers des types sûrs
+  const o = {}, t = v => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, 600) : '';
+  f = f && typeof f === 'object' ? f : {};
+  NP_TEXTES.forEach(k => { o[k] = t(f[k]); });
+  NP_NOTES.forEach(k => { o[k] = Math.min(5, Math.max(0, Math.round(Number(f[k]) || 0))); });
+  NP_LISTES.forEach(k => { o[k] = (Array.isArray(f[k]) ? f[k] : []).map(t).filter(Boolean).slice(0, 30); });
+  NP_CAL.forEach(([k]) => { o[k] = [...new Set(Array.isArray(f[k]) ? f[k] : [])].filter(m => Number.isInteger(m) && m >= 1 && m <= 12).sort((a, b) => a - b); });
+  return o;
+}
+// La bibliothèque livrée avec l'application : pour les doublons et pour compléter une variante (« Tomate ananas » part de « Tomate »)
+async function chargerBibliotheque() {
+  if (bibliotheque) return;
+  try {
+    const h = await (await fetch('../app/')).text(), b = {};
+    const a = h.indexOf('const BIBLIO_DATA = {'), l = h.slice(a, h.indexOf('\n};', a)).split('\n');
+    l.forEach(x => { const m = x.match(/^\s*(['"])(.+?)\1\s*:\s*(\{.*\}),?\s*$/); if (m) try { b[m[2]] = JSON.parse(m[3]); } catch (e) {} });
+    if (a > 0 && Object.keys(b).length > 100) bibliotheque = b;
+  } catch (e) {}
+}
+async function chargerNouvelles() {
+  const [{ data, error }] = await Promise.all([sb.from('bibliotheque_plantes').select('*').order('nom'), chargerBibliotheque()]);
+  if (error) { npEtat = error.code === 'PGRST205' || error.code === '42P01' ? 'activer' : 'erreur'; npMsg = error.message; }
+  else { relues = data; npEtat = 'pret'; }
+  $('#c-nouvelles').textContent = npEtat === 'erreur' ? '' : aRelire().length;
+  if (vue === 'nouvelles' && !relecture) rendre();
+}
+function aRelire() {
+  const g = {}, decidees = new Set([...relues.map(r => r.cle), ...relues.filter(r => r.statut === 'publiee').map(r => npCle(r.nom))]);
+  D.profiles.forEach(p => {
+    const c = p.garden_config || {}, F = c.fiches && typeof c.fiches === 'object' ? c.fiches : {};
+    Object.entries(F).forEach(([n, f]) => {
+      const cle = npCle(n);
+      if (!f || typeof f !== 'object' || !f.cat || cle.length < 2 || decidees.has(cle)) return;
+      (g[cle] = g[cle] || { cle, nom: npNom(n), versions: [] }).versions.push({ qui: p.nom || p.email || '', climat: NP_CLIMATS[c.climat] || '', emoji: f.emoji, cat: f.cat, brut: f, rempli: remplis(f) });
+    });
+  });
+  // La fiche la plus complète d'abord
+  return Object.values(g).map(x => ({ ...x, versions: x.versions.sort((a, b) => b.rempli - a.rempli) })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+}
+const remplis = f => { const o = npFiche(f); return Object.values(o).filter(v => Array.isArray(v) ? v.length : v).length; };
+function vueNouvelles() {
+  if (relecture) return vueRelecture();
+  const tete = `<div class="head"><div><h2>Nouvelles plantes</h2><p>Relisez les plantes créées par les jardiniers avant de les ajouter à la bibliothèque de tous.</p></div></div>`;
+  if (npEtat === 'charge') return tete + '<p class="empty">Chargement des plantes…</p>';
+  if (npEtat === 'erreur') return tete + `<div class="msg err">Impossible de lire les plantes relues : ${esc(npMsg)}</div><p style="margin-top:12px"><button class="btn btn-ghost" data-np="recharger">Réessayer</button></p>`;
+  if (npEtat === 'activer') return tete + `<div class="card"><h3>Dernière étape : activer la relecture</h3>
+    <p>Il faut créer l'espace de stockage des plantes validées dans Supabase. C'est à faire une seule fois.</p>
+    <ol class="bl-etapes"><li><button class="btn btn-primary btn-sm" data-np="copier-sql">Copier le script</button></li>
+      <li>Ouvrez <a href="https://supabase.com/dashboard/project/eqlfwyjiivmluqawftyk/sql/new" target="_blank" rel="noopener">l'éditeur SQL de Supabase</a>.</li>
+      <li>Collez le script, puis cliquez sur <b>Run</b>. Le résultat doit afficher <b>« Nouvelles plantes : prêt »</b>.</li>
+      <li>Revenez ici et cliquez sur <button class="btn btn-ghost btn-sm" data-np="recharger">C'est fait</button></li></ol></div>`;
+  const L = aRelire(), P = relues.filter(r => r.statut === 'publiee'), E = relues.filter(r => r.statut === 'ecartee');
+  const ligne = (emoji, nom, sous, cle, bouton) => `<div class="bl-l"><span class="ic">${esc(NP_EMOJIS.includes(emoji) ? emoji : '🌱')}</span><div class="t"><b>${esc(nom)}</b><div class="sub">${sous}</div></div><button class="btn btn-ghost btn-sm" data-np="ouvrir" data-cle="${esc(cle)}">${bouton}</button></div>`;
+  const corps = npOnglet === 'relire' ? L.map(x => { const v = x.versions[0]; return ligne(v.emoji, x.nom, `${x.versions.length > 1 ? `Créée par ${x.versions.length} jardiniers` : 'Créée par ' + esc(v.qui)} · ${v.rempli ? `${v.rempli} information${v.rempli > 1 ? 's' : ''} remplie${v.rempli > 1 ? 's' : ''}` : 'fiche vide'}`, x.cle, 'Relire'); })
+    : (npOnglet === 'publiees' ? P : E).map(r => ligne(r.emoji, r.nom, `${esc(r.cat)} · ${r.statut === 'publiee' ? 'mise à jour' : 'écartée'} le ${fmtD(r.maj_le)}`, r.cle, r.statut === 'publiee' ? 'Modifier' : 'Reprendre'));
+  const vide = { relire: 'Aucune plante à relire. Les nouvelles créations apparaîtront ici.', publiees: 'Aucune plante ajoutée pour le moment.', ecartees: 'Aucune plante écartée.' }[npOnglet];
+  return tete + `<div class="np-onglets">${[['relire', 'À relire', L.length], ['publiees', 'Dans la bibliothèque', P.length], ['ecartees', 'Écartées', E.length]].map(([k, t, n]) => `<button class="btn btn-ghost" data-np="onglet" data-k="${k}" aria-pressed="${k === npOnglet}">${t} (${n})</button>`).join('')}</div>
+    <div class="card" style="padding:0">${corps.join('') || `<p class="empty">${vide}</p>`}</div>`;
+}
+function ouvrirRelecture(cle, i = 0) {
+  const r = relues.find(x => x.cle === cle), p = r ? null : aRelire().find(x => x.cle === cle);
+  if (r) relecture = { cle, nom: r.nom, emoji: r.emoji, cat: r.cat, fiche: npFiche(r.fiche), statut: r.statut, versions: [], i: 0, base: '', modifie: false };
+  else if (p) {
+    const v = p.versions[i] || p.versions[0], base = bibliotheque && Object.keys(bibliotheque).find(n => n.toLowerCase() === p.cle.split(' ')[0]);
+    relecture = { cle, nom: p.nom.charAt(0).toUpperCase() + p.nom.slice(1), emoji: NP_EMOJIS.includes(v.emoji) ? v.emoji : '🌱', cat: NP_CATS.includes(v.cat) ? v.cat : 'légume',
+      fiche: npFiche({ ...(base ? { ...bibliotheque[base], sci: '' } : {}), ...v.brut }), statut: '', versions: p.versions, i, base: base || '', modifie: false };
+  } else return;
+  rendre(); window.scrollTo(0, 0);
+}
+function vueRelecture() {
+  const a = relecture, f = a.fiche, v = a.versions[a.i], pub = a.statut === 'publiee';
+  const val = k => Array.isArray(f[k]) ? f[k].join(', ') : f[k];
+  const champ = ([k, t, large]) => `<div class="field ${large ? 'full' : ''}"><label for="np-${k}">${t}</label>${NP_NOTES.includes(k) ? `<select id="np-${k}" data-npc="${k}"><option value="0">Non renseigné</option>${[1, 2, 3, 4, 5].map(n => `<option ${f[k] === n ? 'selected' : ''}>${n}</option>`).join('')}</select>`
+    : k === 'entretien' ? `<textarea id="np-${k}" data-npc="${k}" rows="3" maxlength="600">${'\n' + esc(f[k])}</textarea>` : `<input id="np-${k}" data-npc="${k}" maxlength="${large ? 600 : 200}" value="${esc(val(k))}">`}</div>`;
+  return `<div class="head"><div><h2>${esc(a.emoji)} ${esc(a.nom)}</h2><p>${pub ? 'Dans la bibliothèque' : a.statut ? 'Écartée' : 'À relire'}</p></div>
+    <div class="head-actions"><button class="btn btn-ghost" data-np="fermer">← Liste</button>
+    ${pub ? '<button class="btn btn-danger" data-np="ecarter">Retirer de la bibliothèque</button>' : a.statut ? '' : '<button class="btn btn-ghost" data-np="ecarter">Écarter</button>'}
+    <button class="btn btn-primary" data-np="publier">${pub ? 'Enregistrer' : 'Valider et publier'}</button></div></div>
+  <div id="np-msg" role="alert"></div>
+  <div class="card">
+    ${a.versions.length > 1 ? `<div class="np-g"><div class="field full"><label for="np-version">Plusieurs jardiniers ont créé cette plante : partir de la fiche de</label><select id="np-version">${a.versions.map((x, i) => `<option value="${i}" ${i === a.i ? 'selected' : ''}>${esc(x.qui)} (${x.rempli} informations)</option>`).join('')}</select></div></div>` : ''}
+    ${v ? `<p class="bl-aide" style="margin:0 0 14px">Créée par ${esc(v.qui)}. Son nom ne sera pas publié.${a.base ? ` Les informations que le jardinier n'a pas remplies viennent de la fiche « ${esc(a.base)} » : vérifiez qu'elles conviennent.` : ''}</p>` : ''}
+    <div class="np-g">
+      <div class="field"><label for="np-nom">Nom de la plante</label><input id="np-nom" data-npc="nom" maxlength="60" value="${esc(a.nom)}"></div>
+      <div class="field"><label for="np-sci">Nom scientifique (facultatif)</label><input id="np-sci" data-npc="sci" maxlength="120" value="${esc(f.sci)}"></div>
+      <div class="field"><label for="np-emoji">Icône</label><select id="np-emoji" data-npc="emoji">${NP_EMOJIS.map(e => `<option ${e === a.emoji ? 'selected' : ''}>${e}</option>`).join('')}</select></div>
+      <div class="field"><label for="np-cat">Catégorie</label><select id="np-cat" data-npc="cat">${NP_CATS.map(c => `<option value="${c}" ${c === a.cat ? 'selected' : ''}>${c.charAt(0).toUpperCase() + c.slice(1)}</option>`).join('')}</select></div>
+      <div class="field full"><label for="np-description">Description</label><textarea id="np-description" data-npc="description" rows="4" maxlength="600">${'\n' + esc(f.description)}</textarea></div>
+    </div>
+    <h3>Calendrier</h3>
+    <p class="bl-aide" style="margin:0 0 12px">Indiquez les mois pour un climat tempéré (Bassin parisien) : l'application les décale ensuite selon la région.${v && v.climat ? ` Climat de ce jardinier : <b>${esc(v.climat)}</b>.` : ''}</p>
+    ${NP_CAL.map(([k, t]) => `<div class="np-cal" role="group" aria-label="${t}"><span>${t}</span><div class="np-mois">${MOIS.map((m, i) => `<button type="button" data-np="mois" data-k="${k}" data-m="${i + 1}" aria-pressed="${f[k].includes(i + 1)}" aria-label="${m}" title="${m}">${m[0].toUpperCase()}</button>`).join('')}</div></div>`).join('')}
+    ${NP_CHAMPS.map(([t, c]) => `<h3 style="margin-top:20px">${t}</h3><div class="np-g">${c.map(champ).join('')}</div>`).join('')}
+  </div>`;
+}
+function msgNp(t) { const e = $('#np-msg'); if (e) { e.innerHTML = t ? `<div class="msg err" style="margin:0 0 16px">${esc(t)}</div>` : ''; if (t) e.scrollIntoView({ block: 'center' }); } }
+async function deciderPlante(statut) {
+  if (npOccupe) return; const a = relecture, nom = npNom(a.nom);
+  if (nom.length < 2 || !/^\p{L}/u.test(nom)) return msgNp('Donnez un nom à la plante, qui commence par une lettre.');
+  if (statut === 'publiee') {
+    if (a.fiche.description.trim().length < 10) return msgNp('Ajoutez une description avant de publier : c\'est la première chose que lisent les jardiniers.');
+    if (!bibliotheque) { await chargerBibliotheque(); if (!bibliotheque) return msgNp('Impossible de vérifier les doublons avec la bibliothèque. Vérifiez votre connexion et réessayez.'); }
+    const double = [...Object.keys(bibliotheque), ...relues.filter(r => r.statut === 'publiee' && r.cle !== a.cle).map(r => r.nom)].find(n => npProche(n) === npProche(nom));
+    if (double) return msgNp(`« ${double} » est déjà dans la bibliothèque. Changez le nom, ou écartez cette plante.`);
+  }
+  const fiche = npFiche(a.fiche); NP_TEXTES.forEach(k => { fiche[k] = fiche[k].trim(); });
+  npOccupe = true; document.querySelectorAll('.head-actions .btn').forEach(b => { b.disabled = true; });
+  let error;
+  try { ({ error } = await sb.from('bibliotheque_plantes').upsert({ cle: a.cle, nom, emoji: a.emoji, cat: a.cat, fiche, statut, maj_le: new Date().toISOString() }, { onConflict: 'cle' })); } catch (e) { error = e; }
+  npOccupe = false;
+  if (error) { document.querySelectorAll('.head-actions .btn').forEach(b => { b.disabled = false; }); return msgNp(error.code === '23505' ? 'Une autre plante porte déjà ce nom dans la bibliothèque.' : 'Enregistrement impossible, vos corrections sont conservées ici. ' + (error.message || '')); }
+  if (relecture === a) relecture = null;
+  toast(statut === 'publiee' ? `« ${nom} » est dans la bibliothèque` : a.statut === 'publiee' ? `« ${nom} » est retirée de la bibliothèque` : `« ${nom} » est écartée`);
+  await chargerNouvelles(); if (vue === 'nouvelles') { rendre(); window.scrollTo(0, 0); }
+}
+async function copierScript(bt, fichier) {
+  try { const r = await fetch(fichier); if (!r.ok) throw 0; await navigator.clipboard.writeText(await r.text()); bt.textContent = 'Copié ✓'; }
+  catch (e) { window.open(fichier, '_blank'); toast('Copie automatique impossible : copiez tout le texte de la page ouverte'); }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-np]'); if (!b || b.disabled) return; const k = b.dataset.np;
+  if (k === 'copier-sql') return copierScript(b, 'plantes.sql');
+  if (k === 'recharger') { npEtat = 'charge'; rendre(); return chargerNouvelles(); }
+  if (k === 'onglet') { npOnglet = b.dataset.k; return rendre(); }
+  if (k === 'ouvrir') return ouvrirRelecture(b.dataset.cle);
+  if (k === 'fermer') {
+    if (relecture.modifie && b.dataset.sur !== '1') { b.dataset.sur = '1'; b.textContent = 'Quitter sans enregistrer ?'; return; }
+    relecture = null; return rendre();
+  }
+  if (k === 'publier') return deciderPlante('publiee');
+  if (k === 'ecarter') return deciderPlante('ecartee');
+  if (k === 'mois') {
+    const l = relecture.fiche[b.dataset.k], m = +b.dataset.m, i = l.indexOf(m); if (i < 0) l.push(m); else l.splice(i, 1);
+    b.setAttribute('aria-pressed', i < 0); relecture.modifie = true;
+  }
+});
+document.addEventListener('input', e => {
+  const k = e.target.dataset.npc; if (!k || !relecture) return; const v = e.target.value;
+  if (['nom', 'emoji', 'cat'].includes(k)) relecture[k] = v;
+  else relecture.fiche[k] = NP_NOTES.includes(k) ? Number(v) : NP_LISTES.includes(k) ? v.split(',').map(x => x.trim()).filter(Boolean) : v;
+  relecture.modifie = true;
+});
+document.addEventListener('change', e => { if (e.target.id === 'np-version') ouvrirRelecture(relecture.cle, +e.target.value); });
+addEventListener('beforeunload', e => { if (relecture && relecture.modifie) e.preventDefault(); });
 
 // ── Blog ───────────────────────────────────────────────────────
 // Les articles sont dans la table blog_articles ; le site les met en page (dossier blog/).
@@ -774,7 +955,7 @@ function texteDepuisHtml(h) {
 }
 async function actionBlog(bt) {
   const [act, id] = bt.dataset.bl.split(':');
-  if (act === 'copier-sql') { try { const r = await fetch('blog.sql'); if (!r.ok) throw 0; await navigator.clipboard.writeText(await r.text()); bt.textContent = 'Copié ✓'; } catch (e) { window.open('blog.sql', '_blank'); toast('Copie automatique impossible : copiez tout le texte de la page ouverte'); } return; }
+  if (act === 'copier-sql') return copierScript(bt, 'blog.sql');
   if (act === 'recharger') { blogEtat = 'charge'; rendre(); return chargerArticles(); }
   if (act === 'nouveau') return ouvrirEditeur(null);
   if (act === 'modifier') return ouvrirEditeur(articles.find(a => a.id === id));
