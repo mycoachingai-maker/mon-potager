@@ -293,11 +293,13 @@ async function toutLire(table, cols) {
 }
 async function charger() {
   $('#view').innerHTML = `<p class="empty">Chargement des données…</p>`;
-  const [profiles, plants, seeds, gardens] = await Promise.all([
+  const moisIA = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }).slice(0, 7);
+  const [profiles, plants, seeds, gardens, ia] = await Promise.all([
     toutLire('profiles', '*'), toutLire('plants', '*'), toutLire('seeds', '*'),
     toutLire('garden_plans', 'user_id, updated_at, objects'),
+    toutLire('assistant_usage', 'mois, n').catch(() => null), // null : script assistant.sql pas encore exécuté
   ]);
-  Object.assign(D, { profiles, plants, seeds, gardens });
+  Object.assign(D, { profiles, plants, seeds, gardens, ia: ia && ia.filter(x => x.mois === moisIA) });
   $('#c-users').textContent = D.profiles.length;
   $('#c-plants').textContent = D.plants.length;
   $('#c-seeds').textContent = D.seeds.length;
@@ -407,6 +409,7 @@ function vueEnsemble() {
       <div class="card kpi"><div class="lbl">Comptes avec code promo</div><div class="val">${promos ? avecPromo.length : '—'}</div><div class="note ${promos === false ? 'warn' : ''}">${promos ? Object.entries(codes).map(([c, k]) => `${esc(c)} : ${k}`).join(' · ') || 'aucun code utilisé' : attente}</div></div>
       <div class="card kpi"><div class="lbl">Comptes actifs</div><div class="val">${actifs}</div><div class="note">avec au moins une plante ou graine</div></div>
       <div class="card kpi"><div class="lbl">Graines expirées</div><div class="val">${expirees}</div><div class="note ${expirees ? 'warn' : ''}">sur ${D.seeds.length} sachets</div></div>
+      <div class="card kpi"><div class="lbl">Questions à l'assistant IA</div><div class="val">${D.ia ? D.ia.reduce((t, x) => t + x.n, 0) : '—'}</div>${D.ia ? `<div class="note">ce mois-ci, sur 3000 au maximum</div>` : `<button class="btn btn-ghost" data-act="sql-assistant">Copier le script</button>`}</div>
     </div>
     <div class="grid2">
       <div class="card"><h3>Inscriptions par mois</h3>
@@ -614,6 +617,7 @@ document.addEventListener('click', e => {
   if (d.del) { const [tb, id] = d.del.split(':'); return supprimer(t, tb, id); }
   if (d.act === 'save-plan') return enregistrerPlan();
   if (d.act === 'plus1an') { const i = $('#f-exp'); const base = i.value ? parseD(i.value) : new Date(); base.setFullYear(base.getFullYear() + 1); i.value = ymd(base); return; }
+  if (d.act === 'sql-assistant') return copierScript(e.target.closest('[data-act]'), 'assistant.sql');
   if (d.act === 'reload') return charger().catch(err => toast('Erreur : ' + err.message));
   if (d.user) return ouvrirFiche(d.user);
   if (d.sort) { const [cle, k] = d.sort.split(':'); const st = etatTable[cle]; if (st.tri === k) st.asc = !st.asc; else { st.tri = k; st.asc = true; } return rendre(); }
