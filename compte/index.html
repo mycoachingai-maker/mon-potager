@@ -232,14 +232,12 @@ const SUPABASE_KEY = 'sb_publishable_tspSXklIt1xrPpd0tUFMCw_81G-xfL9';
 const PLANS = { free: 'Gratuit', premium: 'Passionné', family: 'Famille' };
 const PRIX = { free: '0 €', premium: '4,99 € / mois ou 39 € / an', family: '9,99 € / mois ou 79 € / an' };
 const LIMITES = { free: { plants: 5, seeds: 10 }, premium: { plants: Infinity, seeds: Infinity }, family: { plants: Infinity, seeds: Infinity } };
-const AVANTAGES = [
-  ['Mes plantations', 'Jusqu\'à 5 plantes', 'Plantations illimitées'],
-  ['Stock de graines', 'Jusqu\'à 10 sachets', 'Stock illimité'],
-  ['Bibliothèque de plantes', '10 fiches de la bibliothèque', 'Bibliothèque complète'],
-  ['Plan de potager', null, 'Plan de potager interactif : 5 plans enregistrés avec Passionné, 10 avec Famille'],
-  ['Impression du calendrier', null, 'Impression du calendrier'],
-  ['Météo locale', 'Météo locale', 'Météo locale'],
-];
+// Même liste que les cartes de l'application ; « - » : non compris dans la formule
+const AVANTAGES = {
+  free: ['20 fiches cultures', '5 plantations max', 'Calendrier adapté à votre climat', 'Stock de graines (10 max)', 'Météo locale', 'Données sauvegardées dans votre compte', '1 connexion à la fois', '-Plan de potager', '-Bibliothèque complète', '-Impression du calendrier', '-Assistant potager IA'],
+  premium: ['Bibliothèque complète (198 fiches)', 'Plantations illimitées', 'Stock de graines illimité', 'Jusqu\'à 5 plans de potager enregistrés', 'Associations de plantes visuelles', 'Impression du calendrier', 'Assistant potager IA (100 questions par mois)', 'Support par e-mail', '1 connexion à la fois'],
+  family: ['Tout le plan Passionné', 'Jusqu\'à 10 plans de potager enregistrés', '5 connexions simultanées', 'Le même potager sur tous les appareils de la famille', 'Plan, plantations et graines communs', 'Assistant potager IA (300 questions par mois)', 'Support prioritaire'],
+};
 
 const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 let user = null, profil = {}, mesPlantes = [], mesGraines = [], monPlan = null;
@@ -362,7 +360,7 @@ function rendreAbonnement() {
     ${jauge('Plantations', mesPlantes.length, lim.plants)}
     ${jauge('Sachets de graines', mesGraines.length, lim.seeds)}
     ${!payant && (mesPlantes.length >= lim.plants || mesGraines.length >= lim.seeds) ? `<div class="msg info">Vous avez atteint une limite de la formule gratuite. Passez à Passionné pour continuer à ajouter des plantes et des graines.</div>` : ''}
-    <ul class="perks">${AVANTAGES.map(([nom, gratuit, pay]) => { const t = payant ? pay : gratuit; return `<li class="${t ? '' : 'no'}">${esc(t || nom)}</li>`; }).join('')}</ul>
+    <ul class="perks">${AVANTAGES[plan].map(t => t[0] === '-' ? `<li class="no">${esc(t.slice(1))}</li>` : `<li>${esc(t)}</li>`).join('')}</ul>
     `;
 }
 
