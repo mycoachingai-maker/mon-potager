@@ -234,6 +234,7 @@
 <div id="drawer-root"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../app/listes-fiche.js?v=1" defer></script>
 <script>
 {
 // ── Configuration (mêmes valeurs publiques que le site) ─────────
@@ -332,7 +333,9 @@ document.querySelectorAll('.nav').forEach(b => b.addEventListener('click', () =>
   document.querySelectorAll('.nav').forEach(x => x.classList.toggle('active', x === b));
   rendre(); window.scrollTo(0, 0);
 }));
-function rendre() { $('#view').innerHTML = VUES[vue](); if (vue === 'blog') majCompteurs(); }
+function rendre() { $('#view').innerHTML = VUES[vue](); if (vue === 'blog') majCompteurs();
+  if (vue === 'nouvelles' && relecture && window.listesFiche) listesFiche('np-', () => [...Object.keys(bibliotheque || {}), ...relues.filter(r => r.statut === 'publiee').map(r => r.nom)]);
+}
 
 // ── Vue d'ensemble ─────────────────────────────────────────────
 // ── Codes promo ────────────────────────────────────────────────
@@ -630,7 +633,7 @@ const NP_CHAMPS = [ // [titre, [champ, libellé, large]]
   ['Semis et plantation', [['profondeur_semis','Profondeur de semis'],['temp_levee','Température de levée'],['temps_levee','Temps de levée'],['espacement','Espacement'],['ecart_rangs','Écart des rangs']]],
   ['Croissance et entretien', [['cycle','Cycle de vie'],['hauteur','Hauteur adulte'],['pollinisation','Pollinisation',1],['entretien','Entretien',1]]],
   ['Graines et multiplication', [['multiplication','Multiplication'],['conservation_graines','Conservation des graines']]],
-  ['Associations', [['associations_bonnes','Bonnes voisines (séparées par des virgules)',1],['associations_mauvaises','À éviter (séparées par des virgules)',1]]],
+  ['Associations', [['associations_bonnes','Bonnes voisines',1],['associations_mauvaises','À éviter',1]]],
 ];
 const NP_NOTES = ['difficulte','eau'], NP_LISTES = ['associations_bonnes','associations_mauvaises'];
 const NP_TEXTES = ['sci','description', ...NP_CHAMPS.flatMap(x => x[1].map(c => c[0])).filter(k => !NP_NOTES.includes(k) && !NP_LISTES.includes(k))];

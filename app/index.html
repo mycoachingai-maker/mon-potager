@@ -8,6 +8,7 @@
 <link rel="icon" type="image/png" href="../img/icone.png">
 <link rel="apple-touch-icon" href="../img/icone-telephone.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="listes-fiche.js?v=1" defer></script>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -2041,6 +2042,7 @@ function ffRemplir(f) {
   FF_LISTES.forEach(k => { document.getElementById('ff-' + k).value = (f[k] || []).join(', '); });
   document.getElementById('ff-cal').innerHTML = FF_CAL.map(([k, l, c], i) => `<div class="ff-cal" role="group" aria-label="${l}"><span>${l}</span><div class="ff-mois" data-k="${k}" style="--c:${c}">${MN_SHORT.map((m, n) =>
     `<button type="button" class="${i ? '' : 'clair'}" aria-pressed="${(f[k] || []).includes(n + 1)}" aria-label="${m}" title="${m}" onclick="this.setAttribute('aria-pressed',this.getAttribute('aria-pressed')!=='true');ffTouche=true">${m[0]}</button>`).join('')}</div></div>`).join('');
+  if (window.listesFiche) listesFiche('ff-', () => [...ALL_PLANTS.map(p => p.name), ...Object.keys(mesFiches)]);
   ffDepart = ffLire(); ffTouche = false;
 }
 function ffLire() {
