@@ -220,7 +220,7 @@
     <button class="nav" data-view="users">👥 Utilisateurs <span class="count" id="c-users"></span></button>
     <button class="nav" data-view="plants">🌿 Plantations <span class="count" id="c-plants"></span></button>
     <button class="nav" data-view="seeds">🌾 Graines <span class="count" id="c-seeds"></span></button>
-    <button class="nav" data-view="nouvelles">🪴 Nouvelles plantes <span class="count" id="c-nouvelles"></span></button>
+    <button class="nav" data-view="nouvelles">🪴 Plantes <span class="count" id="c-nouvelles"></span></button>
     <button class="nav" data-view="blog">✍️ Blog <span class="count" id="c-blog"></span></button>
     <div class="side-foot">
       <div class="who" id="who"></div>
@@ -681,7 +681,7 @@ function aRelire() {
 const remplis = f => { const o = npFiche(f); return Object.values(o).filter(v => Array.isArray(v) ? v.length : v).length; };
 function vueNouvelles() {
   if (relecture) return vueRelecture();
-  const tete = `<div class="head"><div><h2>Nouvelles plantes</h2><p>Relisez les plantes créées par les jardiniers avant de les ajouter à la bibliothèque de tous.</p></div></div>`;
+  const tete = `<div class="head"><div><h2>Plantes</h2><p>Relisez les plantes créées par les jardiniers avant de les ajouter à la bibliothèque de tous.</p></div></div>`;
   if (npEtat === 'charge') return tete + '<p class="empty">Chargement des plantes…</p>';
   if (npEtat === 'erreur') return tete + `<div class="msg err">Impossible de lire les plantes relues : ${esc(npMsg)}</div><p style="margin-top:12px"><button class="btn btn-ghost" data-np="recharger">Réessayer</button></p>`;
   if (npEtat === 'activer') return tete + `<div class="card"><h3>Dernière étape : activer la relecture</h3>
