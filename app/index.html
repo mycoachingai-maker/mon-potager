@@ -735,6 +735,21 @@
   /* ═══ TÉLÉPHONE ET TABLETTE : menu en bas de l'écran ═══ */
   .nav-court, .tb-outils { display:none; }
   @media (min-width:901px) { #pf-tab-support { display:none; } }
+  .ia { max-width:760px; }
+  .ia-fil { display:flex; flex-direction:column; gap:12px; margin-bottom:16px; }
+  .ia-m { max-width:88%; padding:12px 16px; border-radius:14px; font-size:14px; line-height:1.6; overflow-wrap:anywhere; }
+  .ia-m p { margin:0 0 8px; } .ia-m ul { margin:0 0 8px; padding-left:20px; } .ia-m > :last-child { margin-bottom:0; }
+  .ia-user { align-self:flex-end; background:var(--accent); color:#fff; white-space:pre-wrap; }
+  .ia-assistant { align-self:flex-start; background:var(--surface); border:1px solid var(--border); }
+  .ia-erreur { align-self:stretch; max-width:none; background:#fdecea; color:#a93226; }
+  .ia-idees { display:flex; flex-wrap:wrap; gap:8px; }
+  .ia-idees button { padding:10px 14px; border:1px solid var(--border); border-radius:20px; background:var(--surface); color:var(--text); font:inherit; font-size:13px; text-align:left; cursor:pointer; }
+  .ia-idees button:hover { border-color:var(--accent); }
+  .ia-bas { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .ia-bas .pf-aide { margin:0; flex:1 1 140px; }
+  .su-form.ia-form { max-width:760px; } .su-form.ia-form textarea { min-height:84px; margin-bottom:12px; }
+  .ia-acces { width:100%; padding:14px 16px; margin-bottom:18px; border:1px solid var(--border); border-radius:12px; background:var(--surface); color:var(--text); font:inherit; font-size:14px; text-align:left; cursor:pointer; }
+  @media (min-width:901px) { #pf-tab-assistant, #ia-acces { display:none !important; } }
   .su-form { max-width:640px; }
   .su-form textarea { width:100%; min-height:170px; padding:12px 14px; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); font:inherit; font-size:14px; line-height:1.5; resize:vertical; }
   .su-form textarea:focus { outline:none; border-color:var(--accent); }
@@ -744,7 +759,7 @@
     .sidebar { position:fixed; top:auto; left:0; right:0; bottom:0; z-index:90; height:auto; flex-direction:row; gap:2px; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); border-right:none; border-top:1px solid var(--border); box-shadow:0 -2px 12px rgba(0,0,0,.06); }
     .sidebar .logo, .sidebar .nav-vide, .sidebar .nav-user, .sidebar .nav-about, .sidebar .nav-plan-tag, .sidebar .nav-long { display:none; }
     .nav-court { display:inline; }
-    .sidebar #nav-support { display:none; }
+    .sidebar #nav-support, .sidebar #nav-assistant { display:none !important; }
     .sidebar .nav-item { flex:1 1 0; min-width:0; min-height:48px; flex-direction:column; justify-content:center; gap:2px; padding:5px 0; font-size:11px; text-align:center; }
     .sidebar .nav-icon { font-size:19px; line-height:1.2; width:auto; }
     .main { min-width:0; overflow-y:visible; padding:22px 16px calc(92px + env(safe-area-inset-bottom)); }
@@ -862,6 +877,7 @@
     <button class="nav-item" onclick="showPage('seeds',this)"><span class="nav-icon">🫘</span> <span class="nav-long">Stock de graines</span><span class="nav-court">Graines</span></button>
     <!-- User section at bottom of nav -->
     <div class="nav-vide" style="flex:1"></div>
+    <button class="nav-item" id="nav-assistant" style="display:none" onclick="assistantOuvrir(this)"><span class="nav-icon">🤖</span> <span class="nav-long">Assistant potager</span><span class="nav-court">Assistant</span></button>
     <button class="nav-item" id="nav-support" style="display:none" onclick="showPage('support',this)"><span class="nav-icon">💬</span> <span class="nav-long">Support client</span><span class="nav-court">Support</span></button>
     <button class="nav-item" id="nav-pricing-btn" onclick="showPage('profil',this)"><span class="nav-icon">👤</span> <span class="nav-long">Mon profil</span><span class="nav-court">Profil</span></button>
     <div id="nav-user-section" class="nav-user"></div>
@@ -872,6 +888,7 @@
 
     <!-- DASHBOARD -->
     <div id="page-dashboard" class="page active">
+      <button class="ia-acces" id="ia-acces" type="button" style="display:none" onclick="assistantOuvrir(document.getElementById('nav-pricing-btn'))">🤖 <b>Une question sur votre potager ?</b><br>Demandez à l'assistant →</button>
       <div id="dash-config" style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:20px">
         <button class="btn btn-ghost" onclick="ouvrirSetupPotager()">⚙️ Configurer mon potager</button>
       </div>
@@ -1154,6 +1171,28 @@
       </div>
     </div>
 
+    <!-- ASSISTANT IA (formules Passionné et Famille) -->
+    <div id="page-assistant" class="page">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Assistant potager</h1>
+          <p class="page-subtitle">Posez vos questions sur le potager et la culture des plantes</p>
+        </div>
+      </div>
+      <div class="ia">
+        <div class="ia-fil" id="ia-fil" role="log" aria-live="polite"></div>
+        <form class="card su-form ia-form" id="ia-form" onsubmit="assistantEnvoyer(event)">
+          <textarea id="ia-question" aria-label="Votre question" required minlength="3" maxlength="1500" placeholder="Ex. : pourquoi les feuilles de mes tomates jaunissent-elles ?"></textarea>
+          <div class="ia-bas">
+            <button class="btn btn-primary" type="submit" id="ia-btn">Envoyer</button>
+            <button class="btn btn-ghost" type="button" id="ia-vider" style="display:none" onclick="assistantNouveau()">Nouvelle conversation</button>
+            <p class="pf-aide" id="ia-reste"></p>
+          </div>
+        </form>
+        <p class="pf-aide" style="margin-top:14px">Les réponses viennent d'une intelligence artificielle (OpenAI) et peuvent contenir des erreurs. Vérifiez avant de consommer une plante ou d'utiliser un traitement. Votre question est envoyée avec votre climat et la liste de vos plantations, sans votre nom ni votre e-mail : n'y mettez pas d'informations personnelles. La conversation s'efface quand vous fermez l'application.</p>
+      </div>
+    </div>
+
     <!-- SUPPORT (formules Passionné et Famille) -->
     <div id="page-support" class="page">
       <div class="page-header">
@@ -1191,6 +1230,7 @@
         <button class="pf-tab active" id="pf-tab-compte" onclick="profilOnglet('compte')">👤 Mon compte</button>
         <button class="pf-tab" id="pf-tab-abonnement" onclick="profilOnglet('abonnement')">⭐ Gérer mon abonnement</button>
         <button class="pf-tab" id="pf-tab-donnees" onclick="profilOnglet('donnees')">📦 Mes données</button>
+        <button class="pf-tab" id="pf-tab-assistant" type="button" style="display:none" onclick="assistantOuvrir(document.getElementById('nav-pricing-btn'))">🤖 Assistant potager</button>
         <button class="pf-tab" id="pf-tab-support" type="button" style="display:none" onclick="showPage('support',document.getElementById('nav-pricing-btn'))">💬 Support client</button>
         <button class="pf-tab pf-logout" type="button" onclick="doLogout()">⎋ Déconnexion</button>
       </div>
@@ -1311,6 +1351,7 @@
             <li class="feat-ok">Jusqu'à 5 plans de potager enregistrés</li>
             <li class="feat-ok">Associations de plantes visuelles</li>
             <li class="feat-ok">Impression du calendrier</li>
+            <li class="feat-ok">Assistant potager IA (100 questions par mois)</li>
             <li class="feat-ok">Support par email</li>
             <li class="feat-ok">1 connexion à la fois</li>
           </ul>
@@ -1334,6 +1375,7 @@
             <li class="feat-ok">5 connexions simultanées</li>
             <li class="feat-ok">Le même potager sur tous les appareils de la famille</li>
             <li class="feat-ok">Plan, plantations et graines communs</li>
+            <li class="feat-ok">Assistant potager IA (300 questions par mois)</li>
             <li class="feat-ok">Support prioritaire</li>
           </ul>
           <button class="pricing-btn pricing-btn-outline" id="btn-family" onclick="subscribePlan('family')">Choisir Famille →</button>
@@ -5198,7 +5240,7 @@ async function loadUserPlan() {
 
 // ── Apply restrictions across the app ────────────────
 function applyPlanRestrictions() {
-  majSupport();
+  majSupport(); majAssistant();
   try { if (typeof renderBiblio === 'function' && document.getElementById('biblio-grid')) renderBiblio(); } catch (e) {}
   { const pg = document.getElementById('page-plan'); // l'accès au plan vient de changer
     if (pg && pg.classList.contains('active') && pg.classList.contains('verrouille') === userCanAccess('plan')) showPage('plan', document.querySelectorAll('.nav-item')[3]); }
@@ -5244,6 +5286,106 @@ async function supportEnvoyer(e) {
     const ok = document.getElementById('su-ok'); ok.style.display = ''; ok.focus();
   } catch (x) { dire(x.message); }
   bt.disabled = false; bt.textContent = 'Envoyer';
+}
+
+// ── Assistant potager (IA) ────────────────────────────
+const ASSISTANT_URL = 'https://n8n.srv1268389.hstgr.cloud/webhook/mon-potager-assistant';
+const ASSISTANT_MAX = { premium: 100, family: 300 }; // la limite réelle est vérifiée par le serveur
+const ASSISTANT_IDEES = ['Que faire au potager ce mois-ci ?', 'Comment éviter le mildiou sur les tomates ?', 'Quelles plantes associer aux carottes ?', 'Comment se débarrasser des pucerons sans produit chimique ?'];
+let assistantUid = null, assistantFil = [], assistantReste = null, assistantTour = 0; // la conversation n'est jamais enregistrée
+function assistantNouveau() {
+  assistantTour++; assistantFil = [];
+  document.getElementById('ia-question').value = ''; assistantAttente(false); assistantAfficher();
+}
+function assistantAttente(oui) {
+  const bt = document.getElementById('ia-btn'); bt.disabled = oui; bt.textContent = oui ? 'Réponse en cours…' : 'Envoyer';
+}
+// Texte de l'IA → HTML : tout est échappé, puis seuls le gras et les listes sont mis en forme
+function assistantHtml(t) {
+  let html = '', liste = false;
+  const fin = () => { if (liste) html += '</ul>'; liste = false; };
+  escSetup(t).split('\n').forEach(l => {
+    l = l.trim().replace(/^#+\s*/, '').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    const puce = l.match(/^[-•*]\s+(.*)/);
+    if (puce) { if (!liste) html += '<ul>'; liste = true; html += `<li>${puce[1]}</li>`; }
+    else { fin(); if (l) html += `<p>${l}</p>`; }
+  });
+  fin(); return html;
+}
+function assistantAfficher(attente) {
+  const el = document.getElementById('ia-fil');
+  el.innerHTML = assistantFil.map(m => `<div class="ia-m ia-${m.role}">${m.role === 'assistant' ? assistantHtml(m.texte) : escSetup(m.texte)}</div>`).join('')
+    + (attente ? '<div class="ia-m ia-assistant">🌱 Je réfléchis…</div>' : '')
+    + (assistantFil.length ? '' : '<div class="ia-m ia-assistant">Bonjour ! Semis, arrosage, maladies, associations, récolte… que voulez-vous savoir ?</div><div class="ia-idees">' + ASSISTANT_IDEES.map((q, i) => `<button type="button" onclick="assistantIdee(${i})">${escSetup(q)}</button>`).join('') + '</div>');
+  document.getElementById('ia-vider').style.display = assistantFil.length ? '' : 'none';
+  document.getElementById('ia-reste').textContent = assistantReste === null ? '' : assistantReste > 1 ? `${assistantReste} questions restantes ce mois-ci` : assistantReste === 1 ? '1 question restante ce mois-ci' : 'Plus de question disponible ce mois-ci';
+}
+function assistantIdee(i) { document.getElementById('ia-question').value = ASSISTANT_IDEES[i]; assistantEnvoyer(); }
+async function assistantOuvrir(btn) {
+  showPage('assistant', btn); assistantAfficher(document.getElementById('ia-btn').disabled);
+  if (assistantReste !== null || !currentUser) return;
+  const uid = currentUser.id, max = ASSISTANT_MAX[currentPlan], mois = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' }).slice(0, 7);
+  const { data, error } = await _sb.from('assistant_usage').select('n').eq('user_id', uid).eq('mois', mois);
+  if (error || !max || assistantUid !== uid || assistantReste !== null) return;
+  assistantReste = Math.max(0, max - (data && data[0] ? data[0].n : 0)); assistantAfficher(document.getElementById('ia-btn').disabled);
+}
+function majAssistant() {
+  const acces = toutesFichesAccessibles(), uid = currentUser ? currentUser.id : null;
+  ['nav-assistant', 'pf-tab-assistant', 'ia-acces'].forEach(id => { document.getElementById(id).style.display = acces ? '' : 'none'; });
+  if (uid !== assistantUid) { assistantUid = uid; assistantReste = null; assistantNouveau(); } // un autre compte ne voit pas la conversation
+  if (!acces && document.getElementById('page-assistant').classList.contains('active')) showPage('dashboard', document.querySelectorAll('.nav-item')[0]);
+}
+// Ce que l'IA doit savoir du jardin : climat, plantations et fiches des plantes citées
+function assistantContexte(question) {
+  const cl = climatActuel(), l = [];
+  l.push(cl ? `Climat : ${CLIMATS[cl].nom} (dernières gelées : ${CLIMATS[cl].gelDernier} ; premières gelées : ${CLIMATS[cl].gelPremier}).` : 'Climat : non renseigné.');
+  if (potagerConfig.serre) l.push('Le jardinier a une serre.');
+  const noms = [...new Set(plants.map(p => nomSansEmoji(p.name).trim()).filter(Boolean))];
+  l.push(noms.length ? `Plantations en cours : ${noms.slice(0, 60).join(', ').slice(0, 1500)}.` : 'Plantations en cours : aucune notée.');
+  const mots = t => ' ' + normNom(t).split(' ').map(m => m.length > 3 ? m.replace(/[sx]$/, '') : m).join(' ') + ' ';
+  const trouver = t => { // les noms les plus longs d'abord : « chou de Bruxelles » avant « chou »
+    let reste = mots(t); const vus = [];
+    Object.keys(BIBLIO_DATA).sort((a, b) => b.length - a.length).forEach(n => { const k = mots(n); if (k.trim() && reste.includes(k)) { if (!vus.some(v => mots(v) === k)) vus.push(n); reste = reste.split(k).join(' | '); } });
+    return vus.slice(0, 4);
+  };
+  let cites = trouver(question);
+  if (!cites.length) { const avant = assistantFil.filter(m => m.role === 'user').slice(-2)[0]; if (avant) cites = trouver(avant.texte); }
+  const M = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  cites.forEach(n => {
+    const f = BIBLIO_DATA[n], cal = adapterCalendrier({ abri: f.cal_abri, ext: f.cal_ext, plant: f.cal_plant, recolte: f.cal_recolte, taille: f.cal_taille }), a = [];
+    [['Semis sous abri', cal.abri], ['Semis en pleine terre', cal.ext], ['Plantation', cal.plant], ['Récolte', cal.recolte]].forEach(([t, m]) => { if (m && m.length) a.push(`${t} : ${m.map(x => M[x - 1]).join(', ')}`); });
+    [['Exposition', f.exposition], ['Rusticité', f.rusticite], ['Sol', f.sol], ['Profondeur de semis', f.profondeur_semis], ['Levée', f.temps_levee], ['Espacement', f.espacement], ['Entre les rangs', f.ecart_rangs], ['Entretien', f.entretien],
+      ['Bonnes voisines', (f.associations_bonnes || []).join(', ')], ['À éviter', (f.associations_mauvaises || []).join(', ')]].forEach(([t, v]) => { if (v) a.push(`${t} : ${v}`); });
+    l.push(`Fiche ${n} : ${a.join(' ; ')}.`.slice(0, 1300));
+  });
+  return l.join('\n').slice(0, 7000);
+}
+async function assistantEnvoyer(e) {
+  if (e) e.preventDefault();
+  const champ = document.getElementById('ia-question'), question = champ.value.trim();
+  if (document.getElementById('ia-btn').disabled || question.length < 3) return;
+  assistantFil = assistantFil.filter(m => m.role !== 'erreur');
+  const historique = assistantFil.slice(-8).map(m => ({ role: m.role, texte: m.texte })), tour = ++assistantTour;
+  assistantFil.push({ role: 'user', texte: question }); champ.value = '';
+  assistantAttente(true); assistantAfficher(true);
+  document.getElementById('ia-fil').lastElementChild.scrollIntoView({ block: 'nearest' });
+  let erreur = '', d = null;
+  try {
+    const { data: s } = await _sb.auth.getSession(), jeton = s && s.session && s.session.access_token;
+    if (!jeton) throw new Error('Votre session a expiré : reconnectez-vous.');
+    let r; const stop = new AbortController(), delai = setTimeout(() => stop.abort(), 80000);
+    try {
+      r = await fetch(ASSISTANT_URL, { method: 'POST', signal: stop.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + jeton }, body: JSON.stringify({ question, historique, contexte: assistantContexte(question) }) });
+      d = await r.json().catch(() => null);
+    } catch (x) { throw new Error('L’assistant est injoignable pour le moment. Vérifiez votre connexion et réessayez.'); }
+    finally { clearTimeout(delai); }
+    if (!r.ok || !d || !d.ok) { if (d && d.code === 'limite' && tour === assistantTour) assistantReste = 0; throw new Error(d && d.error || 'L’assistant n’a pas pu répondre. Réessayez dans un instant.'); }
+  } catch (x) { erreur = x.message; }
+  if (tour !== assistantTour) return; // conversation effacée ou compte changé entre-temps
+  if (erreur) { assistantFil.pop(); assistantFil.push({ role: 'erreur', texte: erreur }); if (!champ.value) champ.value = question; }
+  else { assistantFil.push({ role: 'assistant', texte: d.texte }); if (typeof d.reste === 'number') assistantReste = d.reste; }
+  assistantAttente(false); assistantAfficher();
+  const m = document.querySelectorAll('#ia-fil .ia-m'); m[m.length - 1].scrollIntoView({ block: 'nearest' });
 }
 
 // ── Upgrade prompt banner ─────────────────────────────
