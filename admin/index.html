@@ -634,7 +634,7 @@ const NP_CHAMPS = [ // [titre, [champ, libellé, large]]
 ];
 const NP_NOTES = ['difficulte','eau'], NP_LISTES = ['associations_bonnes','associations_mauvaises'];
 const NP_TEXTES = ['sci','description', ...NP_CHAMPS.flatMap(x => x[1].map(c => c[0])).filter(k => !NP_NOTES.includes(k) && !NP_LISTES.includes(k))];
-let relues = [], npEtat = 'charge', npMsg = '', npOnglet = 'relire', relecture = null, npOccupe = false, bibliotheque = null;
+let relues = [], supprimees = {}, npEtat = 'charge', npMsg = '', npOnglet = 'relire', relecture = null, npOccupe = false, bibliotheque = null;
 const npNom = t => String(t || '').replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}"<>&\\]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 60);
 const npCle = t => npNom(t).toLowerCase();
 // Pour repérer les doublons : sans accents ni pluriel (« Tomates » = « Tomate »)
@@ -661,17 +661,26 @@ async function chargerBibliotheque() {
 async function chargerNouvelles() {
   const [{ data, error }] = await Promise.all([sb.from('bibliotheque_plantes').select('*').order('nom'), chargerBibliotheque()]);
   if (error) { npEtat = error.code === 'PGRST205' || error.code === '42P01' ? 'activer' : 'erreur'; npMsg = error.message; }
-  else { relues = data; npEtat = 'pret'; }
+  else {
+    // Une plante supprimée ne garde que son nom et le nombre de jardiniers qui l'avaient créée
+    relues = data.filter(r => !(r.fiche && r.fiche._supprimee)); npEtat = 'pret';
+    supprimees = Object.fromEntries(data.filter(r => r.fiche && r.fiche._supprimee).map(r => [r.cle, Number(r.fiche._supprimee)]));
+  }
   $('#c-nouvelles').textContent = npEtat === 'erreur' ? '' : aRelire().length;
   if (vue === 'nouvelles' && !relecture) rendre();
 }
 function aRelire() {
-  const g = {}, decidees = new Set([...relues.map(r => r.cle), ...relues.filter(r => r.statut === 'publiee').map(r => npCle(r.nom))]);
+  const decidees = new Set([...relues.map(r => r.cle), ...relues.filter(r => r.statut === 'publiee').map(r => npCle(r.nom))]);
+  // Supprimée : elle ne revient que si un autre jardinier la crée à son tour
+  return creations().filter(x => !decidees.has(x.cle) && !(x.versions.length <= supprimees[x.cle]));
+}
+function creations() {
+  const g = {};
   D.profiles.forEach(p => {
     const c = p.garden_config || {}, F = c.fiches && typeof c.fiches === 'object' ? c.fiches : {};
     Object.entries(F).forEach(([n, f]) => {
       const cle = npCle(n);
-      if (!f || typeof f !== 'object' || !f.cat || cle.length < 2 || decidees.has(cle)) return;
+      if (!f || typeof f !== 'object' || !f.cat || cle.length < 2) return;
       (g[cle] = g[cle] || { cle, nom: npNom(n), versions: [] }).versions.push({ qui: p.nom || p.email || '', climat: NP_CLIMATS[c.climat] || '', emoji: f.emoji, cat: f.cat, brut: f, rempli: remplis(f) });
     });
   });
@@ -715,7 +724,7 @@ function vueRelecture() {
     : k === 'entretien' ? `<textarea id="np-${k}" data-npc="${k}" rows="3" maxlength="600">${'\n' + esc(f[k])}</textarea>` : `<input id="np-${k}" data-npc="${k}" maxlength="${large ? 600 : 200}" value="${esc(val(k))}">`}</div>`;
   return `<div class="head"><div><h2>${esc(a.emoji)} ${esc(a.nom)}</h2><p>${pub ? 'Dans la bibliothèque' : a.statut ? 'Écartée' : 'À relire'}</p></div>
     <div class="head-actions"><button class="btn btn-ghost" data-np="fermer">← Liste</button>
-    ${pub ? '<button class="btn btn-danger" data-np="ecarter">Retirer de la bibliothèque</button>' : a.statut ? '' : '<button class="btn btn-ghost" data-np="ecarter">Écarter</button>'}
+    ${pub ? '<button class="btn btn-danger" data-np="ecarter">Retirer de la bibliothèque</button>' : '<button class="btn btn-danger" data-np="supprimer">Supprimer</button>' + (a.statut ? '' : '<button class="btn btn-ghost" data-np="ecarter">Écarter</button>')}
     <button class="btn btn-primary" data-np="publier">${pub ? 'Enregistrer' : 'Valider et publier'}</button></div></div>
   <div id="np-msg" role="alert"></div>
   <div class="card">
@@ -754,6 +763,18 @@ async function deciderPlante(statut) {
   toast(statut === 'publiee' ? `« ${nom} » est dans la bibliothèque` : a.statut === 'publiee' ? `« ${nom} » est retirée de la bibliothèque` : `« ${nom} » est écartée`);
   await chargerNouvelles(); if (vue === 'nouvelles') { rendre(); window.scrollTo(0, 0); }
 }
+// Suppression côté admin seulement : la plante du jardinier n'est pas touchée
+async function supprimerPlante() {
+  if (npOccupe) return; const a = relecture, n = (creations().find(x => x.cle === a.cle) || { versions: [] }).versions.length;
+  npOccupe = true; document.querySelectorAll('.head-actions .btn').forEach(b => { b.disabled = true; });
+  let error;
+  try { ({ error } = await sb.from('bibliotheque_plantes').upsert({ cle: a.cle, nom: a.cle, emoji: '🌱', cat: 'autre', fiche: { _supprimee: Math.max(1, n) }, statut: 'ecartee', maj_le: new Date().toISOString() }, { onConflict: 'cle' })); } catch (e) { error = e; }
+  npOccupe = false;
+  if (error) { document.querySelectorAll('.head-actions .btn').forEach(b => { b.disabled = false; }); return msgNp('Suppression impossible. ' + (error.message || '')); }
+  if (relecture === a) relecture = null;
+  toast(`« ${a.nom} » est supprimée`);
+  await chargerNouvelles(); if (vue === 'nouvelles') { rendre(); window.scrollTo(0, 0); }
+}
 async function copierScript(bt, fichier) {
   try { const r = await fetch(fichier); if (!r.ok) throw 0; await navigator.clipboard.writeText(await r.text()); bt.textContent = 'Copié ✓'; }
   catch (e) { window.open(fichier, '_blank'); toast('Copie automatique impossible : copiez tout le texte de la page ouverte'); }
@@ -770,6 +791,7 @@ document.addEventListener('click', e => {
   }
   if (k === 'publier') return deciderPlante('publiee');
   if (k === 'ecarter') return deciderPlante('ecartee');
+  if (k === 'supprimer') { if (b.dataset.sur !== '1') { b.dataset.sur = '1'; b.textContent = 'Confirmer la suppression'; return; } return supprimerPlante(); }
   if (k === 'mois') {
     const l = relecture.fiche[b.dataset.k], m = +b.dataset.m, i = l.indexOf(m); if (i < 0) l.push(m); else l.splice(i, 1);
     b.setAttribute('aria-pressed', i < 0); relecture.modifie = true;
