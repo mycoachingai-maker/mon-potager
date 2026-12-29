@@ -734,11 +734,17 @@
   .upgrade-prompt button { padding: 9px 20px; background: white; color: var(--accent); border: none; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; font-family: 'DM Sans', sans-serif; flex-shrink: 0; }
   /* ═══ TÉLÉPHONE ET TABLETTE : menu en bas de l'écran ═══ */
   .nav-court, .tb-outils { display:none; }
+  @media (min-width:901px) { #pf-tab-support { display:none; } }
+  .su-form { max-width:640px; }
+  .su-form textarea { width:100%; min-height:170px; padding:12px 14px; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); font:inherit; font-size:14px; line-height:1.5; resize:vertical; }
+  .su-form textarea:focus { outline:none; border-color:var(--accent); }
+  @media (max-width:900px) { .su-form textarea { font-size:16px; } }
   @media screen and (max-width: 900px) {
     .app { grid-template-columns:minmax(0,1fr); }
     .sidebar { position:fixed; top:auto; left:0; right:0; bottom:0; z-index:90; height:auto; flex-direction:row; gap:2px; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); border-right:none; border-top:1px solid var(--border); box-shadow:0 -2px 12px rgba(0,0,0,.06); }
     .sidebar .logo, .sidebar .nav-vide, .sidebar .nav-user, .sidebar .nav-about, .sidebar .nav-plan-tag, .sidebar .nav-long { display:none; }
     .nav-court { display:inline; }
+    .sidebar #nav-support { display:none; }
     .sidebar .nav-item { flex:1 1 0; min-width:0; min-height:48px; flex-direction:column; justify-content:center; gap:2px; padding:5px 0; font-size:11px; text-align:center; }
     .sidebar .nav-icon { font-size:19px; line-height:1.2; width:auto; }
     .main { min-width:0; overflow-y:visible; padding:22px 16px calc(92px + env(safe-area-inset-bottom)); }
@@ -854,6 +860,7 @@
     <button class="nav-item" onclick="showPage('calendar',this)"><span class="nav-icon">📅</span> <span class="nav-long">Calendrier</span><span class="nav-court">Calendrier</span></button>
     <button class="nav-item" onclick="showPage('plan',this)"><span class="nav-icon">🗺️</span> <span class="nav-long">Plan de potager</span><span class="nav-court">Plan</span></button>
     <button class="nav-item" onclick="showPage('seeds',this)"><span class="nav-icon">🫘</span> <span class="nav-long">Stock de graines</span><span class="nav-court">Graines</span></button>
+    <button class="nav-item" id="nav-support" style="display:none" onclick="showPage('support',this)"><span class="nav-icon">💬</span> <span class="nav-long">Support client</span><span class="nav-court">Support</span></button>
     <!-- User section at bottom of nav -->
     <div class="nav-vide" style="flex:1"></div>
     <button class="nav-item" id="nav-pricing-btn" onclick="showPage('profil',this)"><span class="nav-icon">👤</span> <span class="nav-long">Mon profil</span><span class="nav-court">Profil</span></button>
@@ -1147,6 +1154,30 @@
       </div>
     </div>
 
+    <!-- SUPPORT (formules Passionné et Famille) -->
+    <div id="page-support" class="page">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Support client</h1>
+          <p class="page-subtitle" id="su-intro"></p>
+        </div>
+      </div>
+      <form class="card su-form" id="su-form" onsubmit="supportEnvoyer(event)">
+        <div class="field"><label for="su-sujet">Sujet</label><select id="su-sujet" required>
+          <option value="">Choisissez un sujet</option><option>Une question sur l’application</option><option>Un problème technique</option><option>Mon compte ou mon abonnement</option><option>Une idée ou une suggestion</option><option>Autre demande</option>
+        </select></div>
+        <div class="field"><label for="su-message">Votre message</label><textarea id="su-message" required minlength="10" maxlength="4000" placeholder="Décrivez votre demande. Pour un problème, précisez votre appareil et ce que vous faisiez."></textarea></div>
+        <p class="pf-aide">Nous vous répondrons à <b id="su-email"></b>. N'indiquez jamais votre mot de passe ni votre numéro de carte.</p>
+        <div id="su-msg" role="alert"></div>
+        <button class="btn btn-primary" type="submit" id="su-btn">Envoyer</button>
+      </form>
+      <div class="card su-form" id="su-ok" role="status" tabindex="-1" style="display:none;outline:none">
+        <div class="card-title">✅ Message envoyé</div>
+        <p style="margin-bottom:16px;line-height:1.6">Merci ! Votre demande est bien partie. La réponse arrivera par e-mail à <b id="su-email2"></b>. Pensez à vérifier vos courriers indésirables.</p>
+        <button class="btn btn-ghost" type="button" onclick="supportNouveau()">Écrire un autre message</button>
+      </div>
+    </div>
+
     <!-- TARIFS -->
     <div id="page-profil" class="page">
       <div class="page-header">
@@ -1160,6 +1191,7 @@
         <button class="pf-tab active" id="pf-tab-compte" onclick="profilOnglet('compte')">👤 Mon compte</button>
         <button class="pf-tab" id="pf-tab-abonnement" onclick="profilOnglet('abonnement')">⭐ Gérer mon abonnement</button>
         <button class="pf-tab" id="pf-tab-donnees" onclick="profilOnglet('donnees')">📦 Mes données</button>
+        <button class="pf-tab" id="pf-tab-support" type="button" style="display:none" onclick="showPage('support',document.getElementById('nav-pricing-btn'))">💬 Support client</button>
         <button class="pf-tab pf-logout" type="button" onclick="doLogout()">⎋ Déconnexion</button>
       </div>
 
@@ -5166,6 +5198,7 @@ async function loadUserPlan() {
 
 // ── Apply restrictions across the app ────────────────
 function applyPlanRestrictions() {
+  majSupport();
   try { if (typeof renderBiblio === 'function' && document.getElementById('biblio-grid')) renderBiblio(); } catch (e) {}
   { const pg = document.getElementById('page-plan'); // l'accès au plan vient de changer
     if (pg && pg.classList.contains('active') && pg.classList.contains('verrouille') === userCanAccess('plan')) showPage('plan', document.querySelectorAll('.nav-item')[3]); }
@@ -5175,6 +5208,42 @@ function applyPlanRestrictions() {
     const tag = currentPlan === 'premium' ? 'Passionné' : currentPlan === 'family' ? 'Famille' : (currentUser ? 'Gratuit' : '');
     navBtn.innerHTML = '<span class="nav-icon">👤</span> <span class="nav-long">Mon profil</span><span class="nav-court">Profil</span>' + (tag ? `<span class="nav-plan-tag">${tag}</span>` : '');
   }
+}
+
+// ── Support client par e-mail ─────────────────────────
+const SUPPORT_URL = 'https://n8n.srv1268389.hstgr.cloud/webhook/mon-potager-support';
+function supportNouveau() {
+  document.getElementById('su-form').reset(); document.getElementById('su-msg').innerHTML = '';
+  document.getElementById('su-form').style.display = ''; document.getElementById('su-ok').style.display = 'none';
+}
+let supportUid = null;
+function majSupport() {
+  const acces = toutesFichesAccessibles(), uid = currentUser ? currentUser.id : null, page = document.getElementById('page-support');
+  document.getElementById('nav-support').style.display = document.getElementById('pf-tab-support').style.display = acces ? '' : 'none';
+  if (uid !== supportUid) { supportUid = uid; supportNouveau(); } // un autre compte ne retrouve pas le brouillon
+  document.getElementById('su-intro').textContent = currentPlan === 'family' ? 'Écrivez-nous : vos demandes sont traitées en priorité avec la formule Famille.' : 'Une question, un problème, une idée ? Écrivez-nous, nous vous répondrons par e-mail.';
+  document.getElementById('su-email').textContent = document.getElementById('su-email2').textContent = currentUser ? currentUser.email : '';
+  if (!acces && page.classList.contains('active')) showPage('dashboard', document.querySelectorAll('.nav-item')[0]);
+}
+async function supportEnvoyer(e) {
+  e.preventDefault();
+  const bt = document.getElementById('su-btn'), zone = document.getElementById('su-msg'); if (bt.disabled) return;
+  const dire = t => { zone.innerHTML = ''; const d = document.createElement('div'); d.style.cssText = 'background:#fdecea;color:#a93226;border-radius:8px;padding:11px 14px;font-size:13px;margin-bottom:14px'; d.textContent = t; zone.append(d); };
+  const message = document.getElementById('su-message').value.trim();
+  if (message.length < 10) return dire('Votre message est trop court : ajoutez quelques détails.');
+  zone.innerHTML = ''; bt.disabled = true; bt.textContent = 'Envoi…';
+  try {
+    const { data: s } = await _sb.auth.getSession(), jeton = s && s.session && s.session.access_token;
+    if (!jeton) throw new Error('Votre session a expiré : reconnectez-vous.');
+    let r, d = null;
+    try { r = await fetch(SUPPORT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + jeton }, body: JSON.stringify({ sujet: document.getElementById('su-sujet').value, message }) }); }
+    catch (x) { throw new Error('Le support est injoignable pour le moment. Votre message est conservé ici : vérifiez votre connexion et réessayez.'); }
+    try { d = await r.json(); } catch (x) {}
+    if (!r.ok || !d || !d.ok) throw new Error(d && d.error || 'Votre message n’a pas pu être envoyé. Réessayez, ou écrivez à contact@monpotagerfacile.fr.');
+    document.getElementById('su-form').style.display = 'none';
+    const ok = document.getElementById('su-ok'); ok.style.display = ''; ok.focus();
+  } catch (x) { dire(x.message); }
+  bt.disabled = false; bt.textContent = 'Envoyer';
 }
 
 // ── Upgrade prompt banner ─────────────────────────────
