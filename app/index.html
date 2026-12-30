@@ -1206,7 +1206,6 @@
           <option value="">Choisissez un sujet</option><option>Une question sur l’application</option><option>Un problème technique</option><option>Mon compte ou mon abonnement</option><option>Une idée ou une suggestion</option><option>Autre demande</option>
         </select></div>
         <div class="field"><label for="su-message">Votre message</label><textarea id="su-message" required minlength="10" maxlength="4000" placeholder="Décrivez votre demande. Pour un problème, précisez votre appareil et ce que vous faisiez."></textarea></div>
-        <p class="pf-aide">Nous vous répondrons à <b id="su-email"></b>. N'indiquez jamais votre mot de passe ni votre numéro de carte.</p>
         <div id="su-msg" role="alert"></div>
         <button class="btn btn-primary" type="submit" id="su-btn">Envoyer</button>
       </form>
@@ -5265,7 +5264,7 @@ function majSupport() {
   document.getElementById('nav-support').style.display = document.getElementById('pf-tab-support').style.display = acces ? '' : 'none';
   if (uid !== supportUid) { supportUid = uid; supportNouveau(); } // un autre compte ne retrouve pas le brouillon
   document.getElementById('su-intro').textContent = currentPlan === 'family' ? 'Écrivez-nous : vos demandes sont traitées en priorité avec la formule Famille.' : 'Une question, un problème, une idée ? Écrivez-nous, nous vous répondrons par e-mail.';
-  document.getElementById('su-email').textContent = document.getElementById('su-email2').textContent = currentUser ? currentUser.email : '';
+  document.getElementById('su-email2').textContent = currentUser ? currentUser.email : '';
   if (!acces && page.classList.contains('active')) showPage('dashboard', document.querySelectorAll('.nav-item')[0]);
 }
 async function supportEnvoyer(e) {
