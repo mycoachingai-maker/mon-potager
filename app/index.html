@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="../img/icone-telephone.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="listes-fiche.js?v=1" defer></script>
+<script src="photos-plantes.js?v=1" defer></script>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -164,6 +165,10 @@
   .fiche-close { background: var(--surface2); border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 16px; cursor: pointer; color: var(--text-muted); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all .15s; }
   .fiche-close:hover { background: var(--border); color: var(--text); }
   .fiche-body { padding: 24px 32px 40px; flex: 1; }
+  .bp-photo { margin: 0 0 24px; }
+  .bp-photo img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 12px; background: var(--surface2); }
+  .bp-photo figcaption { margin-top: 6px; font-size: 11px; line-height: 1.4; color: var(--text-muted); overflow-wrap: anywhere; }
+  .bp-photo a { color: inherit; }
   .fiche-section { margin-bottom: 28px; }
   .fiche-section-title { font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid var(--accent-pale); }
   .fiche-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1519,6 +1524,7 @@
       <button class="fiche-close" onclick="closeBiblio()">✕</button>
     </div>
     <div class="fiche-body" id="biblio-body">
+      <figure class="bp-photo" id="bp-photo" style="display:none"></figure>
       <div class="biblio-loading" id="biblio-loading">
         <div class="biblio-spinner"></div>
         <p>Génération de la fiche en cours…</p>
@@ -4239,12 +4245,24 @@ function renderBiblio() {
   `).join('');
 }
 
+// Photo de la plante, avec son auteur et sa licence (app/photos-plantes.js)
+function photoFiche(name) {
+  const el = document.getElementById('bp-photo'), p = (window.PHOTOS_PLANTES || {})[name];
+  el.innerHTML = ''; el.style.display = 'none';
+  if (!p) return;
+  const [fichier, auteur, licence, lienLicence, page] = p, e = escSetup;
+  el.innerHTML = `<img src="../img/plantes/${e(fichier)}.jpg" alt="Photo : ${e(name)}" width="800" height="600">
+    <figcaption>Photo : ${e(auteur)}, ${lienLicence ? `<a href="${e(lienLicence)}" target="_blank" rel="noopener">${e(licence)}</a>` : e(licence)}, <a href="${e(page)}" target="_blank" rel="noopener">Wikimedia Commons</a> (recadrée)</figcaption>`;
+  el.querySelector('img').onerror = () => { el.style.display = 'none'; }; // hors connexion ou image absente
+  el.style.display = '';
+}
 function openBiblioFiche(name, emoji, cat) {
   document.getElementById('biblio-overlay').classList.add('open');
   document.getElementById('bp-emoji').textContent = emoji;
   document.getElementById('bp-name').textContent = name;
   document.getElementById('bp-cat').textContent = cat.charAt(0).toUpperCase()+cat.slice(1);
   document.getElementById('bp-desc').textContent = '';
+  photoFiche(name);
   document.getElementById('biblio-loading').style.display = 'flex';
   { const z = document.getElementById('bp-actions'); if (z) z.innerHTML = ''; }
   document.getElementById('biblio-body').querySelector('.biblio-fiche-content')?.remove();
