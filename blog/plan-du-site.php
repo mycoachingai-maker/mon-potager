@@ -7,5 +7,4 @@ echo '<?xml version="1.0" encoding="UTF-8"?>', "\n<urlset xmlns=\"http://www.sit
 echo '  <url><loc>' . SITE . '</loc><lastmod>' . date('Y-m-d', filemtime(dirname(__DIR__) . '/index.html')) . "</lastmod></url>\n";
 echo '  <url><loc>' . SITE . 'blog/</loc>' . ($tous ? '<lastmod>' . max(array_map($jour, $tous)) . '</lastmod>' : '') . "</url>\n";
 foreach ($tous as $a) echo '  <url><loc>' . SITE . 'blog/' . e($a['slug']) . '/</loc><lastmod>' . $jour($a) . "</lastmod></url>\n";
-foreach (['mentions-legales', 'donnees-personnelles', 'cgv', 'contact'] as $p) echo '  <url><loc>' . SITE . "$p/</loc></url>\n";
 echo "</urlset>\n";
